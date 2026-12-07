@@ -101,4 +101,30 @@ public class CliTests : IDisposable
         var (code, _) = Run(["--nimporte"]);
         Assert.Equal(Program.ExitUsage, code);
     }
+    [Fact]
+    public void List_avec_gen3_et_bw_donne_les_boites_noir_blanc()
+    {
+        Setup();
+        var gen3 = Path.Combine(_ws.Gen3Dir, "Emeraude.sav");
+        var (code, stdout) = Run(["list", "--json", "--gen3", gen3, "--bw", _ws.BwPath, "--out", _ws.OutDir, "--backups", _ws.BackupsDir]);
+
+        Assert.Equal(0, code);
+        using var doc = JsonDocument.Parse(stdout);
+        var root = doc.RootElement;
+        Assert.Equal("list", root.GetProperty("mode").GetString());
+        Assert.Equal("gen5", root.GetProperty("bwSave").GetProperty("kind").GetString());
+        Assert.Equal(24, root.GetProperty("bwBoxes").GetArrayLength());
+        Assert.Equal(14, root.GetProperty("gen3Saves")[0].GetProperty("boxNames").GetArrayLength());
+        Assert.Equal("inventaire", root.GetProperty("mons")[0].GetProperty("status").GetString());
+        Assert.EndsWith("report.md", root.GetProperty("reportPath").GetString());
+    }
+
+    [Fact]
+    public void Gen3_et_from_ensemble_refuse()
+    {
+        Setup();
+        var gen3 = Path.Combine(_ws.Gen3Dir, "Emeraude.sav");
+        var (code, _) = Run(["list", "--json", "--gen3", gen3, "--from", gen3]);
+        Assert.Equal(Program.ExitUsage, code);
+    }
 }

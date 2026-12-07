@@ -42,7 +42,7 @@ public static class Program
     private static int Run(CliOptions o)
     {
         var gen3 = o.ResolveGen3Paths();
-        bool needsBw = o.Mode != "list";
+        bool needsBw = o.Mode != "list" || o.BwExplicit;
         if (needsBw && !File.Exists(o.BwPath))
             throw new SaveLoadException($"{o.BwPath} : save Noir/Blanc introuvable (option --bw).");
 
@@ -54,7 +54,7 @@ public static class Program
         var engine = new EngineOptions
         {
             Gen3Paths = gen3,
-            BwPath = o.BwPath,
+            BwPath = needsBw ? o.BwPath : null,
             GameOverrides = o.GameOverrides,
             Only = o.Only,
             StartBox = o.StartBox,
@@ -62,8 +62,7 @@ public static class Program
 
         if (o.Mode == "list")
         {
-            var doc = Engine.List(engine) with { BackupDir = backupDir };
-            Report.Write(doc, o.OutDir);
+            var doc = Report.Write(Engine.List(engine) with { BackupDir = backupDir }, o.OutDir);
             Emit(o, doc);
             return ExitOk;
         }
@@ -71,8 +70,7 @@ public static class Program
         var plan = Engine.Plan(engine);
         if (o.Mode == "plan")
         {
-            var doc = Report.FromPlan("plan", plan, backupDir, null);
-            Report.Write(doc, o.OutDir);
+            var doc = Report.Write(Report.FromPlan("plan", plan, backupDir, null), o.OutDir);
             Emit(o, doc);
             return plan.CanApply ? ExitOk : ExitBlocked;
         }
@@ -80,8 +78,7 @@ public static class Program
         // apply
         if (!plan.CanApply)
         {
-            var doc = Report.FromPlan("plan", plan, backupDir, null);
-            Report.Write(doc, o.OutDir);
+            var doc = Report.Write(Report.FromPlan("plan", plan, backupDir, null), o.OutDir);
             Emit(o, doc);
             Log(o, $"Il manque {plan.Missing} emplacement(s) dans Noir/Blanc : rien n'a été écrit.");
             return ExitBlocked;
@@ -103,8 +100,7 @@ public static class Program
         }
 
         var result = Applier.Apply(plan, o.OutputPath);
-        var final = Report.FromPlan("apply", plan, backupDir, result);
-        Report.Write(final, o.OutDir);
+        var final = Report.Write(Report.FromPlan("apply", plan, backupDir, result), o.OutDir);
         Emit(o, final);
         return result.Verified ? ExitOk : ExitBlocked;
     }
@@ -193,6 +189,8 @@ public sealed class CliOptions
     public bool Yes { get; private set; }
     public string Gen3Dir { get; private set; } = Path.Combine("saves", "gen3");
     public string BwPath { get; private set; } = Path.Combine("saves", "bw.sav");
+    public bool BwExplicit { get; private set; }
+    public List<string> Gen3Files { get; } = [];
     public string OutDir { get; private set; } = "out";
     public string? Output { get; private set; }
     public string BackupsDir { get; private set; } = "backups";
@@ -215,8 +213,9 @@ public sealed class CliOptions
 
         Options :
           --gen3-dir <dossier> Saves 3G (défaut : ./saves/gen3)
+          --gen3 <fichier>     Save 3G à traiter (répétable ; remplace --gen3-dir)
           --from <fichier>     Ne traiter qu'une seule save 3G
-          --bw <fichier>       Save Noir/Blanc (défaut : ./saves/bw.sav), jamais modifiée
+          --bw <fichier>       Save Noir/Blanc (défaut : ./saves/bw.sav), jamais modifiée ; facultative pour list
           --out <dossier>      Dossier de sortie (défaut : ./out)
           --output <fichier>   Save écrite (défaut : ./out/bw_modified.sav)
           --backups <dossier>  Copies de sauvegarde (défaut : ./backups)
@@ -261,7 +260,8 @@ public sealed class CliOptions
                 case "--yes" or "-y": o.Yes = true; break;
                 case "--gen3-dir": o.Gen3Dir = Next(); break;
                 case "--from": o.From = Next(); break;
-                case "--bw": o.BwPath = Next(); break;
+                case "--bw": o.BwPath = Next(); o.BwExplicit = true; break;
+                case "--gen3": o.Gen3Files.Add(Next()); break;
                 case "--out": o.OutDir = Next(); break;
                 case "--output": o.Output = Next(); break;
                 case "--backups": o.BackupsDir = Next(); break;
@@ -314,6 +314,15 @@ public sealed class CliOptions
 
     public List<string> ResolveGen3Paths()
     {
+        if (Gen3Files.Count > 0)
+        {
+            if (From is not null)
+                throw new UsageException("--gen3 et --from ne vont pas ensemble.");
+            var missing = Gen3Files.FirstOrDefault(f => !File.Exists(f));
+            if (missing is not null)
+                throw new SaveLoadException($"{missing} : save 3G introuvable.");
+            return Gen3Files.Distinct().ToList();
+        }
         if (From is not null)
         {
             if (!File.Exists(From))

@@ -15,3 +15,7 @@ dist/
 src-tauri/target/
 
 .DS_Store
+
+# Sidecar .NET (généré par scripts/build-sidecar.sh)
+app/src-tauri/binaries/
+app/src-tauri/gen/

@@ -46,6 +46,9 @@ public sealed record SaveSummary
     public required int PokemonCount { get; init; }
     public required bool ChecksumsValid { get; init; }
     public string? Sha256 { get; init; }
+    public int BoxCount { get; init; }
+    public int BoxSlotCount { get; init; }
+    public IReadOnlyList<string> BoxNames { get; init; } = [];
     /// <summary>Problèmes non bloquants détectés au chargement.</summary>
     public IReadOnlyList<string> Warnings { get; init; } = [];
 }
@@ -99,3 +102,9 @@ public sealed record MonResult
     public TargetSlot? Target { get; init; }
 }
 
+
+/// <summary>Pokémon déjà présent dans une boîte Noir/Blanc (emplacements 1-indexés).</summary>
+public sealed record BwSlotInfo(int Box, int Slot, int Species, string SpeciesName, string Nickname, int Level, bool IsShiny, bool IsEgg);
+
+/// <summary>Boîte Noir/Blanc : nom et emplacements occupés.</summary>
+public sealed record BwBox(int Box, string Name, IReadOnlyList<BwSlotInfo> Occupied);

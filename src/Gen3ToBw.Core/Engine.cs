@@ -6,7 +6,8 @@ public sealed record EngineOptions
 {
     /// <summary>Saves 3G à traiter (déjà filtrées par --from).</summary>
     public required IReadOnlyList<string> Gen3Paths { get; init; }
-    public required string BwPath { get; init; }
+    /// <summary>Save Noir/Blanc. Facultative en mode list.</summary>
+    public string? BwPath { get; init; }
     /// <summary>Jeu forcé par fichier (nom de fichier ou id de save → FR/LG/R/S).</summary>
     public IReadOnlyDictionary<string, string> GameOverrides { get; init; } = new Dictionary<string, string>();
     /// <summary>Sélection (--only) : identifiants <c>save:boîte:emplacement</c>. Null = tout.</summary>
@@ -38,6 +39,9 @@ public sealed record PlanResult
 
 public static class Engine
 {
+    public const string NationalDexWarning =
+        "Le Pokédex National n'est pas débloqué dans ta save Noir/Blanc : le Labo de Poké Transfert n'est donc pas encore accessible. Par la voie officielle, ce transfert serait impossible. Débloque-le dans le jeu avant de continuer.";
+
     /// <summary>Chargement + inventaire, sans conversion.</summary>
     public static (IReadOnlyList<LoadedSave> Saves, IReadOnlyList<(SlotRef Ref, PK3 Pk)> Mons, int Empty) Inventory(EngineOptions o)
     {
@@ -74,9 +78,14 @@ public static class Engine
         var warnings = saves.SelectMany(s => s.Summary.Warnings).ToList();
         warnings.AddRange(saves.Where(s => s.Summary.GameAmbiguous)
             .Select(s => $"{s.Summary.Id} : jeu ambigu ({s.Summary.GameName}). Précise-le avec --game {Path.GetFileName(s.Summary.Path)}=FR|LG|R|S, ou renomme le fichier (ex. « Rouge Feu.sav »)."));
+        LoadedSave? bw = o.BwPath is null ? null : SaveLoader.LoadBw(o.BwPath);
+        if (bw is not null && !(bw.Sav is SAV5 s5 && s5.Zukan.IsNationalDexUnlocked))
+            warnings.Add(NationalDexWarning);
         return new ReportDocument
         {
             Mode = "list",
+            BwSave = bw?.Summary,
+            BwBoxes = bw is null ? null : SaveLoader.GetBwBoxes(bw.Sav),
             GeneratedAt = DateTime.Now,
             Gen3Saves = saves.Select(s => s.Summary).ToList(),
             Mons = results,
@@ -87,7 +96,7 @@ public static class Engine
     public static PlanResult Plan(EngineOptions o)
     {
         PkhexSetup.ApplyStrict();
-        var bw = SaveLoader.LoadBw(o.BwPath);
+        var bw = SaveLoader.LoadBw(o.BwPath ?? throw new SaveLoadException("Save Noir/Blanc manquante (--bw)."));
         ParseSettings.InitFromSaveFileData(bw.Sav);
         var (saves, mons, empty) = Inventory(o);
         ParseSettings.InitFromSaveFileData(bw.Sav); // Inventory() ne le touche pas, mais on reste explicite.
@@ -173,7 +182,7 @@ public static class Engine
         var warnings = saves.SelectMany(s => s.Summary.Warnings).ToList();
         bool national = bw.Sav is SAV5 s5 && s5.Zukan.IsNationalDexUnlocked;
         if (!national)
-            warnings.Add("Le Pokédex National n'est pas débloqué dans ta save Noir/Blanc : le Labo de Poké Transfert n'est donc pas encore accessible. Par la voie officielle, ce transfert serait impossible. Débloque-le dans le jeu avant de continuer.");
+            warnings.Add(NationalDexWarning);
         foreach (var s in saves.Where(s => s.Summary.GameAmbiguous))
             warnings.Add($"{s.Summary.Id} : jeu ambigu ({s.Summary.GameName}). Précise-le avec --game {Path.GetFileName(s.Summary.Path)}=FR|LG|R|S, ou renomme le fichier (ex. « Rouge Feu.sav »).");
         if (missing > 0)

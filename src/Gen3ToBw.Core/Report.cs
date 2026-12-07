@@ -32,6 +32,10 @@ public sealed record ReportDocument
     public required IReadOnlyList<string> Warnings { get; init; }
     public string? BackupDir { get; init; }
     public ApplyInfo? Apply { get; init; }
+    /// <summary>Boîtes Noir/Blanc avant transfert (emplacements occupés).</summary>
+    public IReadOnlyList<BwBox>? BwBoxes { get; init; }
+    /// <summary>Chemin absolu de report.md.</summary>
+    public string? ReportPath { get; init; }
 }
 
 public sealed record ApplyInfo(string OutputPath, string Sha256, int Written, bool Verified, IReadOnlyList<string> VerificationErrors);
@@ -82,17 +86,21 @@ public static class Report
             NationalDexUnlocked = plan.NationalDexUnlocked,
             Warnings = plan.Warnings,
             BackupDir = backupDir,
+            BwBoxes = SaveLoader.GetBwBoxes(plan.Bw.Sav),
             Apply = apply is null ? null : new ApplyInfo(apply.OutputPath, apply.Sha256, apply.Written, apply.Verified, apply.VerificationErrors),
         };
     }
 
     public static string ToJson(object doc) => JsonSerializer.Serialize(doc, doc.GetType(), Json);
 
-    public static void Write(ReportDocument doc, string outDir)
+    /// <summary>Écrit report.json et report.md ; renvoie le document complété du chemin du rapport.</summary>
+    public static ReportDocument Write(ReportDocument doc, string outDir)
     {
         Directory.CreateDirectory(outDir);
+        doc = doc with { ReportPath = Path.GetFullPath(Path.Combine(outDir, "report.md")) };
         File.WriteAllText(Path.Combine(outDir, "report.json"), ToJson(doc), Utf8NoBom);
         File.WriteAllText(Path.Combine(outDir, "report.md"), ToMarkdown(doc), Utf8NoBom);
+        return doc;
     }
 
     public static string ToMarkdown(ReportDocument d)

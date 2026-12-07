@@ -60,7 +60,7 @@ public static class TransferRules
         {
             var names = hmMoves.Select(m => MonDescriber.MoveName(m)).ToList();
             reasons.Add(new Reason(ReasonCode.Hm,
-                $"Connaît une CS ({string.Join(", ", names)}) : le Parc des Amis le refuse. Fais-la oublier dans le jeu 3G (Effaceur de capacités), puis relance.",
+                $"Connaît une CS ({string.Join(", ", names)}) : le Parc des Amis le refuse. {(names.Count > 1 ? "Fais-les" : "Fais-la")} oublier dans le jeu 3G (Effaceur de capacités), puis relance.",
                 names));
         }
 

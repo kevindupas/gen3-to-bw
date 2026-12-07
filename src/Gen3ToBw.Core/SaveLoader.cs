@@ -156,7 +156,38 @@ public static class SaveLoader
         PokemonCount = count,
         ChecksumsValid = sav.ChecksumsValid,
         Sha256 = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(),
+        BoxCount = sav.BoxCount,
+        BoxSlotCount = sav.BoxSlotCount,
+        BoxNames = Enumerable.Range(0, sav.BoxCount)
+            .Select(b => BoxName(sav, b))
+            .ToList(),
     };
+
+    private static string BoxName(SaveFile sav, int box)
+    {
+        var name = sav is IBoxDetailNameRead n ? n.GetBoxName(box).Trim() : "";
+        return name.Length > 0 ? name : $"Boîte {box + 1}";
+    }
+
+    /// <summary>Contenu des boîtes Noir/Blanc (emplacements occupés uniquement).</summary>
+    public static List<BwBox> GetBwBoxes(SaveFile sav)
+    {
+        var boxes = new List<BwBox>();
+        for (int b = 0; b < sav.BoxCount; b++)
+        {
+            var occupied = new List<BwSlotInfo>();
+            for (int s = 0; s < sav.BoxSlotCount; s++)
+            {
+                var pk = sav.GetBoxSlotAtIndex(b, s);
+                if (pk.Species == 0)
+                    continue;
+                var info = MonDescriber.Describe(pk);
+                occupied.Add(new BwSlotInfo(b + 1, s + 1, pk.Species, info.SpeciesName, pk.Nickname, pk.CurrentLevel, pk.IsShiny, pk.IsEgg));
+            }
+            boxes.Add(new BwBox(b + 1, BoxName(sav, b), occupied));
+        }
+        return boxes;
+    }
 
     private static string Describe(SaveFile sav) => $"{sav.GetType().Name} / {sav.Version}";
 }
