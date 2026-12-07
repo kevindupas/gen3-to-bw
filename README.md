@@ -1,4 +1,4 @@
-# emerald-to-bw
+# gen3-to-bw
 
 Transfert en masse des Pokémon de saves **3G (Rubis, Saphir, Émeraude, Rouge Feu, Vert Feuille)** vers une save **Noir/Blanc (1 ou 2)**, depuis un Mac, avec PKHeX.Core. Les Pokémon partent ensuite par la voie officielle : Poké Transporter → Pokémon Bank → HOME.
 
