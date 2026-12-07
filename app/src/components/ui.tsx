@@ -1,0 +1,93 @@
+import { useEffect, type ButtonHTMLAttributes, type ReactNode } from 'react'
+
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
+
+const VARIANTS: Record<Variant, string> = {
+  primary: 'bg-accent text-ink-950 hover:brightness-110 font-semibold',
+  secondary: 'bg-ink-700 text-ink-100 hover:bg-ink-600 border border-ink-600',
+  ghost: 'text-ink-200 hover:bg-ink-800 hover:text-ink-100',
+  danger: 'bg-bad text-ink-950 hover:brightness-110 font-semibold',
+}
+
+export function Button({
+  variant = 'secondary',
+  className = '',
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={`inline-flex min-h-[34px] items-center justify-center gap-2 rounded-lg px-4 text-[13px] transition disabled:cursor-not-allowed disabled:opacity-40 ${VARIANTS[variant]} ${className}`}
+    />
+  )
+}
+
+export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <section className={`rounded-xl border border-ink-700 bg-ink-900 ${className}`}>{children}</section>
+}
+
+export function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: string }) {
+  return (
+    <div className="flex flex-col rounded-lg border border-ink-700 bg-ink-850 px-4 py-2">
+      <span className="text-[11px] tracking-wide text-ink-300 uppercase">{label}</span>
+      <span className="text-xl font-semibold tabular-nums" style={tone ? { color: tone } : undefined}>
+        {value}
+      </span>
+    </div>
+  )
+}
+
+export function Alert({ tone, children }: { tone: 'warn' | 'bad' | 'ok' | 'info'; children: ReactNode }) {
+  const color = {
+    warn: 'var(--color-warn)',
+    bad: 'var(--color-bad)',
+    ok: 'var(--color-ok)',
+    info: 'var(--color-accent)',
+  }[tone]
+  return (
+    <div
+      className="rise rounded-lg border px-4 py-3 text-[13px] leading-relaxed"
+      style={{
+        borderColor: `color-mix(in srgb, ${color} 45%, transparent)`,
+        background: `color-mix(in srgb, ${color} 10%, transparent)`,
+      }}
+    >
+      {children}
+    </div>
+  )
+}
+
+export function Modal({
+  title,
+  children,
+  onClose,
+  footer,
+}: {
+  title: string
+  children: ReactNode
+  onClose?: () => void
+  footer: ReactNode
+}) {
+  useEffect(() => {
+    if (!onClose) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+      <div className="rise w-[640px] max-w-[92vw] rounded-2xl border border-ink-600 bg-ink-900 shadow-2xl">
+        <h2 className="border-b border-ink-700 px-6 py-4 text-lg font-semibold">{title}</h2>
+        <div className="max-h-[60vh] overflow-auto px-6 py-5">{children}</div>
+        <div className="flex justify-end gap-3 border-t border-ink-700 px-6 py-4">{footer}</div>
+      </div>
+    </div>
+  )
+}
+
+export function Spinner() {
+  return (
+    <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+  )
+}

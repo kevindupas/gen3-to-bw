@@ -274,3 +274,13 @@ pub struct AppError {
     pub kind: String,
     pub message: String,
 }
+
+/// Type de save deviné d'après la taille du fichier (glisser-déposer).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ClassifiedSave {
+    pub path: String,
+    /// `gen3`, `bw` ou `inconnu`
+    pub kind: String,
+}

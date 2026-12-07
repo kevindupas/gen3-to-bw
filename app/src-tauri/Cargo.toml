@@ -12,10 +12,10 @@ name = "gen3_to_bw_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "2.8.0" }
+tauri-build = { version = "2.8.0", features = [] }
 
 [dependencies]
-tauri = { version = "2.13.0" }
+tauri = { version = "2.13.0", features = [] }
 tauri-plugin-shell = "2.6.0"
 tauri-plugin-dialog = "2.9.0"
 tauri-plugin-opener = "2.7.3"

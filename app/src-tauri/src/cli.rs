@@ -59,6 +59,15 @@ fn check_save_path(p: &str, what: &str) -> Result<PathBuf, AppError> {
     Ok(path)
 }
 
+/// Type de save d'après sa taille : 128 Ko (ou 64 Ko) → 3G, 512 Ko (+ pied de page .dsv) → Noir/Blanc.
+pub fn classify_size(len: u64) -> &'static str {
+    match len {
+        0x10000 | 0x20000 => "gen3",
+        0x80000 | 0x8007A => "bw",
+        _ => "inconnu",
+    }
+}
+
 /// Identifiant de Pokémon : `save:boîte:emplacement` ou `save:equipe:n`.
 pub fn is_valid_mon_id(id: &str) -> bool {
     let mut parts = id.rsplitn(3, ':');
@@ -353,6 +362,13 @@ mod tests {
         let text =
             fixture("list.json").replacen("\"schemaVersion\": 1", "\"schemaVersion\": 99", 1);
         assert_eq!(parse_output(Some(0), &text, "").unwrap_err().kind, "json");
+    }
+
+    #[test]
+    fn classement_par_taille() {
+        assert_eq!(classify_size(131_072), "gen3");
+        assert_eq!(classify_size(524_288), "bw");
+        assert_eq!(classify_size(1234), "inconnu");
     }
 
     #[test]

@@ -8,7 +8,7 @@ use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_shell::ShellExt;
 
 use crate::cli::{self, Workdirs};
-use crate::model::{AppError, ReportDocument, SavesInput, TransferInput};
+use crate::model::{AppError, ClassifiedSave, ReportDocument, SavesInput, TransferInput};
 
 /// Dossier de travail : `~/Documents/gen3-to-bw/`.
 fn root_dir(app: &AppHandle) -> Result<PathBuf, AppError> {
@@ -60,6 +60,24 @@ fn selection_file(
             cli::write_selection(&dir, ids).map(Some)
         }
     }
+}
+
+/// Glisser-déposer : classe les fichiers déposés (3G, Noir/Blanc ou inconnu) d'après leur taille.
+#[tauri::command]
+pub fn classify_saves(paths: Vec<String>) -> Vec<ClassifiedSave> {
+    paths
+        .into_iter()
+        .map(|path| {
+            let kind = std::fs::metadata(&path)
+                .ok()
+                .filter(|m| m.is_file())
+                .map_or("inconnu", |m| cli::classify_size(m.len()));
+            ClassifiedSave {
+                path,
+                kind: kind.to_string(),
+            }
+        })
+        .collect()
 }
 
 /// Écran « Saves » : inventaire des saves 3G, et boîtes Noir/Blanc si la save est donnée.

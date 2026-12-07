@@ -1,0 +1,23 @@
+import { invoke } from '@tauri-apps/api/core'
+import type { AppError } from './bindings/AppError'
+import type { ClassifiedSave } from './bindings/ClassifiedSave'
+import type { ReportDocument } from './bindings/ReportDocument'
+import type { SavesInput } from './bindings/SavesInput'
+import type { TransferInput } from './bindings/TransferInput'
+
+/** Message lisible pour une erreur renvoyée par Rust (AppError) ou inattendue. */
+export function errorMessage(e: unknown): string {
+  if (e && typeof e === 'object' && 'message' in e) return String((e as AppError).message)
+  return String(e)
+}
+
+export const api = {
+  classifySaves: (paths: string[]) => invoke<ClassifiedSave[]>('classify_saves', { paths }),
+  loadSaves: (saves: SavesInput) => invoke<ReportDocument>('load_saves', { saves }),
+  plan: (input: TransferInput) => invoke<ReportDocument>('plan', { input }),
+  apply: (input: TransferInput, output: string) => invoke<ReportDocument>('apply', { input, output }),
+  defaultOutputPath: (bw: string) => invoke<string>('default_output_path', { bw }),
+  openReport: () => invoke<void>('open_report'),
+  reveal: (path: string) => invoke<void>('reveal', { path }),
+  sprite: (species: number, shiny: boolean) => invoke<string | null>('sprite', { species, shiny }),
+}
