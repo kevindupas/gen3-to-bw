@@ -98,10 +98,10 @@ public static class SaveLoader
         {
             var what = line switch
             {
-                "HoF first sector invalid." => "Temple de la Renommée (1er secteur)",
-                "HoF second sector invalid." => "Temple de la Renommée (2e secteur)",
-                "e-Reader data invalid." => "données e-Reader",
-                "Final extra data invalid." => "secteur annexe final (combat enregistré d'Émeraude)",
+                "HoF first sector invalid." => "Temple de la Renommée, 1er secteur",
+                "HoF second sector invalid." => "Temple de la Renommée, 2e secteur",
+                "e-Reader data invalid." => "e-Reader",
+                "Final extra data invalid." => "combat enregistré d'Émeraude",
                 _ => line,
             };
             warnings.Add($"{GetSaveId(path)} : checksum invalide dans un secteur annexe ({what}). Il ne contient aucun Pokémon transférable : on continue, et ce secteur n'est jamais modifié.");

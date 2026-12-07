@@ -255,7 +255,7 @@ public class EngineTests : IDisposable
 
         var save = SaveLoader.LoadGen3(path);
         Assert.Single(save.Summary.Warnings);
-        Assert.Contains("secteur annexe", save.Summary.Warnings[0]);
+        Assert.Contains("secteur annexe (combat enregistré d'Émeraude)", save.Summary.Warnings[0]);
 
         var plan = Engine.Plan(_ws.Options());
         Assert.Equal(MonStatus.Ok, Assert.Single(plan.Mons).Status);
