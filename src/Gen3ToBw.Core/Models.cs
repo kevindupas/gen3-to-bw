@@ -6,6 +6,8 @@ public static class MonStatus
     public const string Ok = "ok";
     public const string Refused = "refuse";
     public const string Duplicate = "doublon";
+    /// <summary>Mode <c>list</c> : inventaire seul, pas encore converti ni vérifié.</summary>
+    public const string Listed = "inventaire";
     /// <summary>Non retenu par <c>--only</c> ou <c>--from</c>.</summary>
     public const string NotSelected = "non_selectionne";
 }
@@ -94,4 +96,3 @@ public sealed record MonResult
     public TargetSlot? Target { get; init; }
 }
 
-public sealed record SkippedSlot(SlotRef Source, Reason Reason);

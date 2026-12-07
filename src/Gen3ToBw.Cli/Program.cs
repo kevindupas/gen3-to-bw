@@ -1,1 +1,333 @@
-Console.WriteLine("gen3-to-bw");
+using System.Text.Json;
+using Gen3ToBw.Core;
+
+namespace Gen3ToBw.Cli;
+
+public static class Program
+{
+    public const int ExitOk = 0;
+    public const int ExitError = 1;
+    public const int ExitUsage = 2;
+    public const int ExitBlocked = 3; // pas assez de place, ou vérification échouée
+
+    public static int Main(string[] args)
+    {
+        Console.OutputEncoding = System.Text.Encoding.UTF8;
+        CliOptions o;
+        try
+        {
+            o = CliOptions.Parse(args);
+        }
+        catch (UsageException e)
+        {
+            return Fail(args.Contains("--json"), "usage", e.Message, ExitUsage, showHelp: true);
+        }
+
+        if (o.Help)
+        {
+            Console.WriteLine(CliOptions.HelpText);
+            return ExitOk;
+        }
+
+        try
+        {
+            return Run(o);
+        }
+        catch (Exception e) when (e is SaveLoadException or InvalidOperationException or IOException or UsageException)
+        {
+            return Fail(o.Json, e is UsageException ? "usage" : "erreur", e.Message, e is UsageException ? ExitUsage : ExitError);
+        }
+    }
+
+    private static int Run(CliOptions o)
+    {
+        var gen3 = o.ResolveGen3Paths();
+        bool needsBw = o.Mode != "list";
+        if (needsBw && !File.Exists(o.BwPath))
+            throw new SaveLoadException($"{o.BwPath} : save Noir/Blanc introuvable (option --bw).");
+
+        // Avant tout traitement : copie horodatée de toutes les saves d'entrée.
+        var inputs = needsBw ? gen3.Append(o.BwPath) : gen3;
+        var backupDir = Backup.CopyInputs(o.BackupsDir, inputs);
+        Log(o, $"Copie de sauvegarde : {backupDir}");
+
+        var engine = new EngineOptions
+        {
+            Gen3Paths = gen3,
+            BwPath = o.BwPath,
+            GameOverrides = o.GameOverrides,
+            Only = o.Only,
+            StartBox = o.StartBox,
+        };
+
+        if (o.Mode == "list")
+        {
+            var doc = Engine.List(engine) with { BackupDir = backupDir };
+            Report.Write(doc, o.OutDir);
+            Emit(o, doc);
+            return ExitOk;
+        }
+
+        var plan = Engine.Plan(engine);
+        if (o.Mode == "plan")
+        {
+            var doc = Report.FromPlan("plan", plan, backupDir, null);
+            Report.Write(doc, o.OutDir);
+            Emit(o, doc);
+            return plan.CanApply ? ExitOk : ExitBlocked;
+        }
+
+        // apply
+        if (!plan.CanApply)
+        {
+            var doc = Report.FromPlan("plan", plan, backupDir, null);
+            Report.Write(doc, o.OutDir);
+            Emit(o, doc);
+            Log(o, $"Il manque {plan.Missing} emplacement(s) dans Noir/Blanc : rien n'a été écrit.");
+            return ExitBlocked;
+        }
+
+        int count = plan.ToTransfer.Count();
+        if (!o.Yes)
+        {
+            if (o.Json)
+                throw new UsageException("apply avec --json demande --yes (pas de question interactive en mode JSON).");
+            PrintSummary(Report.FromPlan("plan", plan, backupDir, null));
+            Console.Write($"\nÉcrire {count} Pokémon dans {Path.GetFullPath(o.OutputPath)} ? Tape « oui » pour confirmer : ");
+            var answer = Console.ReadLine()?.Trim().ToLowerInvariant();
+            if (answer is not ("oui" or "o"))
+            {
+                Console.WriteLine("Annulé : rien n'a été écrit.");
+                return ExitOk;
+            }
+        }
+
+        var result = Applier.Apply(plan, o.OutputPath);
+        var final = Report.FromPlan("apply", plan, backupDir, result);
+        Report.Write(final, o.OutDir);
+        Emit(o, final);
+        return result.Verified ? ExitOk : ExitBlocked;
+    }
+
+    private static void Emit(CliOptions o, ReportDocument doc)
+    {
+        if (o.Json)
+        {
+            Console.WriteLine(Report.ToJson(doc));
+            return;
+        }
+        PrintSummary(doc);
+        Console.WriteLine($"\nRapport : {Path.GetFullPath(Path.Combine(o.OutDir, "report.md"))}");
+    }
+
+    private static void PrintSummary(ReportDocument d)
+    {
+        foreach (var s in d.Gen3Saves.Append(d.BwSave).OfType<SaveSummary>())
+            Console.WriteLine($"• {s.Id} : {s.GameName}, {s.TrainerName} ({s.Tid:00000}/{s.Sid:00000}), {s.Language}, {s.PlayTime}, {s.PokemonCount} Pokémon");
+        Console.WriteLine();
+
+        if (d.Mode == "list")
+        {
+            foreach (var g in d.Mons.Where(m => m.Status != MonStatus.NotSelected).GroupBy(m => m.Source.SaveId))
+            {
+                Console.WriteLine($"{g.Key} :");
+                foreach (var m in g)
+                {
+                    var badge = m.Status == MonStatus.Refused ? (m.HmMoves.Count > 0 ? "⚠️ " : "❌") : "  ";
+                    Console.WriteLine($"  {badge} {m.Id,-22} {m.Info.SpeciesName,-12} niv. {m.Info.Level,3}{(m.Info.IsShiny ? " ✨" : "")}{(m.Reasons.Count > 0 ? "  → " + m.Reasons[0].Message : "")}");
+                }
+            }
+        }
+        else if (d.Summary is { } sum)
+        {
+            foreach (var c in sum.PerSave)
+                Console.WriteLine($"{c.SaveId} : {c.Ok} transférables, {c.Refused} refusés, {c.Duplicates} doublons");
+            Console.WriteLine($"\nTotal : {sum.Transferred} Pokémon, {sum.FreeSlotsBefore} places libres → {sum.FreeSlotsAfter} après.");
+            foreach (var m in d.Mons.Where(m => m.Status == MonStatus.Refused))
+                Console.WriteLine($"  ❌ {m.Id} {m.Info.SpeciesName} : {string.Join(" / ", m.Reasons.Select(r => r.Message))}");
+        }
+
+        foreach (var w in d.Warnings)
+            Console.WriteLine($"\n⚠️  {w}");
+
+        if (d.Apply is { } a)
+        {
+            Console.WriteLine($"\nSave écrite : {a.OutputPath}");
+            Console.WriteLine(a.Verified ? "Vérification aller-retour : ✅ OK" : "Vérification aller-retour : ❌ ÉCHEC");
+            foreach (var e in a.VerificationErrors)
+                Console.WriteLine($"  - {e}");
+        }
+    }
+
+    private static void Log(CliOptions o, string message)
+    {
+        if (o.Json)
+            Console.Error.WriteLine(message);
+        else
+            Console.WriteLine(message);
+    }
+
+    private static int Fail(bool json, string code, string message, int exit, bool showHelp = false)
+    {
+        if (json)
+        {
+            Console.WriteLine(Report.ToJson(new ErrorDocument(code, message)));
+        }
+        else
+        {
+            Console.Error.WriteLine($"Erreur : {message}");
+            if (showHelp)
+                Console.Error.WriteLine("\n" + CliOptions.HelpText);
+        }
+        return exit;
+    }
+}
+
+public sealed class UsageException(string message) : Exception(message);
+
+public sealed class CliOptions
+{
+    public string Mode { get; private set; } = "plan";
+    public bool Help { get; private set; }
+    public bool Json { get; private set; }
+    public bool Yes { get; private set; }
+    public string Gen3Dir { get; private set; } = Path.Combine("saves", "gen3");
+    public string BwPath { get; private set; } = Path.Combine("saves", "bw.sav");
+    public string OutDir { get; private set; } = "out";
+    public string? Output { get; private set; }
+    public string BackupsDir { get; private set; } = "backups";
+    public string? From { get; private set; }
+    public HashSet<string>? Only { get; private set; }
+    public int StartBox { get; private set; } = 1;
+    public Dictionary<string, string> GameOverrides { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public string OutputPath => Output ?? Path.Combine(OutDir, "bw_modified.sav");
+
+    public const string HelpText = """
+        gen3-to-bw : transfert des Pokémon 3G (RSE, RFVF) vers Noir/Blanc (1 ou 2)
+
+        Usage : gen3-to-bw [list|plan|apply] [options]
+
+        Modes :
+          list                 Inventaire des saves 3G, sans conversion
+          plan                 (défaut, ou --dry-run) Conversion + légalité + placement simulé, aucune écriture de save
+          apply                (ou --apply) Comme plan, puis écrit la save modifiée (confirmation, sauf --yes)
+
+        Options :
+          --gen3-dir <dossier> Saves 3G (défaut : ./saves/gen3)
+          --from <fichier>     Ne traiter qu'une seule save 3G
+          --bw <fichier>       Save Noir/Blanc (défaut : ./saves/bw.sav), jamais modifiée
+          --out <dossier>      Dossier de sortie (défaut : ./out)
+          --output <fichier>   Save écrite (défaut : ./out/bw_modified.sav)
+          --backups <dossier>  Copies de sauvegarde (défaut : ./backups)
+          --only <liste>       Sélection : save:boîte:emplacement ou save:equipe:n, séparés par des virgules
+          --selection <json>   Sélection depuis un fichier JSON (tableau d'identifiants, ou { "only": [...] })
+          --start-box <N>      Boîte de départ dans Noir/Blanc (défaut : 1)
+          --game <fich>=<jeu>  Préciser le jeu d'une save ambiguë : FR, LG, R ou S (répétable)
+          --json               Sortie JSON sur stdout (pour l'interface)
+          --yes                Pas de confirmation pour apply
+          -h, --help           Cette aide
+        """;
+
+    public static CliOptions Parse(string[] args)
+    {
+        var o = new CliOptions();
+        bool modeSet = false;
+        void SetMode(string m)
+        {
+            if (modeSet && o.Mode != m)
+                throw new UsageException($"Modes incompatibles : {o.Mode} et {m}.");
+            o.Mode = m;
+            modeSet = true;
+        }
+
+        for (int i = 0; i < args.Length; i++)
+        {
+            var a = args[i];
+            string Next()
+            {
+                if (i + 1 >= args.Length || args[i + 1].StartsWith("--"))
+                    throw new UsageException($"{a} attend une valeur.");
+                return args[++i];
+            }
+
+            switch (a)
+            {
+                case "list" or "plan" or "apply": SetMode(a); break;
+                case "--dry-run": SetMode("plan"); break;
+                case "--apply": SetMode("apply"); break;
+                case "-h" or "--help": o.Help = true; break;
+                case "--json": o.Json = true; break;
+                case "--yes" or "-y": o.Yes = true; break;
+                case "--gen3-dir": o.Gen3Dir = Next(); break;
+                case "--from": o.From = Next(); break;
+                case "--bw": o.BwPath = Next(); break;
+                case "--out": o.OutDir = Next(); break;
+                case "--output": o.Output = Next(); break;
+                case "--backups": o.BackupsDir = Next(); break;
+                case "--only": o.AddOnly(Next().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)); break;
+                case "--selection": o.AddOnly(ReadSelection(Next())); break;
+                case "--start-box":
+                    if (!int.TryParse(Next(), out var box) || box < 1)
+                        throw new UsageException("--start-box attend un numéro de boîte (1 ou plus).");
+                    o.StartBox = box;
+                    break;
+                case "--game":
+                    var kv = Next().Split('=', 2);
+                    if (kv.Length != 2 || kv[0].Length == 0 || kv[1].Length == 0)
+                        throw new UsageException("--game attend <fichier>=<jeu>, par exemple --game rouge.sav=FR.");
+                    o.GameOverrides[kv[0]] = kv[1];
+                    break;
+                default:
+                    throw new UsageException($"Argument inconnu : {a}");
+            }
+        }
+        return o;
+    }
+
+    private void AddOnly(IEnumerable<string> ids)
+    {
+        Only ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var id in ids)
+            Only.Add(id);
+    }
+
+    private static IEnumerable<string> ReadSelection(string path)
+    {
+        if (!File.Exists(path))
+            throw new UsageException($"{path} : fichier de sélection introuvable.");
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(path));
+            var root = doc.RootElement;
+            if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("only", out var only))
+                root = only;
+            if (root.ValueKind != JsonValueKind.Array)
+                throw new UsageException($"{path} : un tableau d'identifiants est attendu.");
+            return root.EnumerateArray().Select(e => e.GetString() ?? throw new UsageException($"{path} : identifiant invalide.")).ToList();
+        }
+        catch (JsonException e)
+        {
+            throw new UsageException($"{path} : JSON invalide ({e.Message}).");
+        }
+    }
+
+    public List<string> ResolveGen3Paths()
+    {
+        if (From is not null)
+        {
+            if (!File.Exists(From))
+                throw new SaveLoadException($"{From} : save 3G introuvable.");
+            return [From];
+        }
+        if (!Directory.Exists(Gen3Dir))
+            throw new SaveLoadException($"{Gen3Dir} : dossier des saves 3G introuvable.");
+        var files = Directory.EnumerateFiles(Gen3Dir)
+            .Where(f => Path.GetExtension(f).Equals(".sav", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (files.Count == 0)
+            throw new SaveLoadException($"{Gen3Dir} : aucune save .sav trouvée.");
+        return files;
+    }
+}

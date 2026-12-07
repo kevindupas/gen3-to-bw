@@ -50,6 +50,40 @@ public static class Engine
         return (saves, mons, empty);
     }
 
+    /// <summary>Mode list : inventaire + contrôles qui ne demandent pas de conversion (œufs, CS, Lettres).</summary>
+    public static ReportDocument List(EngineOptions o)
+    {
+        var (saves, mons, _) = Inventory(o);
+        var results = new List<MonResult>();
+        foreach (var (slot, pk3) in mons)
+        {
+            var info = MonDescriber.Describe(pk3);
+            if (o.Only is not null && !o.Only.Contains(slot.Id))
+            {
+                results.Add(new MonResult { Id = slot.Id, Source = slot, Info = info, Status = MonStatus.NotSelected, Reasons = [] });
+                continue;
+            }
+            var reasons = TransferRules.CheckBeforeConversion(pk3, out var hms);
+            results.Add(new MonResult
+            {
+                Id = slot.Id, Source = slot, Info = info, Reasons = reasons, Item = ItemOnly(pk3),
+                Status = reasons.Count > 0 ? MonStatus.Refused : MonStatus.Listed,
+                HmMoves = hms.Select(m => MonDescriber.MoveName(m)).ToList(),
+            });
+        }
+        var warnings = saves.Where(s => s.Summary.GameAmbiguous)
+            .Select(s => $"{s.Summary.Id} : jeu ambigu ({s.Summary.GameName}). Précise-le avec --game {Path.GetFileName(s.Summary.Path)}=FR|LG|R|S, ou renomme le fichier (ex. « Rouge Feu.sav »).")
+            .ToList();
+        return new ReportDocument
+        {
+            Mode = "list",
+            GeneratedAt = DateTime.Now,
+            Gen3Saves = saves.Select(s => s.Summary).ToList(),
+            Mons = results,
+            Warnings = warnings,
+        };
+    }
+
     public static PlanResult Plan(EngineOptions o)
     {
         PkhexSetup.ApplyStrict();
