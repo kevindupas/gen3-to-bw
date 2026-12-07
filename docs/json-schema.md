@@ -30,7 +30,19 @@ gen3-to-bw plan --json --gen3 … --bw … --selection selection.json --start-bo
 gen3-to-bw apply --json --yes --gen3 … --bw … --selection selection.json --start-box 1 --output <bw_modified.sav> --out … --backups …
 ```
 
-`selection.json` : `["A:1:1", "A:equipe:2"]` ou `{ "only": [...] }`. Sans sélection, tout est traité.
+`selection.json` : `["A:1:1", "A:equipe:2"]` ou `{ "only": [...], "fixes": { ... } }`. Sans sélection, tout est traité (`"only": null` aussi).
+
+`fixes` : corrections par identifiant, appliquées sur une copie du Pokémon avant les contrôles (la save 3G n'est pas modifiée) :
+
+```json
+{ "fixes": { "A:1:3": { "forgetHms": true, "replacement": 33, "removeMail": false } } }
+```
+
+- `forgetHms` : oublie toutes ses CS (Effaceur de capacités). Les autres attaques remontent, avec leurs PP.
+- `replacement` : identifiant d'une attaque de niveau réapprenable à son niveau dans le jeu de la save (Maître des capacités), prise dans `fixable.replacements`. Obligatoire si `fixable.replacementRequired`.
+- `removeMail` : reprend la Lettre.
+
+Toute autre demande (champ inconnu, attaque hors liste, rien à corriger) refuse le Pokémon avec le code `correction_invalide`. Le Pokémon corrigé est ensuite converti et vérifié par `LegalityAnalysis` comme les autres.
 
 ## `ErrorDocument`
 
@@ -93,6 +105,8 @@ gen3-to-bw apply --json --yes --gen3 … --bw … --selection selection.json --s
 | `item` | `ItemChange \| null` | objet tenu et son sort |
 | `duplicateOf` | `string \| null` | id du Pokémon gardé, pour un doublon entre saves |
 | `target` | `{ box, slot } \| null` | emplacement Noir/Blanc (1-indexé), pour `ok` en plan/apply |
+| `fixable` | `FixOptions \| null` | corrections possibles (CS, Lettre), calculées sur le Pokémon d'origine |
+| `fixesApplied` | `string[]` | corrections appliquées (ex. « CS oubliée : Surf ») ; `info` décrit alors le Pokémon corrigé |
 
 `MonStatus` :
 
@@ -124,6 +138,16 @@ gen3-to-bw apply --json --yes --gen3 … --bw … --selection selection.json --s
 | `anomalie_conversion` | une donnée d'origine n'est pas conservée (`details` = différences) |
 | `doublon` | doublon exact d'un autre Pokémon 3G |
 | `deja_dans_noir_blanc` | déjà présent dans la save Noir/Blanc |
+| `correction_invalide` | correction demandée non permise |
+
+### `FixOptions`
+
+| Champ | Type | Sens |
+|---|---|---|
+| `hms` | `{ id, name }[]` | CS à oublier |
+| `mail` | `string \| null` | Lettre tenue |
+| `replacementRequired` | `bool` | ne connaît que des CS : une attaque de remplacement est obligatoire |
+| `replacements` | `{ id, name }[]` | attaques de niveau réapprenables (hors CS et attaques gardées) |
 
 ### `ItemChange`
 

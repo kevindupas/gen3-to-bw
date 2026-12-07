@@ -78,6 +78,7 @@ Codes de sortie : `0` OK, `1` erreur, `2` mauvais arguments, `3` bloqué (pas as
   - Pokémon qui tiennent une **Lettre** ;
   - Pokémon jugés illégaux par `LegalityAnalysis` après conversion (messages complets en français) ;
   - Pokémon dont une donnée d'origine changerait (espèce, PID, nature, IV, EV, dresseur, langue, surnom, chromatique, rubans).
+- **Corrections** (CS, Lettre), seulement si tu les demandes (interface, ou `fixes` dans `--selection`, voir `docs/json-schema.md`) : l'outil fait sur une copie ce que le jeu 3G permet. Il fait oublier toutes les CS (Effaceur de capacités), réapprend une attaque de niveau si le Pokémon ne connaissait que des CS (Maître des capacités) et reprend la Lettre. La save 3G n'est pas modifiée. Le Pokémon corrigé est converti puis vérifié par `LegalityAnalysis` comme les autres, et le rapport liste les corrections.
 - **Doublons** (même PID + même dresseur d'origine) : transférés une seule fois, y compris s'ils sont déjà dans la save Noir/Blanc.
 - **Placement** dans les emplacements vides uniquement, dans l'ordre save → boîte → emplacement. S'il manque de la place, rien n'est écrit.
 - **Écriture** : seuls les Pokémon ajoutés et le **Pokédex** (vu + capturé, comme la vraie voie) changent. Le reste de la save n'est pas touché, et c'est vérifié par un rechargement aller-retour.
@@ -104,5 +105,5 @@ Rouge Feu.sav=94
 ## Précautions
 - Garder une copie des saves d'origine (l'outil en fait aussi une dans `./backups/`).
 - Tester avec 2 ou 3 Pokémon avant de tout transférer.
-- Faire oublier les CS dans les jeux 3G : le Parc des Amis les refuse, et l'outil applique la même règle.
+- CS : le Parc des Amis les refuse, et l'outil applique la même règle. Fais-les oublier dans le jeu 3G, ou demande la correction à l'outil.
 - Les saves (`*.sav`) ne sont jamais commitées (voir `.gitignore`).

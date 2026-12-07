@@ -46,20 +46,15 @@ async fn run_sidecar(app: &AppHandle, args: Vec<String>) -> Result<ReportDocumen
     cli::parse_output(out.status.code(), &stdout, &stderr)
 }
 
-fn selection_file(
-    app: &AppHandle,
-    only: &Option<Vec<String>>,
-) -> Result<Option<PathBuf>, AppError> {
-    match only {
-        None => Ok(None),
-        Some(ids) => {
-            let dir = app
-                .path()
-                .app_cache_dir()
-                .map_err(|e| AppError::new("io", e.to_string()))?;
-            cli::write_selection(&dir, ids).map(Some)
-        }
+fn selection_file(app: &AppHandle, input: &TransferInput) -> Result<Option<PathBuf>, AppError> {
+    if input.only.is_none() && input.fixes.is_empty() {
+        return Ok(None);
     }
+    let dir = app
+        .path()
+        .app_cache_dir()
+        .map_err(|e| AppError::new("io", e.to_string()))?;
+    cli::write_selection(&dir, input.only.as_deref(), &input.fixes).map(Some)
 }
 
 /// Glisser-déposer : classe les fichiers déposés (3G, Noir/Blanc ou inconnu) d'après leur taille.
@@ -91,7 +86,7 @@ pub async fn load_saves(app: AppHandle, saves: SavesInput) -> Result<ReportDocum
 #[tauri::command]
 pub async fn plan(app: AppHandle, input: TransferInput) -> Result<ReportDocument, AppError> {
     let dirs = workdirs(&app)?;
-    let sel = selection_file(&app, &input.only)?;
+    let sel = selection_file(&app, &input)?;
     run_sidecar(
         &app,
         cli::plan_args(&input.saves, &dirs, sel.as_deref(), input.start_box)?,
@@ -107,7 +102,7 @@ pub async fn apply(
     output: String,
 ) -> Result<ReportDocument, AppError> {
     let dirs = workdirs(&app)?;
-    let sel = selection_file(&app, &input.only)?;
+    let sel = selection_file(&app, &input)?;
     let output = PathBuf::from(output);
     run_sidecar(
         &app,
@@ -165,18 +160,32 @@ pub fn reveal(app: AppHandle, path: String) -> Result<(), AppError> {
 const SPRITE_BASE: &str = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white";
 
 /// Sprite en data URL, avec cache local. `None` si hors ligne ou introuvable (le front affiche le texte).
+/// `animated` : GIF animé de Noir/Blanc (fiche détaillée), sinon PNG fixe.
 #[tauri::command]
-pub async fn sprite(app: AppHandle, species: u32, shiny: bool) -> Result<Option<String>, AppError> {
-    if !(1..=386).contains(&species) {
+pub async fn sprite(
+    app: AppHandle,
+    species: u32,
+    shiny: bool,
+    animated: Option<bool>,
+) -> Result<Option<String>, AppError> {
+    // Noir/Blanc : Pokédex National 1 à 649 (emblèmes des jeux compris).
+    if !(1..=649).contains(&species) {
         return Ok(None);
     }
+    let animated = animated.unwrap_or(false);
+    let (ext, mime, magic): (&str, &str, &[u8]) = if animated {
+        ("gif", "image/gif", b"GIF8")
+    } else {
+        ("png", "image/png", b"\x89PNG")
+    };
     let cache = app
         .path()
         .app_cache_dir()
         .map_err(|e| AppError::new("io", e.to_string()))?
         .join("sprites");
     let file = cache.join(format!(
-        "{}{species}.png",
+        "{}{}{species}.{ext}",
+        if animated { "anim-" } else { "" },
         if shiny { "shiny-" } else { "" }
     ));
 
@@ -184,7 +193,8 @@ pub async fn sprite(app: AppHandle, species: u32, shiny: bool) -> Result<Option<
         b
     } else {
         let url = format!(
-            "{SPRITE_BASE}/{}{species}.png",
+            "{SPRITE_BASE}/{}{}{species}.{ext}",
+            if animated { "animated/" } else { "" },
             if shiny { "shiny/" } else { "" }
         );
         let Ok(resp) = reqwest::get(&url).await else {
@@ -196,7 +206,7 @@ pub async fn sprite(app: AppHandle, species: u32, shiny: bool) -> Result<Option<
         let Ok(b) = resp.bytes().await else {
             return Ok(None);
         };
-        if b.len() > 256 * 1024 || !b.starts_with(b"\x89PNG") {
+        if b.len() > 512 * 1024 || !b.starts_with(magic) {
             return Ok(None);
         }
         let _ = std::fs::create_dir_all(&cache);
@@ -204,5 +214,5 @@ pub async fn sprite(app: AppHandle, species: u32, shiny: bool) -> Result<Option<
         b.to_vec()
     };
     let b64 = base64::engine::general_purpose::STANDARD.encode(bytes);
-    Ok(Some(format!("data:image/png;base64,{b64}")))
+    Ok(Some(format!("data:{mime};base64,{b64}")))
 }

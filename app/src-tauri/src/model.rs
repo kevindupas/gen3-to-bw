@@ -1,6 +1,8 @@
 //! Types de la sortie JSON du CLI (voir `docs/json-schema.md`, schéma version 1).
 //! Les types TypeScript sont générés par ts-rs dans `app/src/bindings/` (`cargo test`).
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -172,6 +174,37 @@ pub struct MonResult {
     pub item: Option<ItemChange>,
     pub duplicate_of: Option<String>,
     pub target: Option<TargetSlot>,
+    /// Corrections possibles (CS, Lettre) ; `None` si rien n'est corrigeable.
+    #[serde(default)]
+    pub fixable: Option<FixOptions>,
+    /// Corrections appliquées à la copie transférée.
+    #[serde(default)]
+    pub fixes_applied: Vec<String>,
+}
+
+/// Ce qu'on peut corriger sur un Pokémon refusé.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct FixOptions {
+    /// CS à faire oublier (toutes).
+    pub hms: Vec<MoveInfo>,
+    /// Lettre tenue, à retirer.
+    pub mail: Option<String>,
+    /// Le Pokémon ne connaît que des CS : une attaque de remplacement est obligatoire.
+    pub replacement_required: bool,
+    /// Attaques de niveau réapprenables à son niveau actuel.
+    pub replacements: Vec<MoveInfo>,
+}
+
+/// Correction demandée pour un Pokémon (front → CLI, via le fichier de sélection).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct MonFix {
+    pub forget_hms: bool,
+    pub replacement: Option<u16>,
+    pub remove_mail: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -263,6 +296,9 @@ pub struct TransferInput {
     /// Identifiants sélectionnés ; `None` = tout.
     pub only: Option<Vec<String>>,
     pub start_box: u32,
+    /// Corrections par identifiant de Pokémon.
+    #[serde(default)]
+    pub fixes: BTreeMap<String, MonFix>,
 }
 
 /// Erreur renvoyée au front.

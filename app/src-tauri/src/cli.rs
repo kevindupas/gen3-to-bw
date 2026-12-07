@@ -1,10 +1,10 @@
 //! Construction et validation des arguments du CLI .NET, et lecture de sa sortie JSON.
 //! Le front ne passe jamais d'arguments bruts : seul ce module les construit.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use crate::model::{AppError, ErrorDocument, ReportDocument, SCHEMA_VERSION, SavesInput};
+use crate::model::{AppError, ErrorDocument, MonFix, ReportDocument, SCHEMA_VERSION, SavesInput};
 
 pub const SIDECAR: &str = "gen3-to-bw-cli";
 pub const MAX_BOX: u32 = 24;
@@ -219,16 +219,32 @@ pub fn check_output_path(saves: &SavesInput, output: &Path) -> Result<(), AppErr
 }
 
 /// Écrit la sélection dans un fichier JSON pour `--selection`.
-pub fn write_selection(dir: &Path, ids: &[String]) -> Result<PathBuf, AppError> {
-    if let Some(bad) = ids.iter().find(|id| !is_valid_mon_id(id)) {
+pub fn write_selection(
+    dir: &Path,
+    only: Option<&[String]>,
+    fixes: &BTreeMap<String, MonFix>,
+) -> Result<PathBuf, AppError> {
+    let ids = only.unwrap_or_default().iter().chain(fixes.keys());
+    if let Some(bad) = ids.into_iter().find(|id| !is_valid_mon_id(id)) {
         return Err(AppError::new(
             "usage",
             format!("Identifiant de Pokémon invalide : {bad}"),
         ));
     }
+    // Attaques 3G : 1 à 354.
+    if let Some((id, _)) = fixes
+        .iter()
+        .find(|(_, f)| f.replacement.is_some_and(|m| !(1..=354).contains(&m)))
+    {
+        return Err(AppError::new(
+            "usage",
+            format!("{id} : attaque de remplacement invalide."),
+        ));
+    }
     std::fs::create_dir_all(dir).map_err(|e| AppError::new("io", e.to_string()))?;
     let path = dir.join("selection.json");
-    let json = serde_json::to_string(ids).map_err(|e| AppError::new("json", e.to_string()))?;
+    let doc = serde_json::json!({ "only": only, "fixes": fixes });
+    let json = serde_json::to_string(&doc).map_err(|e| AppError::new("json", e.to_string()))?;
     std::fs::write(&path, json).map_err(|e| AppError::new("io", e.to_string()))?;
     Ok(path)
 }
@@ -460,5 +476,32 @@ mod tests {
             games: vec![],
         };
         assert!(list_args(&saves, &dirs()).is_err());
+    }
+
+    #[test]
+    fn fichier_de_selection_avec_corrections() {
+        let dir = std::env::temp_dir().join(format!("g2b-sel-{}", std::process::id()));
+        let only = vec!["E:1:1".to_string()];
+        let mut fixes = BTreeMap::new();
+        fixes.insert(
+            "E:1:2".to_string(),
+            MonFix {
+                forget_hms: true,
+                replacement: Some(33),
+                remove_mail: false,
+            },
+        );
+        let path = write_selection(&dir, Some(&only), &fixes).unwrap();
+        let v: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        assert_eq!(v["only"][0], "E:1:1");
+        assert_eq!(v["fixes"]["E:1:2"]["forgetHms"], true);
+        assert_eq!(v["fixes"]["E:1:2"]["replacement"], 33);
+
+        fixes.insert("pas un id".to_string(), MonFix::default());
+        assert!(write_selection(&dir, None, &fixes).is_err());
+        fixes.remove("pas un id");
+        fixes.get_mut("E:1:2").unwrap().replacement = Some(999);
+        assert!(write_selection(&dir, None, &fixes).is_err());
     }
 }
