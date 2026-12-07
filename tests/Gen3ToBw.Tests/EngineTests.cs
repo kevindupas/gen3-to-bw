@@ -241,4 +241,38 @@ public class EngineTests : IDisposable
         Assert.Equal(MonStatus.Ok, plan.Mons[1].Status);
         Assert.Equal(1, plan.Needed);
     }
+    [Fact]
+    public void Secteur_annexe_invalide_avertissement_mais_save_acceptee()
+    {
+        _e.SetBoxSlotAtIndex(Fixtures.LegalMon(_e), 0, 0);
+        var path = WriteEmerald();
+        var raw = File.ReadAllBytes(path);
+        // Comme sur une vraie save trouvée en ligne : données sans en-tête dans le secteur 0x1F000.
+        for (int i = 0; i < 0x200; i++)
+            raw[0x1F000 + i] = (byte)(i * 7 + 3);
+        File.WriteAllBytes(path, raw);
+        WriteBlack();
+
+        var save = SaveLoader.LoadGen3(path);
+        Assert.Single(save.Summary.Warnings);
+        Assert.Contains("secteur annexe", save.Summary.Warnings[0]);
+
+        var plan = Engine.Plan(_ws.Options());
+        Assert.Equal(MonStatus.Ok, Assert.Single(plan.Mons).Status);
+        Assert.Contains(plan.Warnings, w => w.Contains("secteur annexe"));
+    }
+
+    [Fact]
+    public void Secteur_principal_invalide_save_refusee()
+    {
+        _e.SetBoxSlotAtIndex(Fixtures.LegalMon(_e), 0, 0);
+        var path = WriteEmerald();
+        var raw = File.ReadAllBytes(path);
+        raw[0x0100] ^= 0xFF; // secteur principal, bloc 1
+        raw[0xE100] ^= 0xFF; // secteur principal, bloc 2
+        File.WriteAllBytes(path, raw);
+
+        var ex = Assert.Throws<SaveLoadException>(() => SaveLoader.LoadGen3(path));
+        Assert.Contains("données principales", ex.Message);
+    }
 }

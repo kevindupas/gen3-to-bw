@@ -35,7 +35,7 @@ public class RealSavesTests : IDisposable
     }
 
     [Fact]
-    public void Saves_reelles_lues_avec_checksums_valides()
+    public void Saves_reelles_lues_avec_donnees_principales_valides()
     {
         var (gen3, bw) = RequireSaves();
         PkhexSetup.ApplyStrict();
@@ -43,8 +43,8 @@ public class RealSavesTests : IDisposable
         var expected = ReadExpectedCounts();
         foreach (var path in gen3)
         {
+            // LoadGen3 lève une exception si un secteur principal est invalide.
             var save = SaveLoader.LoadGen3(path);
-            Assert.True(save.Summary.ChecksumsValid, path);
             if (expected.TryGetValue(Path.GetFileName(path), out var count))
                 Assert.Equal(count, save.Summary.PokemonCount);
         }

@@ -49,11 +49,10 @@ public static class SaveLoader
             ambiguous = false;
         }
 
-        if (!s3.ChecksumsValid)
-            throw new SaveLoadException($"{path} : checksums invalides, la save semble corrompue.\n{s3.ChecksumInfo}");
+        var warnings = CheckGen3Checksums(s3, path);
 
         int count = CountGen3(s3);
-        var summary = BuildSummary(path, "gen3", s3, ambiguous, languageDetected, count, bytes);
+        var summary = BuildSummary(path, "gen3", s3, ambiguous, languageDetected, count, bytes) with { Warnings = warnings };
         return new LoadedSave(s3, summary, bytes);
     }
 
@@ -75,6 +74,39 @@ public static class SaveLoader
 
         var summary = BuildSummary(path, "gen5", sav, ambiguous: false, languageDetected: true, count, bytes);
         return new LoadedSave(sav, summary, bytes);
+    }
+
+    /// <summary>
+    /// Les 14 secteurs principaux (équipe, boîtes, progression) doivent être valides : sinon, la save est refusée.
+    /// Les secteurs annexes (Temple de la Renommée, e-Reader, combat enregistré) ne contiennent aucun Pokémon
+    /// transférable : un checksum invalide y donne seulement un avertissement.
+    /// PKHeX garde le détail par secteur en privé ; ChecksumInfo liste les secteurs principaux invalides
+    /// sous la forme « Sector N @ … invalid. ».
+    /// </summary>
+    public static List<string> CheckGen3Checksums(SAV3 sav, string path)
+    {
+        var warnings = new List<string>();
+        if (sav.ChecksumsValid)
+            return warnings;
+
+        var lines = sav.ChecksumInfo.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var main = lines.Where(l => l.StartsWith("Sector ", StringComparison.Ordinal)).ToList();
+        if (main.Count > 0)
+            throw new SaveLoadException($"{path} : checksums invalides dans les données principales, la save semble corrompue.\n{string.Join("\n", main)}");
+
+        foreach (var line in lines)
+        {
+            var what = line switch
+            {
+                "HoF first sector invalid." => "Temple de la Renommée (1er secteur)",
+                "HoF second sector invalid." => "Temple de la Renommée (2e secteur)",
+                "e-Reader data invalid." => "données e-Reader",
+                "Final extra data invalid." => "secteur annexe final (combat enregistré d'Émeraude)",
+                _ => line,
+            };
+            warnings.Add($"{GetSaveId(path)} : checksum invalide dans un secteur annexe ({what}). Il ne contient aucun Pokémon transférable : on continue, et ce secteur n'est jamais modifié.");
+        }
+        return warnings;
     }
 
     private static (SaveFile Sav, byte[] Bytes) Load(string path)

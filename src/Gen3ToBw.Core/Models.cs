@@ -46,6 +46,8 @@ public sealed record SaveSummary
     public required int PokemonCount { get; init; }
     public required bool ChecksumsValid { get; init; }
     public string? Sha256 { get; init; }
+    /// <summary>Problèmes non bloquants détectés au chargement.</summary>
+    public IReadOnlyList<string> Warnings { get; init; } = [];
 }
 
 public sealed record MoveInfo(int Id, string Name);

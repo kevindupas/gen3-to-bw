@@ -71,9 +71,9 @@ public static class Engine
                 HmMoves = hms.Select(m => MonDescriber.MoveName(m)).ToList(),
             });
         }
-        var warnings = saves.Where(s => s.Summary.GameAmbiguous)
-            .Select(s => $"{s.Summary.Id} : jeu ambigu ({s.Summary.GameName}). Précise-le avec --game {Path.GetFileName(s.Summary.Path)}=FR|LG|R|S, ou renomme le fichier (ex. « Rouge Feu.sav »).")
-            .ToList();
+        var warnings = saves.SelectMany(s => s.Summary.Warnings).ToList();
+        warnings.AddRange(saves.Where(s => s.Summary.GameAmbiguous)
+            .Select(s => $"{s.Summary.Id} : jeu ambigu ({s.Summary.GameName}). Précise-le avec --game {Path.GetFileName(s.Summary.Path)}=FR|LG|R|S, ou renomme le fichier (ex. « Rouge Feu.sav »)."));
         return new ReportDocument
         {
             Mode = "list",
@@ -170,7 +170,7 @@ public static class Engine
             }
         }
 
-        var warnings = new List<string>();
+        var warnings = saves.SelectMany(s => s.Summary.Warnings).ToList();
         bool national = bw.Sav is SAV5 s5 && s5.Zukan.IsNationalDexUnlocked;
         if (!national)
             warnings.Add("Le Pokédex National n'est pas débloqué dans ta save Noir/Blanc : le Labo de Poké Transfert n'est donc pas encore accessible. Par la voie officielle, ce transfert serait impossible. Débloque-le dans le jeu avant de continuer.");
