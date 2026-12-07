@@ -1,0 +1,17 @@
+# Saves et sorties
+*.sav
+*.dsv
+saves/
+out/
+backups/
+
+# .NET
+bin/
+obj/
+
+# Node / Tauri
+node_modules/
+dist/
+src-tauri/target/
+
+.DS_Store
