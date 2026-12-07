@@ -40,6 +40,8 @@ public sealed record ErrorDocument(string Error, string Message, int SchemaVersi
 
 public static class Report
 {
+    private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+
     public static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -89,8 +91,8 @@ public static class Report
     public static void Write(ReportDocument doc, string outDir)
     {
         Directory.CreateDirectory(outDir);
-        File.WriteAllText(Path.Combine(outDir, "report.json"), ToJson(doc), Encoding.UTF8);
-        File.WriteAllText(Path.Combine(outDir, "report.md"), ToMarkdown(doc), Encoding.UTF8);
+        File.WriteAllText(Path.Combine(outDir, "report.json"), ToJson(doc), Utf8NoBom);
+        File.WriteAllText(Path.Combine(outDir, "report.md"), ToMarkdown(doc), Utf8NoBom);
     }
 
     public static string ToMarkdown(ReportDocument d)
@@ -247,7 +249,7 @@ public static class Report
 
     private static string Label(MonInfo i)
     {
-        var name = i.IsNicknamed ? $"{Esc(i.Nickname)} ({i.SpeciesName})" : i.SpeciesName;
+        var name = i.IsEgg ? $"Œuf ({i.SpeciesName})" : i.IsNicknamed ? $"{Esc(i.Nickname)} ({i.SpeciesName})" : i.SpeciesName;
         return i.IsShiny ? $"{name} ✨" : name;
     }
 

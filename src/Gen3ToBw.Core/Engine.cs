@@ -226,7 +226,7 @@ public static class Engine
     {
         var list = new List<LoadedSave>();
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var path in o.Gen3Paths.OrderBy(p => Path.GetFileName(p), StringComparer.OrdinalIgnoreCase))
+        foreach (var path in o.Gen3Paths.OrderBy(SaveLoader.GetSaveId, StringComparer.OrdinalIgnoreCase))
         {
             var id = SaveLoader.GetSaveId(path);
             if (!ids.Add(id))

@@ -101,6 +101,7 @@ public class EngineTests : IDisposable
 
         Assert.Equal(MonStatus.Refused, r.Status);
         Assert.Contains(r.Reasons, x => x.Code == ReasonCode.Mail);
+        Assert.Contains("Lettre", r.Info.HeldItem); // nom lu dans la liste d'objets 3G
     }
 
     [Fact]

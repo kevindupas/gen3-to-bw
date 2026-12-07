@@ -120,7 +120,7 @@ public static class SaveLoader
         Sid = sav.SID16,
         Language = languageDetected ? Languages.Name(sav.Language) : "non détectée (nommer le fichier, ex. « Rouge Feu.sav »)",
         LanguageDetected = languageDetected,
-        PlayTime = sav.PlayTimeString,
+        PlayTime = $"{sav.PlayedHours}h{sav.PlayedMinutes:00}",
         PokemonCount = count,
         ChecksumsValid = sav.ChecksumsValid,
         Sha256 = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(),

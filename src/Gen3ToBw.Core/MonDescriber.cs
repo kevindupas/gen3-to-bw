@@ -16,6 +16,7 @@ public static class MonDescriber
             SpeciesName = Name(s.specieslist, pk.Species),
             Nickname = pk.Nickname,
             IsNicknamed = pk.IsNicknamed,
+            IsEgg = pk.IsEgg,
             Level = pk.CurrentLevel,
             Nature = Name(s.natures, (int)pk.Nature),
             IsShiny = pk.IsShiny,
@@ -31,13 +32,16 @@ public static class MonDescriber
         };
     }
 
-    /// <summary>Objet tenu en identifiant 4G+ (les objets 3G sont convertis pour avoir leur nom).</summary>
+    /// <summary>
+    /// Objet tenu : identifiant propre au format du Pokémon (3G pour un PK3) et son nom,
+    /// lu dans la liste d'objets de cette génération (les identifiants et les noms de Lettres diffèrent entre 3G, 4G et 5G).
+    /// </summary>
     public static (int Id, string? Name) GetHeldItem(PKM pk)
     {
         if (pk.HeldItem == 0)
             return (0, null);
-        int id = pk is PK3 ? ItemConverter.GetItemFuture3((ushort)pk.HeldItem) : pk.HeldItem;
-        return (pk.HeldItem, Name(PkhexSetup.Strings.itemlist, id));
+        var list = PkhexSetup.Strings.GetItemStrings(pk.Context, pk.Version);
+        return (pk.HeldItem, Name(list, pk.HeldItem));
     }
 
     public static string MoveName(int move) => Name(PkhexSetup.Strings.movelist, move);

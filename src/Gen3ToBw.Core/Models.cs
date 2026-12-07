@@ -56,6 +56,7 @@ public sealed record MonInfo
     public required string SpeciesName { get; init; }
     public required string Nickname { get; init; }
     public required bool IsNicknamed { get; init; }
+    public required bool IsEgg { get; init; }
     public required int Level { get; init; }
     public required string Nature { get; init; }
     public required bool IsShiny { get; init; }
