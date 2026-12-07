@@ -18,4 +18,3 @@ src-tauri/target/
 
 # Sidecar .NET (généré par scripts/build-sidecar.sh)
 app/src-tauri/binaries/
-app/src-tauri/gen/

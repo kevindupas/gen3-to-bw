@@ -1,0 +1,448 @@
+//! Construction et validation des arguments du CLI .NET, et lecture de sa sortie JSON.
+//! Le front ne passe jamais d'arguments bruts : seul ce module les construit.
+
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+
+use crate::model::{AppError, ErrorDocument, ReportDocument, SCHEMA_VERSION, SavesInput};
+
+pub const SIDECAR: &str = "gen3-to-bw-cli";
+pub const MAX_BOX: u32 = 24;
+
+impl AppError {
+    pub fn new(kind: &str, message: impl Into<String>) -> Self {
+        Self {
+            kind: kind.to_string(),
+            message: message.into(),
+        }
+    }
+}
+
+impl std::fmt::Display for AppError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} : {}", self.kind, self.message)
+    }
+}
+
+impl std::error::Error for AppError {}
+
+/// Dossiers de travail de l'appli (copies de sauvegarde, rapports, sélection).
+#[derive(Debug, Clone)]
+pub struct Workdirs {
+    pub out: PathBuf,
+    pub backups: PathBuf,
+}
+
+/// Une save doit exister, être un fichier, et ne pas dépasser 1 Mo (une save DS fait 512 Ko).
+fn check_save_path(p: &str, what: &str) -> Result<PathBuf, AppError> {
+    let path = PathBuf::from(p);
+    if !path.is_absolute() {
+        return Err(AppError::new(
+            "securite",
+            format!("{what} : chemin absolu attendu ({p})."),
+        ));
+    }
+    let meta = std::fs::metadata(&path)
+        .map_err(|_| AppError::new("erreur", format!("{what} introuvable : {p}")))?;
+    if !meta.is_file() {
+        return Err(AppError::new(
+            "erreur",
+            format!("{what} : ce n'est pas un fichier ({p})."),
+        ));
+    }
+    if meta.len() > 1024 * 1024 {
+        return Err(AppError::new(
+            "erreur",
+            format!("{what} : fichier trop gros pour une save ({p})."),
+        ));
+    }
+    Ok(path)
+}
+
+/// Identifiant de Pokémon : `save:boîte:emplacement` ou `save:equipe:n`.
+pub fn is_valid_mon_id(id: &str) -> bool {
+    let mut parts = id.rsplitn(3, ':');
+    let (Some(slot), Some(loc), Some(save)) = (parts.next(), parts.next(), parts.next()) else {
+        return false;
+    };
+    let slot_ok = slot.parse::<u32>().is_ok_and(|n| (1..=30).contains(&n));
+    let loc_ok = loc == "equipe" || loc.parse::<u32>().is_ok_and(|n| (1..=14).contains(&n));
+    !save.is_empty() && !save.contains('\n') && slot_ok && loc_ok
+}
+
+/// Arguments communs : saves, jeux précisés, dossiers de travail.
+fn saves_args(
+    saves: &SavesInput,
+    dirs: &Workdirs,
+    require_bw: bool,
+) -> Result<Vec<String>, AppError> {
+    if saves.gen3.is_empty() {
+        return Err(AppError::new("usage", "Ajoute au moins une save 3G."));
+    }
+    let mut args = Vec::new();
+    let mut seen = HashSet::new();
+    for p in &saves.gen3 {
+        let path = check_save_path(p, "Save 3G")?;
+        if seen.insert(path.clone()) {
+            args.push("--gen3".to_string());
+            args.push(path.to_string_lossy().into_owned());
+        }
+    }
+    match (&saves.bw, require_bw) {
+        (Some(bw), _) => {
+            let path = check_save_path(bw, "Save Noir/Blanc")?;
+            if seen.contains(&path) {
+                return Err(AppError::new(
+                    "usage",
+                    "La même save est donnée en 3G et en Noir/Blanc.",
+                ));
+            }
+            args.push("--bw".to_string());
+            args.push(path.to_string_lossy().into_owned());
+        }
+        (None, true) => return Err(AppError::new("usage", "Ajoute la save Noir/Blanc.")),
+        (None, false) => {}
+    }
+    for g in &saves.games {
+        if !matches!(g.game.as_str(), "FR" | "LG" | "R" | "S") {
+            return Err(AppError::new("usage", format!("Jeu inconnu : {}", g.game)));
+        }
+        let name = Path::new(&g.path)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or_else(|| AppError::new("usage", "Chemin de save invalide."))?;
+        if name.contains('=') {
+            return Err(AppError::new(
+                "usage",
+                "Le nom du fichier ne doit pas contenir « = ».",
+            ));
+        }
+        args.push("--game".to_string());
+        args.push(format!("{name}={}", g.game));
+    }
+    args.push("--out".to_string());
+    args.push(dirs.out.to_string_lossy().into_owned());
+    args.push("--backups".to_string());
+    args.push(dirs.backups.to_string_lossy().into_owned());
+    args.push("--json".to_string());
+    Ok(args)
+}
+
+pub fn list_args(saves: &SavesInput, dirs: &Workdirs) -> Result<Vec<String>, AppError> {
+    let mut args = vec!["list".to_string()];
+    args.extend(saves_args(saves, dirs, false)?);
+    Ok(args)
+}
+
+/// `selection` : fichier JSON déjà écrit par l'appelant (voir [`write_selection`]).
+pub fn plan_args(
+    saves: &SavesInput,
+    dirs: &Workdirs,
+    selection: Option<&Path>,
+    start_box: u32,
+) -> Result<Vec<String>, AppError> {
+    if !(1..=MAX_BOX).contains(&start_box) {
+        return Err(AppError::new(
+            "usage",
+            format!("Boîte de départ invalide : {start_box}."),
+        ));
+    }
+    let mut args = vec!["plan".to_string()];
+    args.extend(saves_args(saves, dirs, true)?);
+    if let Some(sel) = selection {
+        args.push("--selection".to_string());
+        args.push(sel.to_string_lossy().into_owned());
+    }
+    args.push("--start-box".to_string());
+    args.push(start_box.to_string());
+    Ok(args)
+}
+
+pub fn apply_args(
+    saves: &SavesInput,
+    dirs: &Workdirs,
+    selection: Option<&Path>,
+    start_box: u32,
+    output: &Path,
+) -> Result<Vec<String>, AppError> {
+    check_output_path(saves, output)?;
+    let mut args = plan_args(saves, dirs, selection, start_box)?;
+    args[0] = "apply".to_string();
+    args.push("--yes".to_string());
+    args.push("--output".to_string());
+    args.push(output.to_string_lossy().into_owned());
+    Ok(args)
+}
+
+/// Chemin canonique, même si le fichier n'existe pas encore (dossier parent canonisé).
+fn canonical(p: &Path) -> Option<PathBuf> {
+    if let Ok(c) = p.canonicalize() {
+        return Some(c);
+    }
+    let parent = p.parent()?.canonicalize().ok()?;
+    Some(parent.join(p.file_name()?))
+}
+
+/// `apply` ne doit jamais écrire sur un fichier d'entrée (le CLI le vérifie aussi).
+pub fn check_output_path(saves: &SavesInput, output: &Path) -> Result<(), AppError> {
+    if !output.is_absolute() {
+        return Err(AppError::new(
+            "securite",
+            "Chemin de sortie absolu attendu.",
+        ));
+    }
+    let out = canonical(output)
+        .ok_or_else(|| AppError::new("securite", "Dossier de sortie introuvable."))?;
+    let inputs = saves.gen3.iter().chain(saves.bw.iter());
+    for input in inputs {
+        if let Some(c) = canonical(Path::new(input))
+            && (c == out
+                || c.to_string_lossy()
+                    .eq_ignore_ascii_case(&out.to_string_lossy()))
+        {
+            return Err(AppError::new(
+                "securite",
+                "Refus : le fichier de sortie est une save d'entrée. Choisis un autre nom.",
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Écrit la sélection dans un fichier JSON pour `--selection`.
+pub fn write_selection(dir: &Path, ids: &[String]) -> Result<PathBuf, AppError> {
+    if let Some(bad) = ids.iter().find(|id| !is_valid_mon_id(id)) {
+        return Err(AppError::new(
+            "usage",
+            format!("Identifiant de Pokémon invalide : {bad}"),
+        ));
+    }
+    std::fs::create_dir_all(dir).map_err(|e| AppError::new("io", e.to_string()))?;
+    let path = dir.join("selection.json");
+    let json = serde_json::to_string(ids).map_err(|e| AppError::new("json", e.to_string()))?;
+    std::fs::write(&path, json).map_err(|e| AppError::new("io", e.to_string()))?;
+    Ok(path)
+}
+
+/// Interprète la sortie du CLI : un `ReportDocument` (codes 0 et 3) ou un `ErrorDocument`.
+pub fn parse_output(
+    code: Option<i32>,
+    stdout: &str,
+    stderr: &str,
+) -> Result<ReportDocument, AppError> {
+    let text = stdout.trim();
+    if text.is_empty() {
+        let detail = stderr.trim();
+        return Err(AppError::new(
+            "sidecar",
+            format!(
+                "Le CLI n'a rien renvoyé (code {}).{}",
+                code.map_or("?".to_string(), |c| c.to_string()),
+                if detail.is_empty() {
+                    String::new()
+                } else {
+                    format!(" {detail}")
+                }
+            ),
+        ));
+    }
+    if code.is_some_and(|c| c == 1 || c == 2) {
+        let err: ErrorDocument = serde_json::from_str(text)
+            .map_err(|e| AppError::new("json", format!("Erreur du CLI illisible : {e}")))?;
+        return Err(AppError::new(&err.error, err.message));
+    }
+    let doc: ReportDocument = serde_json::from_str(text)
+        .map_err(|e| AppError::new("json", format!("Sortie du CLI illisible : {e}")))?;
+    if doc.schema_version != SCHEMA_VERSION {
+        return Err(AppError::new(
+            "json",
+            format!(
+                "Version de schéma inattendue : {} (attendu {SCHEMA_VERSION}).",
+                doc.schema_version
+            ),
+        ));
+    }
+    Ok(doc)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::{GameOverride, MonStatus};
+
+    fn fixture(name: &str) -> String {
+        std::fs::read_to_string(format!(
+            "{}/tests/fixtures/{name}",
+            env!("CARGO_MANIFEST_DIR")
+        ))
+        .unwrap()
+    }
+
+    fn dirs() -> Workdirs {
+        Workdirs {
+            out: PathBuf::from("/tmp/g3bw/out"),
+            backups: PathBuf::from("/tmp/g3bw/backups"),
+        }
+    }
+
+    fn temp_save(name: &str) -> String {
+        let dir = std::env::temp_dir().join(format!("g3bw-rs-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join(name);
+        std::fs::write(&p, [0u8; 16]).unwrap();
+        p.to_string_lossy().into_owned()
+    }
+
+    #[test]
+    fn parse_plan_fixture() {
+        let doc = parse_output(Some(0), &fixture("plan.json"), "").unwrap();
+        assert_eq!(doc.mode, crate::model::Mode::Plan);
+        assert!(doc.bw_save.is_some());
+        assert_eq!(doc.bw_boxes.as_ref().unwrap().len(), 24);
+        assert!(
+            doc.mons
+                .iter()
+                .any(|m| m.status == MonStatus::Ok && m.target.is_some())
+        );
+        assert!(
+            doc.mons
+                .iter()
+                .any(|m| m.status == MonStatus::Refuse && !m.hm_moves.is_empty())
+        );
+        assert!(doc.mons.iter().any(|m| m.status == MonStatus::Doublon));
+    }
+
+    #[test]
+    fn parse_list_fixture() {
+        let doc = parse_output(Some(0), &fixture("list.json"), "").unwrap();
+        assert_eq!(doc.mode, crate::model::Mode::List);
+        assert!(doc.summary.is_none());
+        assert!(doc.mons.iter().all(|m| m.target.is_none()));
+    }
+
+    #[test]
+    fn parse_apply_fixture() {
+        let doc = parse_output(Some(0), &fixture("apply.json"), "").unwrap();
+        let apply = doc.apply.unwrap();
+        assert!(apply.verified);
+        assert!(apply.written > 0);
+    }
+
+    #[test]
+    fn plan_bloque_code_3_reste_un_rapport() {
+        let doc = parse_output(Some(3), &fixture("plan.json"), "").unwrap();
+        assert_eq!(doc.mode, crate::model::Mode::Plan);
+    }
+
+    #[test]
+    fn parse_error_fixture() {
+        let err = parse_output(Some(1), &fixture("error.json"), "").unwrap_err();
+        assert_eq!(err.kind, "erreur");
+        assert!(err.message.contains("introuvable"));
+    }
+
+    #[test]
+    fn sortie_vide_erreur_sidecar() {
+        let err = parse_output(Some(134), "", "crash").unwrap_err();
+        assert_eq!(err.kind, "sidecar");
+        assert!(err.message.contains("crash"));
+    }
+
+    #[test]
+    fn mauvaise_version_de_schema_refusee() {
+        let text =
+            fixture("list.json").replacen("\"schemaVersion\": 1", "\"schemaVersion\": 99", 1);
+        assert_eq!(parse_output(Some(0), &text, "").unwrap_err().kind, "json");
+    }
+
+    #[test]
+    fn ids_valides_et_invalides() {
+        assert!(is_valid_mon_id("Rouge Feu:3:12"));
+        assert!(is_valid_mon_id("Emeraude:equipe:6"));
+        assert!(is_valid_mon_id("a:b:c:1:1")); // le nom de save peut contenir « : »
+        assert!(!is_valid_mon_id("Emeraude:15:1"));
+        assert!(!is_valid_mon_id("Emeraude:1:31"));
+        assert!(!is_valid_mon_id(":1:1"));
+        assert!(!is_valid_mon_id("--yes"));
+    }
+
+    #[test]
+    fn arguments_construits_par_rust() {
+        let g = temp_save("Emeraude.sav");
+        let bw = temp_save("bw.sav");
+        let saves = SavesInput {
+            gen3: vec![g.clone()],
+            bw: Some(bw.clone()),
+            games: vec![GameOverride {
+                path: g.clone(),
+                game: "FR".into(),
+            }],
+        };
+        let args = plan_args(&saves, &dirs(), None, 3).unwrap();
+        assert_eq!(args[0], "plan");
+        assert!(args.windows(2).any(|w| w[0] == "--gen3" && w[1] == g));
+        assert!(args.windows(2).any(|w| w[0] == "--bw" && w[1] == bw));
+        assert!(
+            args.windows(2)
+                .any(|w| w[0] == "--game" && w[1] == "Emeraude.sav=FR")
+        );
+        assert!(
+            args.windows(2)
+                .any(|w| w[0] == "--start-box" && w[1] == "3")
+        );
+        assert!(args.contains(&"--json".to_string()));
+    }
+
+    #[test]
+    fn jeu_inconnu_ou_boite_invalide_refuses() {
+        let g = temp_save("E2.sav");
+        let bw = temp_save("bw2.sav");
+        let mut saves = SavesInput {
+            gen3: vec![g.clone()],
+            bw: Some(bw),
+            games: vec![],
+        };
+        assert!(plan_args(&saves, &dirs(), None, 25).is_err());
+        saves.games.push(GameOverride {
+            path: g,
+            game: "--yes".into(),
+        });
+        assert!(plan_args(&saves, &dirs(), None, 1).is_err());
+    }
+
+    #[test]
+    fn chemins_relatifs_refuses() {
+        let saves = SavesInput {
+            gen3: vec!["saves/a.sav".into()],
+            bw: None,
+            games: vec![],
+        };
+        assert_eq!(list_args(&saves, &dirs()).unwrap_err().kind, "securite");
+    }
+
+    #[test]
+    fn apply_refuse_d_ecrire_sur_une_entree() {
+        let g = temp_save("E3.sav");
+        let bw = temp_save("bw3.sav");
+        let saves = SavesInput {
+            gen3: vec![g],
+            bw: Some(bw.clone()),
+            games: vec![],
+        };
+        let err = apply_args(&saves, &dirs(), None, 1, Path::new(&bw)).unwrap_err();
+        assert_eq!(err.kind, "securite");
+        let ok_out = Path::new(&bw).with_file_name("bw_modified.sav");
+        assert!(apply_args(&saves, &dirs(), None, 1, &ok_out).is_ok());
+    }
+
+    #[test]
+    fn meme_fichier_en_3g_et_en_bw_refuse() {
+        let g = temp_save("same.sav");
+        let saves = SavesInput {
+            gen3: vec![g.clone()],
+            bw: Some(g),
+            games: vec![],
+        };
+        assert!(list_args(&saves, &dirs()).is_err());
+    }
+}

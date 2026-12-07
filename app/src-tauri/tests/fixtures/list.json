@@ -1,0 +1,630 @@
+{
+  "schemaVersion": 1,
+  "mode": "list",
+  "generatedAt": "2026-12-07T22:55:00.21654+01:00",
+  "gen3Saves": [
+    {
+      "id": "Pokemon Emeraude",
+      "path": "/Users/exemple/gen3-to-bw/demo/saves/gen3/Pokemon Emeraude.sav",
+      "kind": "gen3",
+      "game": "E",
+      "gameName": "Émeraude",
+      "gameAmbiguous": false,
+      "trainerName": "KEVIN",
+      "tid": 12345,
+      "sid": 54321,
+      "language": "français",
+      "languageDetected": true,
+      "playTime": "0h00",
+      "pokemonCount": 5,
+      "checksumsValid": true,
+      "sha256": "44adc39f12c2b9213230a49506fb8883d5f7943babcfcacf29be432bda4fda21",
+      "boxCount": 14,
+      "boxSlotCount": 30,
+      "boxNames": [
+        "         ",
+        "         ",
+        "         ",
+        "         ",
+        "         ",
+        "         ",
+        "         ",
+        "         ",
+        "         ",
+        "         ",
+        "         ",
+        "         ",
+        "         ",
+        "         "
+      ],
+      "warnings": []
+    },
+    {
+      "id": "Pokemon Emeraude copie",
+      "path": "/Users/exemple/gen3-to-bw/demo/saves/gen3/Pokemon Emeraude copie.sav",
+      "kind": "gen3",
+      "game": "E",
+      "gameName": "Émeraude",
+      "gameAmbiguous": false,
+      "trainerName": "KEVIN",
+      "tid": 12345,
+      "sid": 54321,
+      "language": "français",
+      "languageDetected": true,
+      "playTime": "0h00",
+      "pokemonCount": 5,
+      "checksumsValid": true,
+      "sha256": "44adc39f12c2b9213230a49506fb8883d5f7943babcfcacf29be432bda4fda21",
+      "boxCount": 14,
+      "boxSlotCount": 30,
+      "boxNames": [
+        "         ",
+        "         ",
+        "         ",
+        "         ",
+        "         ",
+        "         ",
+        "         ",
+        "         ",
+        "         ",
+        "         ",
+        "         ",
+        "         ",
+        "         ",
+        "         "
+      ],
+      "warnings": []
+    }
+  ],
+  "bwSave": null,
+  "mons": [
+    {
+      "id": "Pokemon Emeraude:1:1",
+      "source": {
+        "saveId": "Pokemon Emeraude",
+        "location": "boite",
+        "box": 1,
+        "slot": 1,
+        "id": "Pokemon Emeraude:1:1"
+      },
+      "info": {
+        "species": 263,
+        "speciesName": "Zigzaton",
+        "nickname": "ZIGZATON",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Sérieux",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 33,
+            "name": "Charge"
+          },
+          {
+            "id": 45,
+            "name": "Rugissement"
+          },
+          {
+            "id": 39,
+            "name": "Mimi-Queue"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 54321,
+        "pid": 926493462,
+        "originGame": "Émeraude",
+        "language": "français"
+      },
+      "status": "inventaire",
+      "reasons": [],
+      "hmMoves": [],
+      "item": null,
+      "duplicateOf": null,
+      "target": null
+    },
+    {
+      "id": "Pokemon Emeraude:1:2",
+      "source": {
+        "saveId": "Pokemon Emeraude",
+        "location": "boite",
+        "box": 1,
+        "slot": 2,
+        "id": "Pokemon Emeraude:1:2"
+      },
+      "info": {
+        "species": 265,
+        "speciesName": "Chenipotte",
+        "nickname": "CHENIPOTTE",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Rigide",
+        "isShiny": false,
+        "heldItemId": 13,
+        "heldItem": "Potion",
+        "moves": [
+          {
+            "id": 33,
+            "name": "Charge"
+          },
+          {
+            "id": 81,
+            "name": "Sécrétion"
+          },
+          {
+            "id": 40,
+            "name": "Dard-Venin"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 54321,
+        "pid": 2654625903,
+        "originGame": "Émeraude",
+        "language": "français"
+      },
+      "status": "inventaire",
+      "reasons": [],
+      "hmMoves": [],
+      "item": {
+        "fromId": 13,
+        "from": "Potion",
+        "toId": null,
+        "to": null,
+        "kept": false
+      },
+      "duplicateOf": null,
+      "target": null
+    },
+    {
+      "id": "Pokemon Emeraude:1:3",
+      "source": {
+        "saveId": "Pokemon Emeraude",
+        "location": "boite",
+        "box": 1,
+        "slot": 3,
+        "id": "Pokemon Emeraude:1:3"
+      },
+      "info": {
+        "species": 261,
+        "speciesName": "Medhyèna",
+        "nickname": "MEDHYENA",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Brave",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 33,
+            "name": "Charge"
+          },
+          {
+            "id": 336,
+            "name": "Grondement"
+          },
+          {
+            "id": 70,
+            "name": "Force"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 54321,
+        "pid": 1985263127,
+        "originGame": "Émeraude",
+        "language": "français"
+      },
+      "status": "refuse",
+      "reasons": [
+        {
+          "code": "cs",
+          "message": "Connaît une CS (Force) : le Parc des Amis le refuse. Fais-la oublier dans le jeu 3G (Effaceur de capacités), puis relance.",
+          "details": [
+            "Force"
+          ]
+        }
+      ],
+      "hmMoves": [
+        "Force"
+      ],
+      "item": null,
+      "duplicateOf": null,
+      "target": null
+    },
+    {
+      "id": "Pokemon Emeraude:2:1",
+      "source": {
+        "saveId": "Pokemon Emeraude",
+        "location": "boite",
+        "box": 2,
+        "slot": 1,
+        "id": "Pokemon Emeraude:2:1"
+      },
+      "info": {
+        "species": 276,
+        "speciesName": "Nirondelle",
+        "nickname": "NIRONDELLE",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Solo",
+        "isShiny": false,
+        "heldItemId": 121,
+        "heldItem": "Lettre Oranj",
+        "moves": [
+          {
+            "id": 64,
+            "name": "Picpic"
+          },
+          {
+            "id": 45,
+            "name": "Rugissement"
+          },
+          {
+            "id": 116,
+            "name": "Puissance"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 54321,
+        "pid": 3888629276,
+        "originGame": "Émeraude",
+        "language": "français"
+      },
+      "status": "refuse",
+      "reasons": [
+        {
+          "code": "lettre",
+          "message": "Tient une Lettre (Lettre Oranj) : retire-la dans le jeu 3G avant le transfert.",
+          "details": null
+        }
+      ],
+      "hmMoves": [],
+      "item": {
+        "fromId": 121,
+        "from": "Lettre Oranj",
+        "toId": null,
+        "to": null,
+        "kept": false
+      },
+      "duplicateOf": null,
+      "target": null
+    },
+    {
+      "id": "Pokemon Emeraude:2:2",
+      "source": {
+        "saveId": "Pokemon Emeraude",
+        "location": "boite",
+        "box": 2,
+        "slot": 2,
+        "id": "Pokemon Emeraude:2:2"
+      },
+      "info": {
+        "species": 278,
+        "speciesName": "Goélise",
+        "nickname": "タ",
+        "isNicknamed": true,
+        "isEgg": true,
+        "level": 5,
+        "nature": "Brave",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 45,
+            "name": "Rugissement"
+          },
+          {
+            "id": 55,
+            "name": "Pistolet à O"
+          }
+        ],
+        "otName": "ＫＥＶＩＮ",
+        "tid": 12345,
+        "sid": 54321,
+        "pid": 1277069952,
+        "originGame": "Émeraude",
+        "language": "japonais"
+      },
+      "status": "refuse",
+      "reasons": [
+        {
+          "code": "oeuf",
+          "message": "Œuf : le Parc des Amis n'accepte pas les œufs. Fais-le éclore dans le jeu 3G.",
+          "details": null
+        }
+      ],
+      "hmMoves": [],
+      "item": null,
+      "duplicateOf": null,
+      "target": null
+    },
+    {
+      "id": "Pokemon Emeraude copie:1:1",
+      "source": {
+        "saveId": "Pokemon Emeraude copie",
+        "location": "boite",
+        "box": 1,
+        "slot": 1,
+        "id": "Pokemon Emeraude copie:1:1"
+      },
+      "info": {
+        "species": 263,
+        "speciesName": "Zigzaton",
+        "nickname": "ZIGZATON",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Sérieux",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 33,
+            "name": "Charge"
+          },
+          {
+            "id": 45,
+            "name": "Rugissement"
+          },
+          {
+            "id": 39,
+            "name": "Mimi-Queue"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 54321,
+        "pid": 926493462,
+        "originGame": "Émeraude",
+        "language": "français"
+      },
+      "status": "inventaire",
+      "reasons": [],
+      "hmMoves": [],
+      "item": null,
+      "duplicateOf": null,
+      "target": null
+    },
+    {
+      "id": "Pokemon Emeraude copie:1:2",
+      "source": {
+        "saveId": "Pokemon Emeraude copie",
+        "location": "boite",
+        "box": 1,
+        "slot": 2,
+        "id": "Pokemon Emeraude copie:1:2"
+      },
+      "info": {
+        "species": 265,
+        "speciesName": "Chenipotte",
+        "nickname": "CHENIPOTTE",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Rigide",
+        "isShiny": false,
+        "heldItemId": 13,
+        "heldItem": "Potion",
+        "moves": [
+          {
+            "id": 33,
+            "name": "Charge"
+          },
+          {
+            "id": 81,
+            "name": "Sécrétion"
+          },
+          {
+            "id": 40,
+            "name": "Dard-Venin"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 54321,
+        "pid": 2654625903,
+        "originGame": "Émeraude",
+        "language": "français"
+      },
+      "status": "inventaire",
+      "reasons": [],
+      "hmMoves": [],
+      "item": {
+        "fromId": 13,
+        "from": "Potion",
+        "toId": null,
+        "to": null,
+        "kept": false
+      },
+      "duplicateOf": null,
+      "target": null
+    },
+    {
+      "id": "Pokemon Emeraude copie:1:3",
+      "source": {
+        "saveId": "Pokemon Emeraude copie",
+        "location": "boite",
+        "box": 1,
+        "slot": 3,
+        "id": "Pokemon Emeraude copie:1:3"
+      },
+      "info": {
+        "species": 261,
+        "speciesName": "Medhyèna",
+        "nickname": "MEDHYENA",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Brave",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 33,
+            "name": "Charge"
+          },
+          {
+            "id": 336,
+            "name": "Grondement"
+          },
+          {
+            "id": 70,
+            "name": "Force"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 54321,
+        "pid": 1985263127,
+        "originGame": "Émeraude",
+        "language": "français"
+      },
+      "status": "refuse",
+      "reasons": [
+        {
+          "code": "cs",
+          "message": "Connaît une CS (Force) : le Parc des Amis le refuse. Fais-la oublier dans le jeu 3G (Effaceur de capacités), puis relance.",
+          "details": [
+            "Force"
+          ]
+        }
+      ],
+      "hmMoves": [
+        "Force"
+      ],
+      "item": null,
+      "duplicateOf": null,
+      "target": null
+    },
+    {
+      "id": "Pokemon Emeraude copie:2:1",
+      "source": {
+        "saveId": "Pokemon Emeraude copie",
+        "location": "boite",
+        "box": 2,
+        "slot": 1,
+        "id": "Pokemon Emeraude copie:2:1"
+      },
+      "info": {
+        "species": 276,
+        "speciesName": "Nirondelle",
+        "nickname": "NIRONDELLE",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Solo",
+        "isShiny": false,
+        "heldItemId": 121,
+        "heldItem": "Lettre Oranj",
+        "moves": [
+          {
+            "id": 64,
+            "name": "Picpic"
+          },
+          {
+            "id": 45,
+            "name": "Rugissement"
+          },
+          {
+            "id": 116,
+            "name": "Puissance"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 54321,
+        "pid": 3888629276,
+        "originGame": "Émeraude",
+        "language": "français"
+      },
+      "status": "refuse",
+      "reasons": [
+        {
+          "code": "lettre",
+          "message": "Tient une Lettre (Lettre Oranj) : retire-la dans le jeu 3G avant le transfert.",
+          "details": null
+        }
+      ],
+      "hmMoves": [],
+      "item": {
+        "fromId": 121,
+        "from": "Lettre Oranj",
+        "toId": null,
+        "to": null,
+        "kept": false
+      },
+      "duplicateOf": null,
+      "target": null
+    },
+    {
+      "id": "Pokemon Emeraude copie:2:2",
+      "source": {
+        "saveId": "Pokemon Emeraude copie",
+        "location": "boite",
+        "box": 2,
+        "slot": 2,
+        "id": "Pokemon Emeraude copie:2:2"
+      },
+      "info": {
+        "species": 278,
+        "speciesName": "Goélise",
+        "nickname": "タ",
+        "isNicknamed": true,
+        "isEgg": true,
+        "level": 5,
+        "nature": "Brave",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 45,
+            "name": "Rugissement"
+          },
+          {
+            "id": 55,
+            "name": "Pistolet à O"
+          }
+        ],
+        "otName": "ＫＥＶＩＮ",
+        "tid": 12345,
+        "sid": 54321,
+        "pid": 1277069952,
+        "originGame": "Émeraude",
+        "language": "japonais"
+      },
+      "status": "refuse",
+      "reasons": [
+        {
+          "code": "oeuf",
+          "message": "Œuf : le Parc des Amis n'accepte pas les œufs. Fais-le éclore dans le jeu 3G.",
+          "details": null
+        }
+      ],
+      "hmMoves": [],
+      "item": null,
+      "duplicateOf": null,
+      "target": null
+    }
+  ],
+  "summary": null,
+  "startBox": null,
+  "nationalDexUnlocked": null,
+  "warnings": [],
+  "backupDir": "/Users/exemple/gen3-to-bw/fx/bk/20261207-225500",
+  "apply": null,
+  "bwBoxes": null,
+  "reportPath": "/Users/exemple/gen3-to-bw/fx/out/report.md"
+}

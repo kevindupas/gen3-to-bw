@@ -1,0 +1,276 @@
+//! Types de la sortie JSON du CLI (voir `docs/json-schema.md`, schéma version 1).
+//! Les types TypeScript sont générés par ts-rs dans `app/src/bindings/` (`cargo test`).
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+/// Version du schéma JSON attendue.
+pub const SCHEMA_VERSION: u32 = 1;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub enum Mode {
+    #[serde(rename = "list")]
+    List,
+    #[serde(rename = "plan")]
+    Plan,
+    #[serde(rename = "apply")]
+    Apply,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub enum MonStatus {
+    #[serde(rename = "ok")]
+    Ok,
+    #[serde(rename = "refuse")]
+    Refuse,
+    #[serde(rename = "doublon")]
+    Doublon,
+    #[serde(rename = "inventaire")]
+    Inventaire,
+    #[serde(rename = "non_selectionne")]
+    NonSelectionne,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ReportDocument {
+    pub schema_version: u32,
+    pub mode: Mode,
+    pub generated_at: String,
+    pub gen3_saves: Vec<SaveSummary>,
+    pub bw_save: Option<SaveSummary>,
+    pub mons: Vec<MonResult>,
+    pub summary: Option<ReportSummary>,
+    pub start_box: Option<u32>,
+    pub national_dex_unlocked: Option<bool>,
+    pub warnings: Vec<String>,
+    pub backup_dir: Option<String>,
+    pub apply: Option<ApplyInfo>,
+    pub bw_boxes: Option<Vec<BwBox>>,
+    pub report_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ErrorDocument {
+    pub error: String,
+    pub message: String,
+    pub schema_version: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SaveSummary {
+    pub id: String,
+    pub path: String,
+    /// `gen3` ou `gen5`
+    pub kind: String,
+    pub game: String,
+    pub game_name: String,
+    pub game_ambiguous: bool,
+    pub trainer_name: String,
+    pub tid: u32,
+    pub sid: u32,
+    pub language: String,
+    pub language_detected: bool,
+    pub play_time: String,
+    pub pokemon_count: u32,
+    pub checksums_valid: bool,
+    pub sha256: Option<String>,
+    pub box_count: u32,
+    pub box_slot_count: u32,
+    pub box_names: Vec<String>,
+    pub warnings: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SlotRef {
+    pub save_id: String,
+    /// `equipe` ou `boite`
+    pub location: String,
+    pub r#box: Option<u32>,
+    pub slot: u32,
+    pub id: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct MoveInfo {
+    pub id: u32,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct MonInfo {
+    pub species: u32,
+    pub species_name: String,
+    pub nickname: String,
+    pub is_nicknamed: bool,
+    pub is_egg: bool,
+    pub level: u32,
+    pub nature: String,
+    pub is_shiny: bool,
+    pub held_item_id: u32,
+    pub held_item: Option<String>,
+    pub moves: Vec<MoveInfo>,
+    pub ot_name: String,
+    pub tid: u32,
+    pub sid: u32,
+    pub pid: u32,
+    pub origin_game: String,
+    pub language: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Reason {
+    pub code: String,
+    pub message: String,
+    pub details: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ItemChange {
+    pub from_id: Option<u32>,
+    pub from: Option<String>,
+    pub to_id: Option<u32>,
+    pub to: Option<String>,
+    pub kept: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TargetSlot {
+    pub r#box: u32,
+    pub slot: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct MonResult {
+    pub id: String,
+    pub source: SlotRef,
+    pub info: MonInfo,
+    pub status: MonStatus,
+    pub reasons: Vec<Reason>,
+    pub hm_moves: Vec<String>,
+    pub item: Option<ItemChange>,
+    pub duplicate_of: Option<String>,
+    pub target: Option<TargetSlot>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SaveCounts {
+    pub save_id: String,
+    pub total: u32,
+    pub ok: u32,
+    pub refused: u32,
+    pub duplicates: u32,
+    pub not_selected: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ReportSummary {
+    pub per_save: Vec<SaveCounts>,
+    pub transferred: u32,
+    pub refused: u32,
+    pub duplicates: u32,
+    pub free_slots_before: u32,
+    pub free_slots_after: u32,
+    pub missing: u32,
+    pub items_removed: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ApplyInfo {
+    pub output_path: String,
+    pub sha256: String,
+    pub written: u32,
+    pub verified: bool,
+    pub verification_errors: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct BwSlotInfo {
+    pub r#box: u32,
+    pub slot: u32,
+    pub species: u32,
+    pub species_name: String,
+    pub nickname: String,
+    pub level: u32,
+    pub is_shiny: bool,
+    pub is_egg: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct BwBox {
+    pub r#box: u32,
+    pub name: String,
+    pub occupied: Vec<BwSlotInfo>,
+}
+
+// ---- Entrées des commandes (front → Rust) ----
+
+/// Saves choisies dans l'interface.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SavesInput {
+    pub gen3: Vec<String>,
+    pub bw: Option<String>,
+    /// Jeu précisé pour une save ambiguë : chemin de la save → `FR`, `LG`, `R` ou `S`.
+    pub games: Vec<GameOverride>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct GameOverride {
+    pub path: String,
+    pub game: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TransferInput {
+    pub saves: SavesInput,
+    /// Identifiants sélectionnés ; `None` = tout.
+    pub only: Option<Vec<String>>,
+    pub start_box: u32,
+}
+
+/// Erreur renvoyée au front.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct AppError {
+    /// `usage`, `erreur`, `sidecar`, `json`, `securite`, `reseau`, `io`
+    pub kind: String,
+    pub message: String,
+}

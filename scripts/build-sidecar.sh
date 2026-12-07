@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Publie le CLI .NET en binaire autonome single-file et le copie là où Tauri l'attend :
-# app/src-tauri/binaries/gen3-to-bw-<target triple>
+# app/src-tauri/binaries/gen3-to-bw-cli-<target triple>
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -22,6 +22,6 @@ dotnet publish "$ROOT/src/Gen3ToBw.Cli" -c Release -r "$RID" --self-contained \
   -p:PublishSingleFile=true -p:DebugType=none -o "$OUT"
 
 mkdir -p "$DEST"
-cp "$OUT/gen3-to-bw" "$DEST/gen3-to-bw-$TRIPLE"
-chmod +x "$DEST/gen3-to-bw-$TRIPLE"
-echo "Sidecar prêt : $DEST/gen3-to-bw-$TRIPLE"
+cp "$OUT/gen3-to-bw" "$DEST/gen3-to-bw-cli-$TRIPLE"
+chmod +x "$DEST/gen3-to-bw-cli-$TRIPLE"
+echo "Sidecar prêt : $DEST/gen3-to-bw-cli-$TRIPLE"
