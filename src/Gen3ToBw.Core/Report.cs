@@ -217,6 +217,18 @@ public static class Report
                 sb.AppendLine();
             }
 
+            var fixedMons = mons.Where(m => m.FixesApplied.Count > 0).ToList();
+            if (fixedMons.Count > 0)
+            {
+                sb.AppendLine($"### 🛠️ Corrigés avant transfert ({fixedMons.Count})");
+                sb.AppendLine();
+                sb.AppendLine("Ce que le jeu 3G permet (Effaceur et Maître des capacités, retrait de la Lettre), appliqué à la copie transférée. La save 3G n'est pas modifiée.");
+                sb.AppendLine();
+                foreach (var m in fixedMons)
+                    sb.AppendLine($"- {Where(m.Source)} : {Label(m.Info)} → {string.Join(" ; ", m.FixesApplied)}");
+                sb.AppendLine();
+            }
+
             var dups = mons.Where(m => m.Status == MonStatus.Duplicate).ToList();
             if (dups.Count > 0)
             {

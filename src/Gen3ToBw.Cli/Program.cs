@@ -58,6 +58,7 @@ public static class Program
             GameOverrides = o.GameOverrides,
             Only = o.Only,
             StartBox = o.StartBox,
+            Fixes = o.Fixes,
         };
 
         if (o.Mode == "list")
@@ -197,6 +198,7 @@ public sealed class CliOptions
     public string? From { get; private set; }
     public HashSet<string>? Only { get; private set; }
     public int StartBox { get; private set; } = 1;
+    public Dictionary<string, MonFix> Fixes { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, string> GameOverrides { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     public string OutputPath => Output ?? Path.Combine(OutDir, "bw_modified.sav");
@@ -220,7 +222,9 @@ public sealed class CliOptions
           --output <fichier>   Save écrite (défaut : ./out/bw_modified.sav)
           --backups <dossier>  Copies de sauvegarde (défaut : ./backups)
           --only <liste>       Sélection : save:boîte:emplacement ou save:equipe:n, séparés par des virgules
-          --selection <json>   Sélection depuis un fichier JSON (tableau d'identifiants, ou { "only": [...] })
+          --selection <json>   Sélection depuis un fichier JSON : tableau d'identifiants, ou
+                               { "only": [...], "fixes": { "<id>": { "forgetHms": true, "replacement": 33, "removeMail": true } } }
+                               (corrections : oublier les CS, réapprendre une attaque de niveau, retirer la Lettre)
           --start-box <N>      Boîte de départ dans Noir/Blanc (défaut : 1)
           --game <fich>=<jeu>  Préciser le jeu d'une save ambiguë : FR, LG, R ou S (répétable)
           --json               Sortie JSON sur stdout (pour l'interface)
@@ -266,7 +270,7 @@ public sealed class CliOptions
                 case "--output": o.Output = Next(); break;
                 case "--backups": o.BackupsDir = Next(); break;
                 case "--only": o.AddOnly(Next().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)); break;
-                case "--selection": o.AddOnly(ReadSelection(Next())); break;
+                case "--selection": o.ReadSelection(Next()); break;
                 case "--start-box":
                     if (!int.TryParse(Next(), out var box) || box < 1)
                         throw new UsageException("--start-box attend un numéro de boîte (1 ou plus).");
@@ -292,7 +296,7 @@ public sealed class CliOptions
             Only.Add(id);
     }
 
-    private static IEnumerable<string> ReadSelection(string path)
+    private void ReadSelection(string path)
     {
         if (!File.Exists(path))
             throw new UsageException($"{path} : fichier de sélection introuvable.");
@@ -300,15 +304,55 @@ public sealed class CliOptions
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(path));
             var root = doc.RootElement;
-            if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("only", out var only))
-                root = only;
-            if (root.ValueKind != JsonValueKind.Array)
+            var only = root;
+            if (root.ValueKind == JsonValueKind.Object)
+            {
+                if (root.TryGetProperty("fixes", out var fixes))
+                    ReadFixes(path, fixes);
+                if (!root.TryGetProperty("only", out only))
+                    return;
+                if (only.ValueKind == JsonValueKind.Null)
+                    return;
+            }
+            if (only.ValueKind != JsonValueKind.Array)
                 throw new UsageException($"{path} : un tableau d'identifiants est attendu.");
-            return root.EnumerateArray().Select(e => e.GetString() ?? throw new UsageException($"{path} : identifiant invalide.")).ToList();
+            AddOnly(only.EnumerateArray().Select(e => e.GetString() ?? throw new UsageException($"{path} : identifiant invalide.")).ToList());
         }
         catch (JsonException e)
         {
             throw new UsageException($"{path} : JSON invalide ({e.Message}).");
+        }
+        catch (InvalidOperationException e)
+        {
+            throw new UsageException($"{path} : JSON inattendu ({e.Message}).");
+        }
+    }
+
+    private void ReadFixes(string path, JsonElement fixes)
+    {
+        if (fixes.ValueKind != JsonValueKind.Object)
+            throw new UsageException(path + " : « fixes » doit être un objet (identifiant → correction).");
+        foreach (var p in fixes.EnumerateObject())
+        {
+            var f = p.Value;
+            if (f.ValueKind != JsonValueKind.Object)
+                throw new UsageException($"{path} : correction de {p.Name} invalide.");
+            foreach (var key in f.EnumerateObject().Select(x => x.Name))
+                if (key is not ("forgetHms" or "replacement" or "removeMail"))
+                    throw new UsageException($"{path} : correction de {p.Name} : champ inconnu « {key} ».");
+            ushort? replacement = null;
+            if (f.TryGetProperty("replacement", out var r) && r.ValueKind != JsonValueKind.Null)
+            {
+                if (!r.TryGetUInt16(out var move) || move == 0)
+                    throw new UsageException($"{path} : correction de {p.Name} : « replacement » doit être un identifiant d'attaque.");
+                replacement = move;
+            }
+            Fixes[p.Name] = new MonFix
+            {
+                ForgetHms = f.TryGetProperty("forgetHms", out var h) && h.GetBoolean(),
+                RemoveMail = f.TryGetProperty("removeMail", out var m) && m.GetBoolean(),
+                Replacement = replacement,
+            };
         }
     }
 

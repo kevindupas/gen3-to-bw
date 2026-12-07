@@ -25,6 +25,8 @@ public static class ReasonCode
     public const string Anomaly = "anomalie_conversion";
     public const string Duplicate = "doublon";
     public const string AlreadyInBw = "deja_dans_noir_blanc";
+    /// <summary>Correction demandée non permise (voir <see cref="Fixes"/>).</summary>
+    public const string InvalidFix = "correction_invalide";
 }
 
 public sealed record Reason(string Code, string Message, IReadOnlyList<string>? Details = null);
@@ -100,6 +102,10 @@ public sealed record MonResult
     public ItemChange? Item { get; init; }
     public string? DuplicateOf { get; init; }
     public TargetSlot? Target { get; init; }
+    /// <summary>Corrections possibles (CS, Lettre), null si rien n'est corrigeable.</summary>
+    public FixOptions? Fixable { get; init; }
+    /// <summary>Corrections appliquées à la copie transférée (vide si aucune).</summary>
+    public IReadOnlyList<string> FixesApplied { get; init; } = [];
 }
 
 

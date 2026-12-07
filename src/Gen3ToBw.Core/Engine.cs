@@ -14,6 +14,8 @@ public sealed record EngineOptions
     public IReadOnlySet<string>? Only { get; init; }
     /// <summary>Boîte de départ dans Noir/Blanc (1-indexée).</summary>
     public int StartBox { get; init; } = 1;
+    /// <summary>Corrections demandées par Pokémon (identifiant → correction).</summary>
+    public IReadOnlyDictionary<string, MonFix> Fixes { get; init; } = new Dictionary<string, MonFix>();
 }
 
 public sealed record PlanResult
@@ -32,6 +34,7 @@ public sealed record PlanResult
     internal LoadedSave Bw { get; init; } = null!;
     internal IReadOnlyList<LoadedSave> Gen3 { get; init; } = [];
     internal IReadOnlyDictionary<string, PK5> Converted { get; init; } = new Dictionary<string, PK5>();
+    public IReadOnlyDictionary<string, MonFix> Fixes { get; init; } = new Dictionary<string, MonFix>();
 
     public bool CanApply => Missing == 0;
     public IEnumerable<MonResult> ToTransfer => Mons.Where(m => m.Status == MonStatus.Ok);
@@ -58,21 +61,27 @@ public static class Engine
     public static ReportDocument List(EngineOptions o)
     {
         var (saves, mons, _) = Inventory(o);
+        var versions = saves.ToDictionary(s => s.Summary.Id, s => s.Sav.Version, StringComparer.OrdinalIgnoreCase);
         var results = new List<MonResult>();
-        foreach (var (slot, pk3) in mons)
+        foreach (var (slot, original) in mons)
         {
-            var info = MonDescriber.Describe(pk3);
             if (o.Only is not null && !o.Only.Contains(slot.Id))
             {
-                results.Add(new MonResult { Id = slot.Id, Source = slot, Info = info, Status = MonStatus.NotSelected, Reasons = [] });
+                results.Add(new MonResult { Id = slot.Id, Source = slot, Info = MonDescriber.Describe(original), Status = MonStatus.NotSelected, Reasons = [] });
+                continue;
+            }
+            if (!TryFix(o, slot, original, versions[slot.SaveId], out var pk3, out var fixable, out var applied, out var invalid))
+            {
+                results.Add(invalid);
                 continue;
             }
             var reasons = TransferRules.CheckBeforeConversion(pk3, out var hms);
             results.Add(new MonResult
             {
-                Id = slot.Id, Source = slot, Info = info, Reasons = reasons, Item = ItemOnly(pk3),
+                Id = slot.Id, Source = slot, Info = MonDescriber.Describe(pk3), Reasons = reasons, Item = ItemOnly(pk3),
                 Status = reasons.Count > 0 ? MonStatus.Refused : MonStatus.Listed,
                 HmMoves = hms.Select(m => MonDescriber.MoveName(m)).ToList(),
+                Fixable = fixable, FixesApplied = applied,
             });
         }
         var warnings = saves.SelectMany(s => s.Summary.Warnings).ToList();
@@ -116,27 +125,33 @@ public static class Engine
         var converted = new Dictionary<string, PK5>();
         var seen = new Dictionary<(uint, ushort, ushort), string>();
 
-        foreach (var (slot, pk3) in mons)
+        var versions = saves.ToDictionary(s => s.Summary.Id, s => s.Sav.Version, StringComparer.OrdinalIgnoreCase);
+        foreach (var (slot, original) in mons)
         {
-            var info = MonDescriber.Describe(pk3);
             if (o.Only is not null && !o.Only.Contains(slot.Id))
             {
-                results.Add(new MonResult { Id = slot.Id, Source = slot, Info = info, Status = MonStatus.NotSelected, Reasons = [] });
+                results.Add(new MonResult { Id = slot.Id, Source = slot, Info = MonDescriber.Describe(original), Status = MonStatus.NotSelected, Reasons = [] });
                 continue;
             }
+            if (!TryFix(o, slot, original, versions[slot.SaveId], out var pk3, out var fixable, out var applied, out var invalid))
+            {
+                results.Add(invalid);
+                continue;
+            }
+            var info = MonDescriber.Describe(pk3);
 
             var reasons = TransferRules.CheckBeforeConversion(pk3, out var hms);
             var hmNames = hms.Select(m => MonDescriber.MoveName(m)).ToList();
             if (reasons.Count > 0)
             {
-                results.Add(new MonResult { Id = slot.Id, Source = slot, Info = info, Status = MonStatus.Refused, Reasons = reasons, HmMoves = hmNames, Item = ItemOnly(pk3) });
+                results.Add(new MonResult { Id = slot.Id, Source = slot, Info = info, Status = MonStatus.Refused, Reasons = reasons, HmMoves = hmNames, Item = ItemOnly(pk3), Fixable = fixable, FixesApplied = applied });
                 continue;
             }
 
             var outcome = Conversion.Convert(pk3);
             if (outcome.Reasons.Count > 0 || outcome.Pk5 is null)
             {
-                results.Add(new MonResult { Id = slot.Id, Source = slot, Info = info, Status = MonStatus.Refused, Reasons = outcome.Reasons, Item = outcome.Item });
+                results.Add(new MonResult { Id = slot.Id, Source = slot, Info = info, Status = MonStatus.Refused, Reasons = outcome.Reasons, Item = outcome.Item, Fixable = fixable, FixesApplied = applied });
                 continue;
             }
 
@@ -145,7 +160,7 @@ public static class Engine
             {
                 results.Add(new MonResult
                 {
-                    Id = slot.Id, Source = slot, Info = info, Status = MonStatus.Duplicate, Item = outcome.Item,
+                    Id = slot.Id, Source = slot, Info = info, Status = MonStatus.Duplicate, Item = outcome.Item, Fixable = fixable, FixesApplied = applied,
                     Reasons = [new Reason(ReasonCode.AlreadyInBw, "Déjà présent dans la save Noir/Blanc (même PID et même dresseur d'origine).")],
                 });
                 continue;
@@ -154,7 +169,7 @@ public static class Engine
             {
                 results.Add(new MonResult
                 {
-                    Id = slot.Id, Source = slot, Info = info, Status = MonStatus.Duplicate, Item = outcome.Item, DuplicateOf = firstId,
+                    Id = slot.Id, Source = slot, Info = info, Status = MonStatus.Duplicate, Item = outcome.Item, DuplicateOf = firstId, Fixable = fixable, FixesApplied = applied,
                     Reasons = [new Reason(ReasonCode.Duplicate, $"Doublon exact de {firstId} (même PID et même dresseur d'origine) : transféré une seule fois.")],
                 });
                 continue;
@@ -162,7 +177,7 @@ public static class Engine
 
             seen[key] = slot.Id;
             converted[slot.Id] = outcome.Pk5;
-            results.Add(new MonResult { Id = slot.Id, Source = slot, Info = info, Status = MonStatus.Ok, Reasons = [], Item = outcome.Item });
+            results.Add(new MonResult { Id = slot.Id, Source = slot, Info = info, Status = MonStatus.Ok, Reasons = [], Item = outcome.Item, Fixable = fixable, FixesApplied = applied });
         }
 
         // Placement : emplacements vides, à partir de la boîte de départ, dans l'ordre save → boîte → emplacement.
@@ -203,7 +218,38 @@ public static class Engine
             Bw = bw,
             Gen3 = saves,
             Converted = converted,
+            Fixes = o.Fixes,
         };
+    }
+
+    /// <summary>
+    /// Applique la correction demandée pour ce Pokémon, sur une copie. Faux si elle n'est pas permise
+    /// (le Pokémon est alors refusé, avec la raison).
+    /// </summary>
+    private static bool TryFix(EngineOptions o, SlotRef slot, PK3 original, GameVersion version,
+        out PK3 pk3, out FixOptions? fixable, out IReadOnlyList<string> applied, out MonResult invalid)
+    {
+        pk3 = original;
+        fixable = Fixes.GetOptions(original, version);
+        applied = [];
+        invalid = null!;
+        if (!o.Fixes.TryGetValue(slot.Id, out var fix))
+            return true;
+        try
+        {
+            pk3 = Fixes.Apply(original, fix, version, out var changes);
+            applied = changes;
+            return true;
+        }
+        catch (FixException e)
+        {
+            invalid = new MonResult
+            {
+                Id = slot.Id, Source = slot, Info = MonDescriber.Describe(original), Status = MonStatus.Refused,
+                Reasons = [new Reason(ReasonCode.InvalidFix, e.Message)], Fixable = fixable,
+            };
+            return false;
+        }
     }
 
     /// <summary>Emplacements libres (1-indexés) : vides et non protégés en écriture.</summary>
