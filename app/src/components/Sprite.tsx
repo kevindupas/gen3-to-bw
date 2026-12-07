@@ -1,36 +1,61 @@
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { api } from '../api'
 import { SpritesContext } from '../lib/settings'
 import { pad3 } from '../lib/ui'
 
 const cache = new Map<string, Promise<string | null>>()
 
-function load(species: number, shiny: boolean): Promise<string | null> {
-  const key = `${species}-${shiny}`
+function load(species: number, shiny: boolean, animated: boolean): Promise<string | null> {
+  const key = `${species}-${shiny}-${animated}`
   let p = cache.get(key)
   if (!p) {
-    p = api.sprite(species, shiny).catch(() => null)
+    p = api.sprite(species, shiny, animated).catch(() => null)
     cache.set(key, p)
   }
   return p
 }
 
-type Props = { species: number; shiny?: boolean; name: string; size?: number; dim?: boolean }
+type Props = {
+  species: number
+  shiny?: boolean
+  name: string
+  size?: number
+  dim?: boolean
+  /** GIF animé de Noir/Blanc (repli sur le sprite fixe). */
+  animated?: boolean
+  className?: string
+  /** Affiché à la place du sprite s'il n'est pas disponible. */
+  fallback?: ReactNode
+}
 
 /** Sprite Noir/Blanc si activé et disponible, sinon numéro de Pokédex + nom. */
-export function Sprite({ species, shiny = false, name, size = 56, dim = false }: Props) {
+export function Sprite({
+  species,
+  shiny = false,
+  name,
+  size = 56,
+  dim = false,
+  animated = false,
+  className = '',
+  fallback,
+}: Props) {
   const enabled = useContext(SpritesContext)
   const [src, setSrc] = useState<{ key: string; url: string | null } | null>(null)
-  const key = `${species}-${shiny}`
+  const key = `${species}-${shiny}-${animated}`
 
   useEffect(() => {
-    if (!enabled) return
+    if (!enabled || species <= 0) return
     let live = true
-    load(species, shiny).then((url) => live && setSrc({ key, url }))
+    const run = async () => {
+      let url = await load(species, shiny, animated)
+      if (!url && animated) url = await load(species, shiny, false)
+      if (live) setSrc({ key, url })
+    }
+    void run()
     return () => {
       live = false
     }
-  }, [enabled, species, shiny, key])
+  }, [enabled, species, shiny, animated, key])
 
   const url = enabled && src?.key === key ? src.url : null
   if (url) {
@@ -41,15 +66,24 @@ export function Sprite({ species, shiny = false, name, size = 56, dim = false }:
         width={size}
         height={size}
         draggable={false}
-        className={dim ? 'opacity-40 grayscale' : ''}
-        style={{ imageRendering: 'pixelated' }}
+        className={`object-contain ${dim ? 'opacity-40 grayscale' : ''} ${className}`}
+        style={{ imageRendering: 'pixelated', width: size, height: size }}
       />
     )
   }
+  if (fallback !== undefined) return <>{fallback}</>
   return (
-    <div className={`flex flex-col items-center leading-tight ${dim ? 'opacity-50' : ''}`}>
-      <span className="font-mono text-[10px] text-ink-300">#{pad3(species)}</span>
-      <span className="max-w-full truncate text-[11px] font-medium">{name}</span>
+    <div
+      className={`flex flex-col items-center justify-center leading-tight ${dim ? 'opacity-50' : ''} ${className}`}
+      style={{ width: size, height: size }}
+    >
+      <span
+        className="flex items-center justify-center rounded-full border-2 border-ink-500 bg-ink-800 font-mono text-ink-200"
+        style={{ width: size * 0.6, height: size * 0.6, fontSize: Math.max(9, size * 0.17) }}
+      >
+        {pad3(species)}
+      </span>
+      {size >= 48 && <span className="mt-0.5 max-w-full truncate text-[10px] text-ink-300">{name}</span>}
     </div>
   )
 }

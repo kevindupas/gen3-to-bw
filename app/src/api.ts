@@ -19,5 +19,6 @@ export const api = {
   defaultOutputPath: (bw: string) => invoke<string>('default_output_path', { bw }),
   openReport: () => invoke<void>('open_report'),
   reveal: (path: string) => invoke<void>('reveal', { path }),
-  sprite: (species: number, shiny: boolean) => invoke<string | null>('sprite', { species, shiny }),
+  sprite: (species: number, shiny: boolean, animated = false) =>
+    invoke<string | null>('sprite', { species, shiny, animated }),
 }

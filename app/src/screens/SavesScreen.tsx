@@ -3,8 +3,10 @@ import { open } from '@tauri-apps/plugin-dialog'
 import { useEffect, useState, type ReactNode } from 'react'
 import { api, errorMessage } from '../api'
 import type { SaveSummary } from '../bindings/SaveSummary'
+import { GameEmblem } from '../components/GameEmblem'
 import { Alert, Button, Panel } from '../components/ui'
-import { fileName, gameColor, pad5 } from '../lib/ui'
+import { gameGradient, gameInfo } from '../lib/games'
+import { fileName, pad5 } from '../lib/ui'
 import type { AppState } from '../state'
 
 const SAVE_FILTER = [{ name: 'Saves', extensions: ['sav', 'dsv', 'SAV'] }]
@@ -222,7 +224,7 @@ function SaveCard({
   onGame?: (g: string) => void
   onRemove: () => void
 }) {
-  const color = gameColor(summary?.game ?? '')
+  const g = gameInfo(summary?.game ?? (bw ? 'B' : ''))
   const ambiguous = summary?.gameAmbiguous || !!game
   const options = summary?.game === 'RS' || game === 'R' || game === 'S' ? ['R', 'S'] : ['FR', 'LG']
   const names: Record<string, string> = { R: 'Rubis', S: 'Saphir', FR: 'Rouge Feu', LG: 'Vert Feuille' }
@@ -230,14 +232,22 @@ function SaveCard({
   return (
     <Panel className="rise overflow-hidden">
       <div
-        className="flex items-center justify-between px-4 py-3"
-        style={{ background: color.bg, color: color.fg }}
+        className="flex items-center gap-4 px-4 py-3"
+        style={{ background: gameGradient(g, 110), color: g.fg }}
       >
-        <div>
+        <GameEmblem game={summary?.game ?? (bw ? 'B' : '')} size={64} />
+        <div className="min-w-0 flex-1">
           <div className="text-[11px] tracking-wider uppercase opacity-80">
             {bw ? 'Destination' : 'Save 3G'}
           </div>
-          <div className="text-lg font-bold">{summary?.gameName ?? (bw ? 'Noir/Blanc' : 'Lecture…')}</div>
+          <div className="truncate text-xl font-bold drop-shadow-sm">
+            {summary?.gameName ?? (bw ? 'Noir/Blanc' : 'Lecture…')}
+          </div>
+          {summary && (
+            <div className="text-[12px] opacity-85">
+              {summary.trainerName} · {summary.pokemonCount} Pokémon
+            </div>
+          )}
         </div>
         <Button variant="ghost" className="!text-current hover:!bg-black/15" onClick={onRemove}>
           Retirer

@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { api, errorMessage } from './api'
+import type { MonFix } from './bindings/MonFix'
 import type { MonResult } from './bindings/MonResult'
 import type { ReportDocument } from './bindings/ReportDocument'
 import type { SavesInput } from './bindings/SavesInput'
@@ -8,6 +9,7 @@ import type { TransferInput } from './bindings/TransferInput'
 export type Screen = 'saves' | 'pokemon' | 'bw' | 'transfer'
 
 export type Saves = { gen3: string[]; bw: string | null; games: Record<string, string> }
+export type Fixes = Record<string, MonFix>
 
 function toInput(s: Saves): SavesInput {
   return {
@@ -23,6 +25,7 @@ function toInput(s: Saves): SavesInput {
  * - `analysis` : `plan` sur tous les Pokémon, pour les badges (✅ ⚠️ ❌ 🔁).
  * - `simulation` : `plan` sur la sélection (emplacements cibles), périmé dès que la sélection change.
  * - `result` : `apply`.
+ * - `fixes` : corrections demandées (CS, Lettre), appliquées par le CLI sur une copie de chaque Pokémon.
  */
 export function useAppState() {
   const [saves, setSaves] = useState<Saves>({ gen3: [], bw: null, games: {} })
@@ -32,12 +35,13 @@ export function useAppState() {
   const [result, setResult] = useState<ReportDocument | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [startBox, setStartBoxRaw] = useState(1)
+  const [fixes, setFixesRaw] = useState<Fixes>({})
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const loadId = useRef(0)
 
   const reload = useCallback(
-    async (next: Saves, box = startBox) => {
+    async (next: Saves, box = startBox, fx: Fixes = fixes) => {
       const id = ++loadId.current
       setSimulation(null)
       setResult(null)
@@ -57,7 +61,7 @@ export function useAppState() {
         let source: MonResult[] = inv.mons
         if (next.bw) {
           setBusy('Analyse : conversion et légalité de chaque Pokémon…')
-          const all = await api.plan({ saves: toInput(next), only: null, startBox: box })
+          const all = await api.plan({ saves: toInput(next), only: null, startBox: box, fixes: fx })
           if (id !== loadId.current) return
           setAnalysis(all)
           source = all.mons
@@ -77,7 +81,7 @@ export function useAppState() {
         if (id === loadId.current) setBusy(null)
       }
     },
-    [startBox],
+    [startBox, fixes],
   )
 
   const updateSaves = useCallback(
@@ -90,8 +94,48 @@ export function useAppState() {
   )
 
   const transferInput = useCallback(
-    (): TransferInput => ({ saves: toInput(saves), only: [...selected], startBox }),
-    [saves, selected, startBox],
+    (): TransferInput => ({ saves: toInput(saves), only: [...selected], startBox, fixes }),
+    [saves, selected, startBox, fixes],
+  )
+
+  /**
+   * Corrige (ou annule la correction de) un ou plusieurs Pokémon, puis relance l'analyse.
+   * Un Pokémon qui devient transférable est coché ; un Pokémon qui ne l'est plus est décoché.
+   */
+  const setFixes = useCallback(
+    async (changes: Record<string, MonFix | null>) => {
+      const next: Fixes = { ...fixes }
+      for (const [id, fix] of Object.entries(changes)) {
+        if (fix) next[id] = fix
+        else delete next[id]
+      }
+      setFixesRaw(next)
+      setSimulation(null)
+      setResult(null)
+      setError(null)
+      if (!saves.bw) return
+      const id = ++loadId.current
+      setBusy('Vérification des corrections…')
+      try {
+        const all = await api.plan({ saves: toInput(saves), only: null, startBox, fixes: next })
+        if (id !== loadId.current) return
+        setAnalysis(all)
+        setSelected((prev) => {
+          const s = new Set(prev)
+          for (const m of all.mons) {
+            if (!(m.id in changes)) continue
+            if (m.status === 'ok') s.add(m.id)
+            else s.delete(m.id)
+          }
+          return s
+        })
+      } catch (e) {
+        if (id === loadId.current) setError(errorMessage(e))
+      } finally {
+        if (id === loadId.current) setBusy(null)
+      }
+    },
+    [fixes, saves, startBox],
   )
 
   const simulate = useCallback(async () => {
@@ -154,6 +198,8 @@ export function useAppState() {
     setStartBox,
     simulate,
     write,
+    fixes,
+    setFixes,
     busy,
     error,
     clearError: () => setError(null),

@@ -2,7 +2,9 @@ import { useMemo } from 'react'
 import type { MonResult } from '../bindings/MonResult'
 import { Sprite } from '../components/Sprite'
 import { Alert, Button, Panel, Spinner, Stat } from '../components/ui'
-import { gameColor, monLabel } from '../lib/ui'
+import { GameEmblem } from '../components/GameEmblem'
+import { gameGradient, gameInfo } from '../lib/games'
+import { monLabel } from '../lib/ui'
 import type { AppState } from '../state'
 
 export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void }) {
@@ -26,17 +28,20 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
   const missing = sim?.summary?.missing ?? Math.max(0, wanted - free)
 
   if (!bw) return <p className="p-10 text-ink-300">Ajoute d'abord la save Noir/Blanc.</p>
-  const c = gameColor(bw.game)
+  const g = gameInfo(bw.game)
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 p-6">
       <div className="flex flex-wrap items-end gap-3">
         <div
-          className="flex items-center gap-3 rounded-lg px-4 py-2"
-          style={{ background: c.bg, color: c.fg }}
+          className="flex items-center gap-3 rounded-xl py-1.5 pr-5 pl-1.5"
+          style={{ background: gameGradient(g, 110), color: g.fg }}
         >
-          <span className="text-lg font-bold">{bw.gameName}</span>
-          <span className="opacity-80">· {bw.trainerName}</span>
+          <GameEmblem game={bw.game} size={52} />
+          <div>
+            <div className="text-lg leading-tight font-bold">{bw.gameName}</div>
+            <div className="text-[12px] opacity-80">{bw.trainerName}</div>
+          </div>
         </div>
         <Stat label={`Places libres dès la boîte ${app.startBox}`} value={free} tone="var(--color-accent)" />
         <Stat label="Pokémon sélectionnés" value={wanted} />

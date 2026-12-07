@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { SpritesContext } from './lib/settings'
 import { Alert, Button, Modal, Spinner } from './components/ui'
 import { BwScreen } from './screens/BwScreen'
@@ -18,8 +18,11 @@ const SPRITES_KEY = 'gen3-to-bw.sprites'
 
 export default function App() {
   const app = useAppState()
-  const [screen, setScreen] = useState<Screen>('saves')
-  const [sprites, setSprites] = useState(() => localStorage.getItem(SPRITES_KEY) === '1')
+  const [screen, setScreen] = useState<Screen>(
+    () => (import.meta.env.DEV && (import.meta.env.VITE_DEMO_SCREEN as Screen | undefined)) || 'saves',
+  )
+  // Sprites activés par défaut ; désactivables dans les réglages (seul accès réseau de l'appli).
+  const [sprites, setSprites] = useState(() => localStorage.getItem(SPRITES_KEY) !== '0')
   const [settings, setSettings] = useState(false)
 
   const ready = !!app.inventory?.bwSave
@@ -29,6 +32,19 @@ export default function App() {
     bw: ready,
     transfer: ready && app.selected.size > 0,
   }
+
+  // Développement uniquement : saves chargées au démarrage (VITE_DEMO_GEN3, VITE_DEMO_BW, VITE_DEMO_SCREEN).
+  const demo = useRef(false)
+  useEffect(() => {
+    const gen3 = import.meta.env.VITE_DEMO_GEN3 as string | undefined
+    if (!import.meta.env.DEV || !gen3 || demo.current) return
+    demo.current = true
+    app.updateSaves(() => ({
+      gen3: gen3.split('|'),
+      bw: (import.meta.env.VITE_DEMO_BW as string) || null,
+      games: {},
+    }))
+  }, [app])
 
   const toggleSprites = (on: boolean) => {
     setSprites(on)
