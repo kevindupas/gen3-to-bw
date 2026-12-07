@@ -1,0 +1,97 @@
+namespace Gen3ToBw.Core;
+
+/// <summary>Statut final d'un Pokémon 3G (valeurs stables, utilisées dans le JSON).</summary>
+public static class MonStatus
+{
+    public const string Ok = "ok";
+    public const string Refused = "refuse";
+    public const string Duplicate = "doublon";
+    /// <summary>Non retenu par <c>--only</c> ou <c>--from</c>.</summary>
+    public const string NotSelected = "non_selectionne";
+}
+
+/// <summary>Codes de raison stables (JSON).</summary>
+public static class ReasonCode
+{
+    public const string Egg = "oeuf";
+    public const string BadEgg = "bad_egg";
+    public const string BadChecksum = "checksum_invalide";
+    public const string Hm = "cs";
+    public const string Mail = "lettre";
+    public const string Conversion = "conversion_impossible";
+    public const string Illegal = "illegal";
+    public const string Anomaly = "anomalie_conversion";
+    public const string Duplicate = "doublon";
+    public const string AlreadyInBw = "deja_dans_noir_blanc";
+}
+
+public sealed record Reason(string Code, string Message, IReadOnlyList<string>? Details = null);
+
+public sealed record SaveSummary
+{
+    public required string Id { get; init; }
+    public required string Path { get; init; }
+    public required string Kind { get; init; } // "gen3" | "gen5"
+    public required string Game { get; init; } // code : R, S, E, FR, LG, RS, FRLG, B, W, B2, W2
+    public required string GameName { get; init; }
+    public required bool GameAmbiguous { get; init; }
+    public required string TrainerName { get; init; }
+    public required int Tid { get; init; }
+    public required int Sid { get; init; }
+    public required string Language { get; init; }
+    public required bool LanguageDetected { get; init; }
+    public required string PlayTime { get; init; }
+    public required int PokemonCount { get; init; }
+    public required bool ChecksumsValid { get; init; }
+    public string? Sha256 { get; init; }
+}
+
+public sealed record MoveInfo(int Id, string Name);
+
+public sealed record MonInfo
+{
+    public required int Species { get; init; }
+    public required string SpeciesName { get; init; }
+    public required string Nickname { get; init; }
+    public required bool IsNicknamed { get; init; }
+    public required int Level { get; init; }
+    public required string Nature { get; init; }
+    public required bool IsShiny { get; init; }
+    public required int HeldItemId { get; init; }
+    public required string? HeldItem { get; init; }
+    public required IReadOnlyList<MoveInfo> Moves { get; init; }
+    public required string OtName { get; init; }
+    public required int Tid { get; init; }
+    public required int Sid { get; init; }
+    public required uint Pid { get; init; }
+    public required string OriginGame { get; init; }
+    public required string Language { get; init; }
+}
+
+public sealed record SlotRef(string SaveId, string Location, int? Box, int Slot)
+{
+    /// <summary>Identifiant stable : <c>save:boîte:emplacement</c> ou <c>save:equipe:emplacement</c> (1-indexés).</summary>
+    public string Id => Box is { } b ? $"{SaveId}:{b}:{Slot}" : $"{SaveId}:equipe:{Slot}";
+}
+
+public sealed record TargetSlot(int Box, int Slot)
+{
+    public override string ToString() => $"Boîte {Box}, emplacement {Slot}";
+}
+
+public sealed record ItemChange(int? FromId, string? From, int? ToId, string? To, bool Kept);
+
+public sealed record MonResult
+{
+    public required string Id { get; init; }
+    public required SlotRef Source { get; init; }
+    public required MonInfo Info { get; init; }
+    public required string Status { get; init; }
+    public required IReadOnlyList<Reason> Reasons { get; init; }
+    public IReadOnlyList<string> HmMoves { get; init; } = [];
+    public ItemChange? Item { get; init; }
+    public string? DuplicateOf { get; init; }
+    public TargetSlot? Target { get; init; }
+}
+
+public sealed record SkippedSlot(SlotRef Source, Reason Reason);
