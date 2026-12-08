@@ -116,7 +116,7 @@ select.field:focus {
   animation: rise 0.25s ease-out;
 }
 
-/* Fond de l'appli : halos aux couleurs des jeux qui dérivent lentement + grille de points en fondu. */
+/* Fond de l'appli : halos bleus (aucune autre couleur) qui dérivent lentement + grille de points en fondu. */
 .app-bg {
   position: fixed;
   inset: 0;
@@ -148,7 +148,7 @@ select.field:focus {
   height: 620px;
   left: -180px;
   top: -220px;
-  background: color-mix(in srgb, var(--color-game-e) 45%, transparent);
+  background: color-mix(in srgb, #2f6fd6 45%, transparent);
 }
 .app-bg .halo-b {
   width: 700px;
@@ -164,7 +164,7 @@ select.field:focus {
   height: 560px;
   left: 30%;
   bottom: -320px;
-  background: color-mix(in srgb, var(--color-dup) 30%, transparent);
+  background: color-mix(in srgb, #1e4fa8 40%, transparent);
   animation-duration: 38s;
   animation-delay: -15s;
 }
