@@ -27,6 +27,7 @@ export type IconName =
   | 'chevron-right'
   | 'arrow-right'
   | 'gear'
+  | 'puzzle'
   | 'shield'
   | 'sd'
   | 'gamepad'
@@ -51,6 +52,9 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="M8 3.5h8.5a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V7z" />
       <path d="M10 7v2.5M12.5 7v2.5M15 7v2.5" />
     </>
+  ),
+  puzzle: (
+    <path d="M9 4.5a2 2 0 1 1 4 0V6h4a1 1 0 0 1 1 1v4h-1.5a2 2 0 1 0 0 4H18v4a1 1 0 0 1-1 1h-4v-1.5a2 2 0 1 0-4 0V20H5a1 1 0 0 1-1-1v-4h1.5a2 2 0 1 0 0-4H4V7a1 1 0 0 1 1-1h4z" />
   ),
   gamepad: (
     <>

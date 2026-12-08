@@ -1,6 +1,8 @@
 import { save } from '@tauri-apps/plugin-dialog'
 import { useMemo, useState, type ReactNode } from 'react'
 import { api, errorMessage } from '../api'
+import type { ConsoleOrigin } from '../bindings/ConsoleOrigin'
+import type { ConsoleUpload } from '../bindings/ConsoleUpload'
 import type { MonResult } from '../bindings/MonResult'
 import type { ReportDocument } from '../bindings/ReportDocument'
 import type { SaveSummary } from '../bindings/SaveSummary'
@@ -18,7 +20,16 @@ export function TransferScreen({ app }: { app: AppState }) {
   const [output, setOutput] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
 
-  if (app.result?.apply) return <DoneScreen doc={app.result} gen3={app.inventory?.gen3Saves ?? []} />
+  if (app.result?.apply)
+    return (
+      <DoneScreen
+        doc={app.result}
+        gen3={app.inventory?.gen3Saves ?? []}
+        origin={
+          app.plugin3ds && app.bwConsole && app.bwConsole.path === app.saves.bw ? app.bwConsole.origin : null
+        }
+      />
+    )
 
   const bw = app.inventory?.bwSave ?? null
   const gen3 = app.inventory?.gen3Saves ?? []
@@ -603,14 +614,50 @@ function ConfirmWrite({
 
 /* ------------------------------------------------------------------ */
 
-function DoneScreen({ doc, gen3 }: { doc: ReportDocument; gen3: SaveSummary[] }) {
+function DoneScreen({
+  doc,
+  gen3,
+  origin,
+}: {
+  doc: ReportDocument
+  gen3: SaveSummary[]
+  origin: ConsoleOrigin | null
+}) {
   const a = doc.apply!
   const [err, setErr] = useState<string | null>(null)
   const run = (p: Promise<void>) => p.catch((e) => setErr(errorMessage(e)))
   const arrivals = doc.mons.filter((m) => m.status === 'ok').slice(0, 24)
+  const [sent, setSent] = useState<ConsoleUpload | null>(null)
+  const [sending, setSending] = useState(false)
+  const [sendErr, setSendErr] = useState<string | null>(null)
 
+  const send = async () => {
+    if (!origin) return
+    setSending(true)
+    setSendErr(null)
+    try {
+      setSent(await api.consoleUpload(origin, a.outputPath))
+    } catch (e) {
+      setSendErr(errorMessage(e))
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const gameName = doc.bwSave?.gameName ?? 'ton jeu'
   const steps: { icon: IconName; title: string; text: ReactNode }[] = [
-    {
+    sent
+      ? {
+          icon: 'check',
+          title: 'Save envoyée sur la 3DS',
+          text: (
+            <>
+              Nouvelle sauvegarde Checkpoint <span className="font-mono text-accent">{sent.backup}</span>, vérifiée
+              octet par octet. L’ancienne est intacte.
+            </>
+          ),
+        }
+      : {
       icon: 'sd',
       title: 'Copie sur la carte SD',
       text: (
@@ -623,7 +670,13 @@ function DoneScreen({ doc, gen3 }: { doc: ReportDocument; gen3: SaveSummary[] })
     {
       icon: 'refresh',
       title: 'Restore dans Checkpoint',
-      text: 'Sélectionne ce dossier puis Restore sur la cartouche.',
+      text: sent ? (
+        <>
+          Checkpoint → {gameName} → <span className="font-mono text-accent">{sent.backup}</span> → Restore.
+        </>
+      ) : (
+        'Sélectionne ce dossier puis Restore sur la cartouche.'
+      ),
     },
     {
       icon: 'gamepad',
@@ -704,6 +757,39 @@ function DoneScreen({ doc, gen3 }: { doc: ReportDocument; gen3: SaveSummary[] })
           </Alert>
         )}
         {err && <Alert tone="warn">{err}</Alert>}
+
+        {a.verified && origin && (
+          <section className="flex flex-wrap items-center gap-4 rounded-xl border border-ink-700 bg-ink-900 px-5 py-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+              <Icon name={sent ? 'check' : 'gamepad'} size={20} />
+            </span>
+            <div className="min-w-[240px] flex-1">
+              <div className="font-semibold">
+                {sent ? 'Save déposée sur la 3DS' : 'Ta save vient de la 3DS : renvoie-la directement'}
+              </div>
+              <p className="mt-0.5 text-[12px] leading-relaxed text-ink-300">
+                {sent ? (
+                  <>
+                    Dans Checkpoint : {gameName} → <span className="font-mono text-ink-100">{sent.backup}</span> →
+                    Restore. SHA-256 vérifié après envoi.
+                  </>
+                ) : (
+                  <>
+                    Déposée dans une <b>nouvelle</b> sauvegarde Checkpoint (gen3-to-bw-…), à côté de{' '}
+                    <span className="font-mono">{origin.backup}</span> qui reste intacte. ftpd doit être lancé.
+                  </>
+                )}
+              </p>
+            </div>
+            {!sent && (
+              <Button variant="primary" onClick={() => void send()} disabled={sending}>
+                {sending ? <Spinner /> : <Icon name="arrow-right" size={16} strokeWidth={2.4} />}
+                Envoyer sur la 3DS
+              </Button>
+            )}
+          </section>
+        )}
+        {sendErr && <Alert tone="bad">{sendErr}</Alert>}
 
         {a.verified && (
           <section>

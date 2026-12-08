@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { SpritesContext } from './lib/settings'
 import { Icon, type IconName } from './components/Icon'
 import { JournalSettings } from './components/JournalSettings'
-import { Rail } from './components/Rail'
+import { Rail, type Page } from './components/Rail'
 import { ReportModal } from './components/ReportModal'
 import { Alert, Button, Modal, Spinner, Toggle } from './components/ui'
 import { BwScreen } from './screens/BwScreen'
 import { PokemonScreen } from './screens/PokemonScreen'
+import { PluginsScreen } from './screens/PluginsScreen'
 import { SavesScreen } from './screens/SavesScreen'
 import { TransferScreen } from './screens/TransferScreen'
 import { useAppState, type Screen } from './state'
@@ -27,6 +28,7 @@ export default function App() {
   )
   // Sprites activés par défaut ; désactivables dans les réglages (seul accès réseau de l'appli).
   const [sprites, setSprites] = useState(() => localStorage.getItem(SPRITES_KEY) !== '0')
+  const [page, setPage] = useState<Page>('transfer')
   const [help, setHelp] = useState(false)
   const [report, setReport] = useState(false)
   const [settings, setSettings] = useState(() => import.meta.env.DEV && !!import.meta.env.VITE_DEMO_SETTINGS)
@@ -87,6 +89,8 @@ export default function App() {
       <div className="app-bg" aria-hidden="true" />
       <div className="flex h-full gap-3 p-3">
         <Rail
+          page={page}
+          onPage={setPage}
           onReport={() => setReport(true)}
           onHelp={() => setHelp(true)}
           onSettings={() => setSettings(true)}
@@ -97,43 +101,49 @@ export default function App() {
           <div data-tauri-drag-region className="h-8 shrink-0" />
           {/* Étapes du transfert */}
           <header data-tauri-drag-region className="flex shrink-0 items-start justify-center gap-3 pb-3">
-            <nav className="flex items-center gap-0.5 rounded-2xl border border-ink-700 bg-ink-900/85 p-1">
-              {STEPS.map((s, i) => {
-                const active = screen === s.id
-                const done = i < current && enabled[s.id]
-                return (
-                  <div key={s.id} className="flex items-center">
-                    {i > 0 && <Icon name="chevron-right" size={14} className="mx-0.5 text-ink-500" />}
-                    <button
-                      type="button"
-                      disabled={!enabled[s.id]}
-                      onClick={() => setScreen(s.id)}
-                      title={s.hint}
-                      className={`flex min-h-[38px] items-center gap-2 rounded-xl px-3.5 text-[14px] transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                        active
-                          ? 'bg-ink-700 font-semibold text-ink-100'
-                          : 'text-ink-300 hover:bg-ink-850 hover:text-ink-100'
-                      }`}
-                    >
-                      <span
-                        className={`flex h-[22px] w-[22px] items-center justify-center rounded-full text-[12px] font-semibold ${
+            {page === 'plugins' ? (
+              <div className="flex min-h-[46px] items-center text-[15px] font-semibold text-ink-100">
+                Plugins
+              </div>
+            ) : (
+              <nav className="flex items-center gap-0.5 rounded-2xl border border-ink-700 bg-ink-900/85 p-1">
+                {STEPS.map((s, i) => {
+                  const active = screen === s.id
+                  const done = i < current && enabled[s.id]
+                  return (
+                    <div key={s.id} className="flex items-center">
+                      {i > 0 && <Icon name="chevron-right" size={14} className="mx-0.5 text-ink-500" />}
+                      <button
+                        type="button"
+                        disabled={!enabled[s.id]}
+                        onClick={() => setScreen(s.id)}
+                        title={s.hint}
+                        className={`flex min-h-[38px] items-center gap-2 rounded-xl px-3.5 text-[14px] transition disabled:cursor-not-allowed disabled:opacity-40 ${
                           active
-                            ? 'bg-accent text-ink-950'
-                            : done
-                              ? 'bg-ok/20 text-ok'
-                              : 'bg-ink-800 text-ink-300'
+                            ? 'bg-ink-700 font-semibold text-ink-100'
+                            : 'text-ink-300 hover:bg-ink-850 hover:text-ink-100'
                         }`}
                       >
-                        {done && !active ? <Icon name="check" size={13} strokeWidth={3} /> : i + 1}
-                      </span>
-                      <span className={active ? '' : 'hidden min-[1000px]:inline'}>
-                        {stepLabel(s.id, s.label)}
-                      </span>
-                    </button>
-                  </div>
-                )
-              })}
-            </nav>
+                        <span
+                          className={`flex h-[22px] w-[22px] items-center justify-center rounded-full text-[12px] font-semibold ${
+                            active
+                              ? 'bg-accent text-ink-950'
+                              : done
+                                ? 'bg-ok/20 text-ok'
+                                : 'bg-ink-800 text-ink-300'
+                          }`}
+                        >
+                          {done && !active ? <Icon name="check" size={13} strokeWidth={3} /> : i + 1}
+                        </span>
+                        <span className={active ? '' : 'hidden min-[1000px]:inline'}>
+                          {stepLabel(s.id, s.label)}
+                        </span>
+                      </button>
+                    </div>
+                  )
+                })}
+              </nav>
+            )}
             {app.busy && (
               <div className="absolute right-0 flex max-w-[340px] items-center gap-2 rounded-xl border border-ink-700 bg-ink-900/85 px-3 py-2 text-[13px] text-ink-200">
                 <Spinner /> <span className="truncate">{app.busy}</span>
@@ -154,10 +164,17 @@ export default function App() {
           )}
 
           <main className="@container min-h-0 flex-1 overflow-hidden rounded-2xl border border-ink-700 bg-ink-950/60">
-            {screen === 'saves' && <SavesScreen app={app} onNext={() => setScreen('pokemon')} />}
-            {screen === 'pokemon' && <PokemonScreen app={app} onNext={() => setScreen('bw')} />}
-            {screen === 'bw' && <BwScreen app={app} onNext={() => setScreen('transfer')} />}
-            {screen === 'transfer' && <TransferScreen app={app} />}
+            {page === 'plugins' && <PluginsScreen app={app} />}
+            {page === 'transfer' && screen === 'saves' && (
+              <SavesScreen app={app} onNext={() => setScreen('pokemon')} />
+            )}
+            {page === 'transfer' && screen === 'pokemon' && (
+              <PokemonScreen app={app} onNext={() => setScreen('bw')} />
+            )}
+            {page === 'transfer' && screen === 'bw' && (
+              <BwScreen app={app} onNext={() => setScreen('transfer')} />
+            )}
+            {page === 'transfer' && screen === 'transfer' && <TransferScreen app={app} />}
           </main>
         </div>
       </div>
@@ -206,8 +223,8 @@ export default function App() {
               <span className="font-medium">Afficher les sprites (PokeAPI)</span>
               <span className="block text-[13px] text-ink-300">
                 Sprites Noir/Blanc téléchargés à la demande depuis le dépôt GitHub de PokeAPI, puis gardés en
-                cache. C'est le seul accès réseau de l'appli. Hors ligne, le numéro et le nom s'affichent à la
-                place.
+                cache. C'est le seul accès Internet de l'appli. Hors ligne, le numéro et le nom s'affichent à
+                la place.
               </span>
             </span>
           </label>

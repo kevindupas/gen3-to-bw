@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { api, errorMessage } from './api'
+import type { ConsoleOrigin } from './bindings/ConsoleOrigin'
 import type { MonFix } from './bindings/MonFix'
 import type { MonResult } from './bindings/MonResult'
 import type { ReportDocument } from './bindings/ReportDocument'
@@ -28,6 +29,8 @@ function toInput(s: Saves): SavesInput {
  * - `result` : `apply`.
  * - `fixes` : corrections demandées (CS, Lettre), appliquées par le CLI sur une copie de chaque Pokémon.
  */
+const PLUGIN_3DS_KEY = 'gen3-to-bw.plugin-3ds'
+
 export function useAppState() {
   const [saves, setSaves] = useState<Saves>({ gen3: [], bw: null, games: {} })
   const [inventory, setInventory] = useState<ReportDocument | null>(null)
@@ -42,6 +45,14 @@ export function useAppState() {
   const [currentSave, setCurrentSave] = useState(0)
   /** Filtre de l'écran Pokémon (dans la liste de gauche, sous la save affichée). */
   const [pokemonFilter, setPokemonFilter] = useState<Filter>('tous')
+  /** Plugin 3DS (ftpd + Checkpoint) : désactivé par défaut, activable dans les réglages. */
+  const [plugin3ds, setPlugin3dsState] = useState(() => localStorage.getItem(PLUGIN_3DS_KEY) === '1')
+  const setPlugin3ds = useCallback((on: boolean) => {
+    setPlugin3dsState(on)
+    localStorage.setItem(PLUGIN_3DS_KEY, on ? '1' : '0')
+  }, [])
+  /** Save Noir/Blanc récupérée sur la 3DS (ftpd) : d'où elle vient, pour y renvoyer la save écrite. */
+  const [bwConsole, setBwConsole] = useState<{ path: string; origin: ConsoleOrigin } | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const loadId = useRef(0)
@@ -210,6 +221,10 @@ export function useAppState() {
     write,
     fixes,
     setFixes,
+    plugin3ds,
+    setPlugin3ds,
+    bwConsole,
+    setBwConsole,
     busy,
     error,
     clearError: () => setError(null),

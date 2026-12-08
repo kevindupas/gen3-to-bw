@@ -1,12 +1,18 @@
 import { Icon, type IconName } from './Icon'
 import { Logo } from './Logo'
 
+export type Page = 'transfer' | 'plugins'
+
 /** Rail d'icônes (actions globales), façon barre latérale d'appli de bureau. */
 export function Rail({
+  page,
+  onPage,
   onReport,
   onHelp,
   onSettings,
 }: {
+  page: Page
+  onPage: (p: Page) => void
   onReport: () => void
   onHelp: () => void
   onSettings: () => void
@@ -19,7 +25,18 @@ export function Rail({
         <div className="mb-3">
           <Logo size={36} />
         </div>
-        <RailItem icon="swap" label="Transfert" active />
+        <RailItem
+          icon="swap"
+          label="Transfert"
+          active={page === 'transfer'}
+          onClick={() => onPage('transfer')}
+        />
+        <RailItem
+          icon="puzzle"
+          label="Plugins"
+          active={page === 'plugins'}
+          onClick={() => onPage('plugins')}
+        />
         <RailItem icon="file" label="Rapport" onClick={onReport} />
         <RailItem icon="book" label="Aide" onClick={onHelp} />
         <div className="flex-1" />

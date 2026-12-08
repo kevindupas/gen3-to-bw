@@ -12,6 +12,11 @@ export function errorMessage(e: unknown): string {
   return String(e)
 }
 
+import type { ConsoleDownload } from './bindings/ConsoleDownload'
+import type { ConsoleGame } from './bindings/ConsoleGame'
+import type { ConsoleOrigin } from './bindings/ConsoleOrigin'
+import type { ConsoleUpload } from './bindings/ConsoleUpload'
+
 export const api = {
   classifySaves: (paths: string[]) => invoke<ClassifiedSave[]>('classify_saves', { paths }),
   loadSaves: (saves: SavesInput) => invoke<ReportDocument>('load_saves', { saves }),
@@ -24,6 +29,10 @@ export const api = {
   reveal: (path: string) => invoke<void>('reveal', { path }),
   journalInfo: () => invoke<JournalInfo>('journal_info'),
   clearJournal: () => invoke<JournalInfo>('clear_journal'),
+  consoleList: (address: string) => invoke<ConsoleGame[]>('console_list', { address }),
+  consoleDownload: (origin: ConsoleOrigin) => invoke<ConsoleDownload>('console_download', { origin }),
+  consoleUpload: (origin: ConsoleOrigin, path: string) =>
+    invoke<ConsoleUpload>('console_upload', { origin, path }),
   sprite: (species: number, shiny: boolean, animated = false) =>
     invoke<string | null>('sprite', { species, shiny, animated }),
 }

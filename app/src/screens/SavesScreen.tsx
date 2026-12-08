@@ -3,6 +3,7 @@ import { open } from '@tauri-apps/plugin-dialog'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, errorMessage } from '../api'
 import type { SaveSummary } from '../bindings/SaveSummary'
+import { ConsoleModal } from '../components/ConsoleModal'
 import { Icon } from '../components/Icon'
 import { SaveCard } from '../components/SaveCard'
 import { Alert, Button, Toast } from '../components/ui'
@@ -21,6 +22,7 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
   const [openPath, setOpenPath] = useState<string | null>(null)
   // Confirmation « ajoutée » : affichée une fois la save réellement lue (nom du jeu connu).
   const [toast, setToast] = useState<string | null>(null)
+  const [fromConsole, setFromConsole] = useState(false)
   const pending = useRef(new Set<string>())
   const hideToast = useCallback(() => setToast(null), [])
   const expect = useCallback((paths: string[]) => {
@@ -168,9 +170,18 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
         {/* Droite : save Noir/Blanc */}
         <Column
           title="Save Noir/Blanc"
-          hint="Noir, Blanc, Noir 2 ou Blanc 2, extraite avec Checkpoint (512 Ko)"
+          hint="Noir, Blanc, Noir 2, Blanc 2 (512 Ko)"
           active={hover === 'bw'}
-          action={<Button onClick={pickBw}>{saves.bw ? 'Changer' : 'Choisir la save'}</Button>}
+          action={
+            <div className="flex shrink-0 gap-2">
+              {app.plugin3ds && (
+                <Button onClick={() => setFromConsole(true)}>
+                  <Icon name="download" size={16} /> Depuis la 3DS
+                </Button>
+              )}
+              <Button onClick={pickBw}>{saves.bw ? 'Changer' : 'Choisir la save'}</Button>
+            </div>
+          }
           empty={!saves.bw}
           emptyText="Dépose ta save Noir/Blanc ici"
         >
@@ -194,6 +205,18 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
           Voir les Pokémon <Icon name="arrow-right" size={16} strokeWidth={2.4} />
         </Button>
       </div>
+
+      {fromConsole && (
+        <ConsoleModal
+          onClose={() => setFromConsole(false)}
+          onLoaded={(d) => {
+            setFromConsole(false)
+            app.setBwConsole({ path: d.path, origin: d.origin })
+            expect([d.path])
+            updateSaves((s) => ({ ...s, bw: d.path }))
+          }}
+        />
+      )}
 
       {toast && <Toast message={toast} onDone={hideToast} />}
     </div>
