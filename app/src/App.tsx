@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { SpritesContext } from './lib/settings'
 import { Icon, type IconName } from './components/Icon'
 import { JournalSettings } from './components/JournalSettings'
-import { Logo } from './components/Logo'
+import { Rail, SavesList } from './components/Sidebar'
+import { api, errorMessage } from './api'
 import { Alert, Button, Modal, Spinner } from './components/ui'
 import { BwScreen } from './screens/BwScreen'
 import { PokemonScreen } from './screens/PokemonScreen'
@@ -26,6 +27,9 @@ export default function App() {
   )
   // Sprites activés par défaut ; désactivables dans les réglages (seul accès réseau de l'appli).
   const [sprites, setSprites] = useState(() => localStorage.getItem(SPRITES_KEY) !== '0')
+  const [help, setHelp] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  const openReport = () => api.openReport().catch((e: unknown) => setNotice(errorMessage(e)))
   const [settings, setSettings] = useState(() => import.meta.env.DEV && !!import.meta.env.VITE_DEMO_SETTINGS)
 
   const current = STEPS.findIndex((s) => s.id === screen)
@@ -71,53 +75,65 @@ export default function App() {
 
   return (
     <SpritesContext.Provider value={sprites}>
-      <div className="flex h-full">
-        {/* Rail de navigation : les 4 étapes, puis les réglages en bas. */}
-        <nav className="flex w-[84px] shrink-0 flex-col items-center gap-1 border-r border-ink-800 bg-ink-950 py-4">
-          <div className="mb-4">
-            <Logo size={38} />
-          </div>
-          {STEPS.map((s, i) => {
-            const active = screen === s.id
-            const done = i < current && enabled[s.id]
-            return (
-              <button
-                key={s.id}
-                type="button"
-                disabled={!enabled[s.id]}
-                onClick={() => setScreen(s.id)}
-                title={s.hint}
-                className={`relative flex w-[68px] flex-col items-center gap-1 rounded-xl py-2.5 text-[11px] leading-tight transition disabled:cursor-not-allowed disabled:opacity-35 ${
-                  active ? 'bg-ink-800 text-accent' : 'text-ink-300 hover:bg-ink-900 hover:text-ink-100'
-                }`}
-              >
-                <Icon name={s.icon} size={22} strokeWidth={1.7} />
-                <span className={`text-center ${active ? 'font-semibold text-ink-100' : ''}`}>{s.label}</span>
-                {done && !active && (
-                  <span className="absolute top-2 right-3 h-1.5 w-1.5 rounded-full bg-ok" />
-                )}
-              </button>
-            )
-          })}
-          <div className="flex-1" />
-          <button
-            type="button"
-            onClick={() => setSettings(true)}
-            className="flex w-[68px] flex-col items-center gap-1 rounded-xl py-2.5 text-[11px] text-ink-300 transition hover:bg-ink-900 hover:text-ink-100"
-          >
-            <Icon name="gear" size={22} strokeWidth={1.7} />
-            Réglages
-          </button>
-        </nav>
+      <div className="app-bg" aria-hidden="true">
+        <div className="halo halo-e" />
+        <div className="halo halo-b" />
+        <div className="halo halo-v" />
+      </div>
+      <div className="flex h-full gap-3 p-3">
+        <Rail
+          onReport={() => void openReport()}
+          onHelp={() => setHelp(true)}
+          onSettings={() => setSettings(true)}
+        />
+        <SavesList app={app} screen={screen} onOpen={(s) => enabled[s] && setScreen(s)} />
 
         <div className="relative flex min-w-0 flex-1 flex-col">
-          {app.busy && (
-            <div className="absolute top-3 right-4 z-40 flex max-w-[420px] items-center gap-2 rounded-lg border border-ink-700 bg-ink-850 px-3 py-2 text-[13px] text-ink-200">
-              <Spinner /> <span className="truncate">{app.busy}</span>
-            </div>
-          )}
+          {/* Étapes du transfert, en haut */}
+          <header className="flex min-h-[52px] shrink-0 items-center justify-center gap-3 pb-1">
+            <nav className="flex items-center gap-0.5 rounded-2xl border border-ink-700 bg-ink-900/85 p-1">
+              {STEPS.map((s, i) => {
+                const active = screen === s.id
+                const done = i < current && enabled[s.id]
+                return (
+                  <div key={s.id} className="flex items-center">
+                    {i > 0 && <Icon name="chevron-right" size={14} className="mx-0.5 text-ink-500" />}
+                    <button
+                      type="button"
+                      disabled={!enabled[s.id]}
+                      onClick={() => setScreen(s.id)}
+                      title={s.hint}
+                      className={`flex min-h-[38px] items-center gap-2 rounded-xl px-3.5 text-[14px] transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                        active
+                          ? 'bg-ink-700 font-semibold text-ink-100'
+                          : 'text-ink-300 hover:bg-ink-850 hover:text-ink-100'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-[22px] w-[22px] items-center justify-center rounded-full text-[12px] font-semibold ${
+                          active
+                            ? 'bg-accent text-ink-950'
+                            : done
+                              ? 'bg-ok/20 text-ok'
+                              : 'bg-ink-800 text-ink-300'
+                        }`}
+                      >
+                        {done && !active ? <Icon name="check" size={13} strokeWidth={3} /> : i + 1}
+                      </span>
+                      {s.label}
+                    </button>
+                  </div>
+                )
+              })}
+            </nav>
+            {app.busy && (
+              <div className="absolute right-0 flex max-w-[340px] items-center gap-2 rounded-xl border border-ink-700 bg-ink-900/85 px-3 py-2 text-[13px] text-ink-200">
+                <Spinner /> <span className="truncate">{app.busy}</span>
+              </div>
+            )}
+          </header>
           {app.error && (
-            <div className="px-6 pt-4">
+            <div className="pb-3">
               <Alert tone="bad">
                 <div className="flex items-start justify-between gap-4">
                   <span className="whitespace-pre-line">{app.error}</span>
@@ -129,7 +145,7 @@ export default function App() {
             </div>
           )}
 
-          <main className="min-h-0 flex-1">
+          <main className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-ink-700 bg-ink-950/60">
             {screen === 'saves' && <SavesScreen app={app} onNext={() => setScreen('pokemon')} />}
             {screen === 'pokemon' && <PokemonScreen app={app} onNext={() => setScreen('bw')} />}
             {screen === 'bw' && <BwScreen app={app} onNext={() => setScreen('transfer')} />}
@@ -137,6 +153,44 @@ export default function App() {
           </main>
         </div>
       </div>
+
+      {notice && (
+        <Modal
+          title="Rapport"
+          onClose={() => setNotice(null)}
+          footer={
+            <Button variant="primary" onClick={() => setNotice(null)}>
+              Fermer
+            </Button>
+          }
+        >
+          <p className="text-[14px]">{notice}</p>
+        </Modal>
+      )}
+
+      {help && (
+        <Modal
+          title="Comment ça marche"
+          onClose={() => setHelp(false)}
+          footer={
+            <Button variant="primary" onClick={() => setHelp(false)}>
+              Fermer
+            </Button>
+          }
+        >
+          <ol className="list-decimal space-y-2.5 pl-5 text-[14px] leading-relaxed">
+            <li>Ajoute tes saves 3G et la save Noir/Blanc extraite avec Checkpoint.</li>
+            <li>Coche les Pokémon à transférer ; corrige ceux qui ont une CS ou une Lettre.</li>
+            <li>Vérifie l’aperçu : boîte 1 laissée libre, une boîte « Envoi N » par fournée de 30.</li>
+            <li>Simule, puis écris la save. Tes saves d’origine ne sont jamais modifiées.</li>
+            <li>Remets la save sur la cartouche avec Checkpoint (Restore).</li>
+            <li>
+              En jeu, pour chaque boîte « Envoi N » : déplace-la vers la boîte 1, sauvegarde, puis lance Poké
+              Transporter. Ensuite Pokémon Bank → HOME → Écarlate/Violet.
+            </li>
+          </ol>
+        </Modal>
+      )}
 
       {settings && (
         <Modal

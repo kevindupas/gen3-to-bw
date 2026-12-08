@@ -5,6 +5,7 @@ import type { MonResult } from './bindings/MonResult'
 import type { ReportDocument } from './bindings/ReportDocument'
 import type { SavesInput } from './bindings/SavesInput'
 import type { TransferInput } from './bindings/TransferInput'
+import type { Filter } from './lib/ui'
 
 export type Screen = 'saves' | 'pokemon' | 'bw' | 'transfer'
 
@@ -37,6 +38,10 @@ export function useAppState() {
   // Boîte 1 laissée libre : c'est la seule que Poké Transporter envoie.
   const [startBox, setStartBoxRaw] = useState(2)
   const [fixes, setFixesRaw] = useState<Fixes>({})
+  /** Save 3G affichée sur l'écran Pokémon (choisie dans la liste de gauche). */
+  const [currentSave, setCurrentSave] = useState(0)
+  /** Filtre de l'écran Pokémon (dans la liste de gauche, sous la save affichée). */
+  const [pokemonFilter, setPokemonFilter] = useState<Filter>('tous')
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const loadId = useRef(0)
@@ -197,6 +202,10 @@ export function useAppState() {
     setSelection,
     startBox,
     setStartBox,
+    currentSave,
+    setCurrentSave,
+    pokemonFilter,
+    setPokemonFilter,
     simulate,
     write,
     fixes,

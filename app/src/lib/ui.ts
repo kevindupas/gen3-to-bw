@@ -3,6 +3,10 @@ import type { IconName } from '../components/Icon'
 
 export type Badge = 'ok' | 'corrigeable' | 'refuse' | 'doublon' | 'attente' | 'hors'
 
+/** Filtre de l'écran Pokémon 3G. */
+export type Filter = 'tous' | Badge
+export const FILTERS: Filter[] = ['tous', 'ok', 'corrigeable', 'refuse', 'doublon', 'attente']
+
 /** Refus que l'interface sait corriger (CS, Lettre), ou correction à revoir. */
 const FIXABLE_CODES = new Set(['cs', 'lettre', 'correction_invalide'])
 
