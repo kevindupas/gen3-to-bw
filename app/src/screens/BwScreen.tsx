@@ -41,7 +41,7 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
       <div className="flex flex-wrap items-end gap-3">
         <div
           className="flex items-center gap-3 rounded-xl py-1.5 pr-5 pl-1.5"
-          style={{ background: gameGradient(g, 110), color: g.fg }}
+          style={{ background: gameGradient(g), color: g.fg }}
         >
           <GameEmblem game={bw.game} size={52} />
           <div>
@@ -66,7 +66,7 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
           tone={tp ? 'var(--color-accent)' : undefined}
         />
         <label className="flex flex-col gap-1">
-          <span className="text-[11px] tracking-wide text-ink-300 uppercase">Boîte de départ</span>
+          <span className="text-[12px] text-ink-300">Boîte de départ</span>
           <select
             className="field w-56"
             value={app.startBox}
@@ -163,7 +163,7 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
                       <div
                         key={i}
                         title={`Nouveau : ${monLabel(n)} (${n.id})`}
-                        className="glow flex aspect-square items-center justify-center overflow-hidden rounded border border-accent bg-accent/20"
+                        className="flex aspect-square items-center justify-center overflow-hidden rounded border border-accent bg-accent/20"
                       >
                         <Sprite
                           species={n.info.species}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { SpritesContext } from './lib/settings'
-import { Icon } from './components/Icon'
+import { Icon, type IconName } from './components/Icon'
 import { JournalSettings } from './components/JournalSettings'
 import { Logo } from './components/Logo'
 import { Alert, Button, Modal, Spinner } from './components/ui'
@@ -10,11 +10,11 @@ import { SavesScreen } from './screens/SavesScreen'
 import { TransferScreen } from './screens/TransferScreen'
 import { useAppState, type Screen } from './state'
 
-const STEPS: { id: Screen; label: string; hint: string }[] = [
-  { id: 'saves', label: 'Saves', hint: 'Choisir les fichiers' },
-  { id: 'pokemon', label: 'Pokémon 3G', hint: 'Trier et corriger' },
-  { id: 'bw', label: 'Aperçu Noir/Blanc', hint: 'Placer dans les boîtes' },
-  { id: 'transfer', label: 'Transfert', hint: 'Simuler et écrire' },
+const STEPS: { id: Screen; label: string; hint: string; icon: IconName }[] = [
+  { id: 'saves', label: 'Saves', hint: 'Choisir les fichiers', icon: 'folder' },
+  { id: 'pokemon', label: 'Pokémon 3G', hint: 'Trier et corriger', icon: 'pokeball' },
+  { id: 'bw', label: 'Noir/Blanc', hint: 'Placer dans les boîtes', icon: 'box' },
+  { id: 'transfer', label: 'Transfert', hint: 'Simuler et écrire', icon: 'swap' },
 ]
 
 const SPRITES_KEY = 'gen3-to-bw.sprites'
@@ -71,112 +71,71 @@ export default function App() {
 
   return (
     <SpritesContext.Provider value={sprites}>
-      <div className="app-bg" aria-hidden="true">
-        <div className="halo halo-e" />
-        <div className="halo halo-b" />
-        <div className="halo halo-v" />
-      </div>
-      <div className="flex h-full flex-col">
-        <header className="relative flex h-[68px] shrink-0 items-center gap-6 bg-ink-950/55 px-5 backdrop-blur-md">
-          {/* Liseré dégradé : Émeraude → Noir/Blanc */}
-          <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-game-e via-accent to-dup opacity-70" />
-
-          <div className="flex shrink-0 items-center gap-3">
-            <Logo size={40} />
-            <div className="leading-tight">
-              <div className="bg-gradient-to-r from-ink-100 to-accent bg-clip-text text-[17px] font-extrabold tracking-tight text-transparent">
-                gen3-to-bw
-              </div>
-              <div className="text-[11px] text-ink-300">Transfert 3G → Noir/Blanc</div>
-            </div>
+      <div className="flex h-full">
+        {/* Rail de navigation : les 4 étapes, puis les réglages en bas. */}
+        <nav className="flex w-[84px] shrink-0 flex-col items-center gap-1 border-r border-ink-800 bg-ink-950 py-4">
+          <div className="mb-4">
+            <Logo size={38} />
           </div>
-
-          <nav className="flex flex-1 items-center justify-center">
-            {STEPS.map((s, i) => {
-              const active = screen === s.id
-              const done = i < current && enabled[s.id]
-              return (
-                <div key={s.id} className="flex items-center">
-                  {i > 0 && (
-                    <div
-                      className={`mx-1.5 h-[2px] w-6 rounded-full min-[1440px]:mx-2 min-[1440px]:w-10 ${i <= current ? 'bg-gradient-to-r from-ok to-accent' : 'bg-ink-700'}`}
-                    />
-                  )}
-                  <button
-                    type="button"
-                    disabled={!enabled[s.id]}
-                    onClick={() => setScreen(s.id)}
-                    className={`group flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 transition disabled:cursor-not-allowed disabled:opacity-35 ${
-                      active ? 'bg-ink-800 ring-1 ring-ink-600' : 'hover:bg-ink-850'
-                    }`}
-                  >
-                    <span
-                      className={`flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-bold transition ${
-                        active
-                          ? 'bg-accent text-ink-950 shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-accent)_25%,transparent)]'
-                          : done
-                            ? 'bg-ok text-ink-950'
-                            : 'border-2 border-ink-600 text-ink-300'
-                      }`}
-                    >
-                      {done && !active ? <Icon name="check" size={14} strokeWidth={3} /> : i + 1}
-                    </span>
-                    <span className="text-left leading-tight">
-                      <span
-                        className={`block text-[13px] font-semibold ${active ? 'text-ink-100' : 'text-ink-200'}`}
-                      >
-                        {s.label}
-                      </span>
-                      <span className="hidden text-[11px] whitespace-nowrap text-ink-300 min-[1440px]:block">
-                        {s.hint}
-                      </span>
-                    </span>
-                  </button>
-                </div>
-              )
-            })}
-          </nav>
-
-          <div className="flex min-w-[40px] shrink-0 items-center justify-end gap-2">
-            {app.busy && (
-              <span
-                className="flex min-w-0 items-center gap-2 rounded-full bg-accent/10 px-3 py-1.5 text-[12px] text-accent ring-1 ring-accent/30"
-                title={app.busy}
+          {STEPS.map((s, i) => {
+            const active = screen === s.id
+            const done = i < current && enabled[s.id]
+            return (
+              <button
+                key={s.id}
+                type="button"
+                disabled={!enabled[s.id]}
+                onClick={() => setScreen(s.id)}
+                title={s.hint}
+                className={`relative flex w-[68px] flex-col items-center gap-1 rounded-xl py-2.5 text-[11px] leading-tight transition disabled:cursor-not-allowed disabled:opacity-35 ${
+                  active ? 'bg-ink-800 text-accent' : 'text-ink-300 hover:bg-ink-900 hover:text-ink-100'
+                }`}
               >
-                <Spinner /> <span className="truncate">{app.busy}</span>
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => setSettings(true)}
-              title="Réglages"
-              aria-label="Réglages"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-ink-300 transition hover:bg-ink-800 hover:text-ink-100"
-            >
-              <Icon name="gear" size={20} strokeWidth={1.8} />
-            </button>
-          </div>
-        </header>
+                <Icon name={s.icon} size={22} strokeWidth={1.7} />
+                <span className={`text-center ${active ? 'font-semibold text-ink-100' : ''}`}>{s.label}</span>
+                {done && !active && (
+                  <span className="absolute top-2 right-3 h-1.5 w-1.5 rounded-full bg-ok" />
+                )}
+              </button>
+            )
+          })}
+          <div className="flex-1" />
+          <button
+            type="button"
+            onClick={() => setSettings(true)}
+            className="flex w-[68px] flex-col items-center gap-1 rounded-xl py-2.5 text-[11px] text-ink-300 transition hover:bg-ink-900 hover:text-ink-100"
+          >
+            <Icon name="gear" size={22} strokeWidth={1.7} />
+            Réglages
+          </button>
+        </nav>
 
-        {app.error && (
-          <div className="px-6 pt-4">
-            <Alert tone="bad">
-              <div className="flex items-start justify-between gap-4">
-                <span className="whitespace-pre-line">{app.error}</span>
-                <Button variant="ghost" onClick={app.clearError}>
-                  Fermer
-                </Button>
-              </div>
-            </Alert>
-          </div>
-        )}
+        <div className="relative flex min-w-0 flex-1 flex-col">
+          {app.busy && (
+            <div className="absolute top-3 right-4 z-40 flex max-w-[420px] items-center gap-2 rounded-lg border border-ink-700 bg-ink-850 px-3 py-2 text-[13px] text-ink-200">
+              <Spinner /> <span className="truncate">{app.busy}</span>
+            </div>
+          )}
+          {app.error && (
+            <div className="px-6 pt-4">
+              <Alert tone="bad">
+                <div className="flex items-start justify-between gap-4">
+                  <span className="whitespace-pre-line">{app.error}</span>
+                  <Button variant="ghost" onClick={app.clearError}>
+                    Fermer
+                  </Button>
+                </div>
+              </Alert>
+            </div>
+          )}
 
-        <main className="min-h-0 flex-1">
-          {screen === 'saves' && <SavesScreen app={app} onNext={() => setScreen('pokemon')} />}
-          {screen === 'pokemon' && <PokemonScreen app={app} onNext={() => setScreen('bw')} />}
-          {screen === 'bw' && <BwScreen app={app} onNext={() => setScreen('transfer')} />}
-          {screen === 'transfer' && <TransferScreen app={app} />}
-        </main>
+          <main className="min-h-0 flex-1">
+            {screen === 'saves' && <SavesScreen app={app} onNext={() => setScreen('pokemon')} />}
+            {screen === 'pokemon' && <PokemonScreen app={app} onNext={() => setScreen('bw')} />}
+            {screen === 'bw' && <BwScreen app={app} onNext={() => setScreen('transfer')} />}
+            {screen === 'transfer' && <TransferScreen app={app} />}
+          </main>
+        </div>
       </div>
 
       {settings && (

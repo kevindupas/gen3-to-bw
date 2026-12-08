@@ -24,17 +24,13 @@ export function Button({
 }
 
 export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return (
-    <section className={`rounded-xl border border-ink-700/80 bg-ink-900/75 backdrop-blur-md ${className}`}>
-      {children}
-    </section>
-  )
+  return <section className={`rounded-xl border border-ink-700 bg-ink-900 ${className}`}>{children}</section>
 }
 
 export function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: string }) {
   return (
     <div className="flex flex-col rounded-lg border border-ink-700 bg-ink-850 px-4 py-2">
-      <span className="text-[11px] tracking-wide text-ink-300 uppercase">{label}</span>
+      <span className="text-[12px] text-ink-300">{label}</span>
       <span className="text-xl font-semibold tabular-nums" style={tone ? { color: tone } : undefined}>
         {value}
       </span>
@@ -80,7 +76,7 @@ export function Modal({
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
       <div className="rise w-[640px] max-w-[92vw] rounded-2xl border border-ink-600 bg-ink-900 shadow-2xl">
         <h2 className="border-b border-ink-700 px-6 py-4 text-lg font-semibold">{title}</h2>
         <div className="max-h-[60vh] overflow-auto px-6 py-5">{children}</div>

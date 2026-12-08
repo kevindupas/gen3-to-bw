@@ -5,19 +5,7 @@
 export function Logo({ size = 40 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="gen3-to-bw">
-      <defs>
-        <linearGradient id="logo-bg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#3cc07f" />
-          <stop offset="0.55" stopColor="#2a9fd6" />
-          <stop offset="1" stopColor="#1d2a6b" />
-        </linearGradient>
-        <linearGradient id="logo-shine" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.35" />
-          <stop offset="0.5" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="16" fill="url(#logo-bg)" />
-      <rect width="64" height="64" rx="16" fill="url(#logo-shine)" />
+      <rect width="64" height="64" rx="16" fill="#2a8fd0" />
       {/* Cartouche GBA */}
       <g transform="rotate(-10 20 33)">
         <path d="M8 18h24v26a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z" fill="#f4f7fb" />

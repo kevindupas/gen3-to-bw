@@ -37,6 +37,7 @@ export type IconName =
   | 'file'
   | 'refresh'
   | 'play'
+  | 'pokeball'
 
 const PATHS: Record<IconName, React.ReactNode> = {
   shield: (
@@ -80,6 +81,13 @@ const PATHS: Record<IconName, React.ReactNode> = {
     </>
   ),
   refresh: <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4.5H15" />,
+  pokeball: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M3.5 12h5.3M15.2 12h5.3" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
   play: <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   x: <path d="M6.5 6.5l11 11m0-11l-11 11" />,

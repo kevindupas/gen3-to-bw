@@ -9,7 +9,7 @@ import { GameEmblem } from '../components/GameEmblem'
 import { Icon, type IconName } from '../components/Icon'
 import { Sprite } from '../components/Sprite'
 import { Alert, Button, Modal, Spinner } from '../components/ui'
-import { gameGradient, gameInfo } from '../lib/games'
+import { gameInfo } from '../lib/games'
 import { fileName, monLabel } from '../lib/ui'
 import type { AppState } from '../state'
 
@@ -56,13 +56,11 @@ export function TransferScreen({ app }: { app: AppState }) {
       <div className="space-y-5 p-6">
         <Hero gen3={gen3} bw={bw} count={count} simulated={!!s} />
 
-        <div className="grid grid-cols-[340px_minmax(0,1fr)] items-start gap-5">
+        <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-5">
           {/* ---- Colonne gauche : contrôles avant écriture ---- */}
-          <aside className="sticky top-0 space-y-4">
+          <aside className="sticky top-0 order-2 space-y-4">
             <Card>
-              <h3 className="mb-3 text-[11px] font-semibold tracking-wider text-ink-300 uppercase">
-                Avant d'écrire
-              </h3>
+              <h3 className="mb-3 text-[13px] font-semibold text-ink-200">Avant d'écrire</h3>
               <ul className="space-y-2.5">
                 <Check
                   state={s ? 'ok' : 'todo'}
@@ -123,7 +121,7 @@ export function TransferScreen({ app }: { app: AppState }) {
                 type="button"
                 onClick={() => void chooseOutput()}
                 disabled={!s || blocking || !!app.busy}
-                className="flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-game-e via-accent to-[#6d8cff] text-[15px] font-bold text-ink-950 shadow-[0_8px_30px_-8px_var(--color-accent)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-35 disabled:shadow-none"
+                className="flex min-h-[44px] w-full items-center justify-center gap-2.5 rounded-lg bg-accent text-[14px] font-semibold text-ink-950 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <Icon name="sd" size={18} strokeWidth={2.2} />
                 Écrire la save Noir/Blanc…
@@ -138,7 +136,7 @@ export function TransferScreen({ app }: { app: AppState }) {
           </aside>
 
           {/* ---- Colonne droite : résultat ---- */}
-          <main className="min-w-0 space-y-5">
+          <main className="order-1 min-w-0 space-y-5">
             {!s || !sim ? (
               <EmptyState busy={simulating} count={app.selected.size} />
             ) : (
@@ -179,16 +177,9 @@ function Hero({
   count: number
   simulated: boolean
 }) {
-  const dest = gameInfo(bw?.game ?? 'B')
   const src = gameInfo(gen3[0]?.game ?? 'E')
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-ink-700/80 bg-ink-900/60 px-8 py-6 backdrop-blur-md">
-      <div
-        className="pointer-events-none absolute inset-0 opacity-30"
-        style={{
-          background: `linear-gradient(100deg, ${src.from}66, transparent 40%, transparent 60%, ${dest.from}66)`,
-        }}
-      />
+    <section className="relative rounded-xl border border-ink-700 bg-ink-900 px-6 py-5">
       <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-8">
         {/* Saves 3G */}
         <div className="flex min-w-0 items-center gap-4">
@@ -200,7 +191,7 @@ function Hero({
             ))}
           </div>
           <div className="min-w-0">
-            <div className="text-[11px] font-semibold tracking-wider text-ink-300 uppercase">
+            <div className="text-[13px] font-semibold text-ink-200">
               Depuis {gen3.length > 1 ? `${gen3.length} saves 3G` : 'la save 3G'}
             </div>
             <div className="truncate text-xl font-bold">{gen3.map((g) => g.gameName).join(' · ')}</div>
@@ -212,14 +203,12 @@ function Hero({
 
         {/* Trajet */}
         <div className="flex w-[340px] flex-col items-center">
-          <div className="bg-gradient-to-r from-game-e to-accent bg-clip-text text-[44px] leading-none font-extrabold tracking-tight text-transparent tabular-nums">
-            {count}
-          </div>
+          <div className="text-[36px] leading-none font-bold text-ink-100 tabular-nums">{count}</div>
           <div className="mt-1 text-[13px] text-ink-300">
             Pokémon {simulated ? 'prêts à partir' : 'sélectionnés'}
           </div>
           <div className="relative mt-4 w-full">
-            <div className="flow-track h-[3px] w-full rounded-full" />
+            <div className="h-px w-full bg-ink-600" />
             <div className="absolute inset-x-0 -top-[9px] flex justify-between">
               <Stop label="3G" color={src.from} />
               <Stop label="4G" sub="Parc des Amis" color="#8aa0c8" />
@@ -234,7 +223,7 @@ function Hero({
         {/* Save Noir/Blanc */}
         <div className="flex min-w-0 items-center justify-end gap-4 text-right">
           <div className="min-w-0">
-            <div className="text-[11px] font-semibold tracking-wider text-ink-300 uppercase">Vers</div>
+            <div className="text-[13px] font-semibold text-ink-200">Vers</div>
             <div className="truncate text-xl font-bold">{bw?.gameName ?? 'Noir/Blanc'}</div>
             <div className="truncate text-[13px] text-ink-300">{bw?.trainerName}</div>
           </div>
@@ -261,11 +250,7 @@ function Stop({ label, sub, color }: { label: string; sub?: string; color: strin
 
 function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <section
-      className={`rounded-2xl border border-ink-700/80 bg-ink-900/70 p-5 backdrop-blur-md ${className}`}
-    >
-      {children}
-    </section>
+    <section className={`rounded-xl border border-ink-700 bg-ink-900 p-5 ${className}`}>{children}</section>
   )
 }
 
@@ -357,7 +342,7 @@ function Results({ sim, gen3 }: { sim: ReportDocument; gen3: SaveSummary[] }) {
       ))}
 
       <Card>
-        <h3 className="mb-4 text-[11px] font-semibold tracking-wider text-ink-300 uppercase">Par save</h3>
+        <h3 className="mb-4 text-[13px] font-semibold text-ink-200">Par save</h3>
         <div className="space-y-4">
           {s.perSave.map((c) => {
             const g = gen3.find((x) => x.id === c.saveId)
@@ -418,18 +403,14 @@ function Tile({
   hint?: string
 }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-ink-700/80 bg-ink-900/70 px-4 py-3.5 backdrop-blur-md">
-      <div
-        className="pointer-events-none absolute -top-8 -right-8 h-24 w-24 rounded-full opacity-20 blur-2xl"
-        style={{ background: color }}
-      />
-      <div className="flex items-center gap-1.5 truncate text-[10px] font-semibold tracking-wider whitespace-nowrap text-ink-300 uppercase">
+    <div className="rounded-xl border border-ink-700 bg-ink-900 px-4 py-3.5">
+      <div className="flex items-center gap-1.5 truncate text-[13px] font-semibold text-ink-200">
         <span style={{ color }}>
           <Icon name={icon} size={14} strokeWidth={2.4} />
         </span>
         {label}
       </div>
-      <div className="mt-1.5 text-[28px] leading-none font-extrabold tabular-nums" style={{ color }}>
+      <div className="mt-1.5 text-[26px] leading-none font-bold tabular-nums" style={{ color }}>
         {value}
       </div>
       <div className="mt-1 h-4 text-[11px] text-ink-300">{hint}</div>
@@ -455,7 +436,7 @@ function Placement({ sim }: { sim: ReportDocument }) {
   return (
     <Card>
       <div className="mb-4 flex items-baseline justify-between">
-        <h3 className="text-[11px] font-semibold tracking-wider text-ink-300 uppercase">Où ils arrivent</h3>
+        <h3 className="text-[13px] font-semibold text-ink-200">Où ils arrivent</h3>
         <span className="text-[12px] text-ink-300">
           {byBox.length} boîte{byBox.length > 1 ? 's' : ''} vide{byBox.length > 1 ? 's' : ''}, renommée
           {byBox.length > 1 ? 's' : ''} « Envoi 1 »… · une par passage Poké Transporter
@@ -598,7 +579,7 @@ function ConfirmWrite({
             <GameEmblem key={g.id} game={g.game} size={48} />
           ))}
         </div>
-        <div className="flow-track h-[3px] w-24 rounded-full" />
+        <Icon name="arrow-right" size={22} className="text-ink-300" />
         <GameEmblem game={bw?.game ?? 'B'} size={48} />
       </div>
       <ul className="space-y-3 text-[13px]">
@@ -626,7 +607,6 @@ function DoneScreen({ doc, gen3 }: { doc: ReportDocument; gen3: SaveSummary[] })
   const a = doc.apply!
   const [err, setErr] = useState<string | null>(null)
   const run = (p: Promise<void>) => p.catch((e) => setErr(errorMessage(e)))
-  const dest = gameInfo(doc.bwSave?.game ?? 'B')
   const arrivals = doc.mons.filter((m) => m.status === 'ok').slice(0, 24)
 
   const steps: { icon: IconName; title: string; text: ReactNode }[] = [
@@ -660,26 +640,16 @@ function DoneScreen({ doc, gen3 }: { doc: ReportDocument; gen3: SaveSummary[] })
   return (
     <div className="h-full overflow-auto">
       <div className="flex flex-col gap-5 p-6">
-        <section className="rise relative overflow-hidden rounded-3xl border border-ink-700/80 bg-ink-900/60 px-8 py-8 text-center backdrop-blur-md">
-          <div
-            className="pointer-events-none absolute inset-0 opacity-30"
-            style={{
-              background: a.verified
-                ? gameGradient(dest, 180)
-                : 'color-mix(in srgb, var(--color-bad) 30%, transparent)',
-            }}
-          />
+        <section className="rise relative rounded-xl border border-ink-700 bg-ink-900 px-8 py-8 text-center">
           <div className="relative">
             <div
-              className={`mx-auto flex h-24 w-24 items-center justify-center rounded-full ring-4 ${
-                a.verified
-                  ? 'bg-ok/20 text-ok shadow-[0_0_60px_-10px_var(--color-ok)] ring-ok/40'
-                  : 'bg-bad/20 text-bad ring-bad/40'
+              className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full ring-2 ${
+                a.verified ? 'bg-ok/20 text-ok ring-ok/40' : 'bg-bad/20 text-bad ring-bad/40'
               }`}
             >
-              <Icon name={a.verified ? 'check' : 'x'} size={48} strokeWidth={2.6} />
+              <Icon name={a.verified ? 'check' : 'x'} size={32} strokeWidth={2.6} />
             </div>
-            <h2 className="mt-5 text-3xl font-extrabold">
+            <h2 className="mt-5 text-2xl font-bold">
               {a.verified ? `${a.written} Pokémon écrits et vérifiés` : 'La vérification a échoué'}
             </h2>
             <p className="mt-2 text-[13px] text-ink-300">
@@ -703,7 +673,7 @@ function DoneScreen({ doc, gen3 }: { doc: ReportDocument; gen3: SaveSummary[] })
                 )}
               </div>
             )}
-            <div className="mt-5 inline-flex max-w-full items-center gap-2 rounded-full bg-ink-950/60 px-4 py-2 font-mono text-[12px] text-ink-200">
+            <div className="mt-5 inline-flex max-w-full items-center gap-2 rounded-full bg-ink-950 px-4 py-2 font-mono text-[12px] text-ink-200">
               <Icon name="file" size={14} />
               <span className="truncate">{a.outputPath}</span>
             </div>
@@ -737,15 +707,10 @@ function DoneScreen({ doc, gen3 }: { doc: ReportDocument; gen3: SaveSummary[] })
 
         {a.verified && (
           <section>
-            <h3 className="mb-3 text-[11px] font-semibold tracking-wider text-ink-300 uppercase">
-              Et maintenant
-            </h3>
+            <h3 className="mb-3 text-[13px] font-semibold text-ink-200">Et maintenant</h3>
             <ol className="grid grid-cols-4 gap-4">
               {steps.map((st, i) => (
-                <li
-                  key={st.title}
-                  className="rounded-2xl border border-ink-700/80 bg-ink-900/70 p-5 backdrop-blur-md"
-                >
+                <li key={st.title} className="rounded-xl border border-ink-700 bg-ink-900 p-5">
                   <div className="flex items-center gap-3">
                     <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/15 text-accent">
                       <Icon name={st.icon} size={20} />
@@ -795,12 +760,10 @@ function TransporterChecklist({ plan, storageKey }: { plan: TransporterPlan; sto
   const nextPass = plan.passes.find((p) => !done.has(p.pass))?.pass
 
   return (
-    <section className="rounded-2xl border border-ink-700/80 bg-ink-900/70 p-5 backdrop-blur-md">
+    <section className="rounded-xl border border-ink-700 bg-ink-900 p-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h3 className="text-[11px] font-semibold tracking-wider text-ink-300 uppercase">
-            Passages Poké Transporter
-          </h3>
+          <h3 className="text-[13px] font-semibold text-ink-200">Passages Poké Transporter</h3>
           <p className="mt-1 text-[13px] text-ink-300">
             Poké Transporter n’envoie que la boîte 1 (30 Pokémon max.) : un passage par boîte « Envoi ».
           </p>
@@ -811,7 +774,7 @@ function TransporterChecklist({ plan, storageKey }: { plan: TransporterPlan; sto
           </span>
           <div className="h-2 w-48 overflow-hidden rounded-full bg-ink-800">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-accent to-ok transition-[width] duration-500"
+              className="h-full rounded-full bg-ok transition-[width] duration-500"
               style={{ width: `${(100 * count) / n}%` }}
             />
           </div>

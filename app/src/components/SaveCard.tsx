@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import type { BwBox } from '../bindings/BwBox'
 import type { MonResult } from '../bindings/MonResult'
 import type { SaveSummary } from '../bindings/SaveSummary'
-import { gameGradient, gameInfo } from '../lib/games'
 import { BADGES, badgeOf, fileName, monLabel, pad5 } from '../lib/ui'
 import { GameEmblem } from './GameEmblem'
 import { Icon, type IconName } from './Icon'
@@ -33,34 +32,27 @@ export function SaveCard({
   onRemove: () => void
 }) {
   const code = summary?.game ?? (bw ? 'B' : '')
-  const g = gameInfo(code)
   const ambiguous = summary?.gameAmbiguous || !!game
   const options = summary?.game === 'RS' || game === 'R' || game === 'S' ? ['R', 'S'] : ['FR', 'LG']
 
   return (
-    <article className="rise @container overflow-hidden rounded-2xl border border-ink-700 bg-ink-900 shadow-xl">
-      {/* En-tête aux couleurs du jeu */}
-      <header
-        className="relative flex items-center gap-4 px-5 py-4"
-        style={{ background: gameGradient(g, 110), color: g.fg }}
-      >
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_-20%,rgba(255,255,255,0.25),transparent_55%)]" />
+    <article className="rise @container overflow-hidden rounded-xl border border-ink-700 bg-ink-900">
+      {/* En-tête sobre : seule l'emblème porte la couleur du jeu */}
+      <header className="relative flex items-center gap-4 border-b border-ink-700 px-5 py-4">
         <GameEmblem game={code} size={72} />
         <div className="relative min-w-0 flex-1">
-          <div className="text-[11px] font-semibold tracking-[0.14em] uppercase opacity-75">
-            {bw ? 'Destination' : 'Save 3G'}
-          </div>
-          <div className="truncate text-2xl font-extrabold drop-shadow-sm">
+          <div className="text-[12px] text-ink-300">{bw ? 'Destination' : 'Save 3G'}</div>
+          <div className="truncate text-xl font-semibold">
             {summary?.gameName ?? (bw ? 'Noir/Blanc' : 'Lecture…')}
           </div>
-          <div className="truncate font-mono text-[11px] opacity-75" title={path}>
+          <div className="truncate font-mono text-[11px] text-ink-300" title={path}>
             {fileName(path)}
           </div>
         </div>
         <button
           type="button"
           onClick={onRemove}
-          className="relative flex min-h-[34px] items-center gap-1.5 rounded-lg bg-black/20 px-3 text-[13px] font-medium transition hover:bg-black/35"
+          className="relative flex min-h-[34px] items-center gap-1.5 rounded-lg bg-ink-800 px-3 text-[13px] font-medium text-ink-200 transition hover:bg-ink-700"
         >
           <Icon name="x" size={14} strokeWidth={2.4} />
           Retirer
@@ -93,7 +85,7 @@ export function SaveCard({
                   <span
                     key={i}
                     className={`h-2 w-2 rotate-45 rounded-[2px] ${
-                      i < summary.badges ? 'bg-gradient-to-br from-yellow-200 to-amber-500' : 'bg-ink-700'
+                      i < summary.badges ? 'bg-warn' : 'bg-ink-700'
                     }`}
                   />
                 ))}
@@ -111,7 +103,7 @@ export function SaveCard({
             >
               <div className="h-1.5 overflow-hidden rounded-full bg-ink-700" title={`${summary.dexSeen} vus`}>
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-ok to-accent"
+                  className="h-full rounded-full bg-accent"
                   style={{ width: `${summary.dexMax ? (100 * summary.dexCaught) / summary.dexMax : 0}%` }}
                 />
               </div>
@@ -321,7 +313,7 @@ function Tile({
 }) {
   return (
     <div className="flex h-[88px] min-w-0 flex-col rounded-xl bg-ink-850 px-3 py-2.5 ring-1 ring-ink-700">
-      <div className="flex items-center gap-1.5 truncate text-[10px] font-semibold tracking-wider whitespace-nowrap text-ink-300 uppercase">
+      <div className="flex items-center gap-1.5 truncate text-[13px] font-semibold text-ink-200">
         <Icon name={icon} size={14} className="text-ink-200" />
         {label}
       </div>
@@ -353,5 +345,5 @@ function Chip({
 }
 
 function SectionTitle({ children }: { children: ReactNode }) {
-  return <h4 className="mb-2 text-[11px] font-semibold tracking-wider text-ink-300 uppercase">{children}</h4>
+  return <h4 className="mb-2 text-[13px] font-semibold text-ink-200">{children}</h4>
 }

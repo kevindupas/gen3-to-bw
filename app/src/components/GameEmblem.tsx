@@ -19,17 +19,16 @@ export function GameEmblem({
   const w = ds ? size * 0.86 : size
   return (
     <div
-      className={`relative flex shrink-0 items-end justify-center overflow-hidden shadow-lg ring-1 ring-white/15 ${className}`}
+      className={`relative flex shrink-0 items-end justify-center overflow-hidden ring-1 ring-white/10 ${className}`}
       style={{
         width: w,
         height: size,
-        background: gameGradient(g, 160),
+        background: gameGradient(g),
         borderRadius: ds ? size * 0.1 : `${size * 0.12}px ${size * 0.12}px ${size * 0.2}px ${size * 0.2}px`,
       }}
       title={g.name}
     >
-      {/* Reflet et étiquette de la cartouche */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/25 to-transparent" />
+      {/* Étiquette de la cartouche */}
       {!ds && (
         <div
           className="absolute rounded-sm bg-black/20"
@@ -41,7 +40,7 @@ export function GameEmblem({
           species={g.mascot}
           name={g.name}
           size={Math.round(size * 0.95)}
-          className="relative -mb-[8%] drop-shadow-[0_2px_2px_rgba(0,0,0,0.45)]"
+          className="relative -mb-[8%] drop-"
           fallback={
             <span
               className="relative mb-[22%] px-1 text-center leading-none font-black tracking-tight"

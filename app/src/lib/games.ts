@@ -112,4 +112,5 @@ export function gameInfo(code: string): GameInfo {
   )
 }
 
-export const gameGradient = (g: GameInfo, angle = 135) => `linear-gradient(${angle}deg, ${g.from}, ${g.to})`
+/** Couleur du jeu, en aplat (pas de dégradé). */
+export const gameGradient = (g: GameInfo) => g.from

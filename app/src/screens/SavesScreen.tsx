@@ -124,9 +124,7 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
           <div className="flex h-14 w-14 items-center justify-center rounded-full border border-ink-600 bg-ink-900 text-accent">
             <Icon name="arrow-right" size={26} />
           </div>
-          <span className="text-[11px] tracking-wide uppercase">
-            {total > 0 ? `${total} Pokémon` : 'Transfert'}
-          </span>
+          <span className="text-[12px]">{total > 0 ? `${total} Pokémon` : 'Transfert'}</span>
         </div>
 
         {/* Droite : save Noir/Blanc */}
@@ -182,7 +180,7 @@ function Column({
   return (
     <section
       className={`flex min-h-0 flex-col rounded-2xl border-2 transition ${
-        active ? 'border-accent bg-accent/10' : 'border-ink-700/80 bg-ink-900/60 backdrop-blur-md'
+        active ? 'border-accent bg-accent/10' : 'border-ink-700 bg-ink-900'
       }`}
     >
       <header className="flex items-center justify-between gap-4 border-b border-ink-700 px-5 py-4">

@@ -117,7 +117,7 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
         {/* ---- Colonne gauche : saves, filtres ---- */}
         <aside className="flex min-h-0 flex-col gap-5 overflow-auto pr-1">
           <section className="space-y-2">
-            <h3 className="px-1 text-[11px] font-semibold tracking-wider text-ink-300 uppercase">Saves 3G</h3>
+            <h3 className="px-1 text-[13px] font-semibold text-ink-200">Saves 3G</h3>
             {saves.map((s, i) => (
               <SaveButton
                 key={s.id}
@@ -133,7 +133,7 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
           </section>
 
           <section className="space-y-2">
-            <h3 className="px-1 text-[11px] font-semibold tracking-wider text-ink-300 uppercase">Filtrer</h3>
+            <h3 className="px-1 text-[13px] font-semibold text-ink-200">Filtrer</h3>
             <div className="flex flex-col gap-1">
               {FILTERS.filter((f) => f === 'tous' || counts[f] > 0).map((f) => (
                 <FilterChip
@@ -177,10 +177,10 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
 
         {/* ---- Centre : la boîte ---- */}
         <main className="flex min-h-0 flex-col gap-3">
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-ink-700/80 bg-ink-900/70 backdrop-blur-md">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-ink-700 bg-ink-900">
             <header
               className="flex shrink-0 items-center gap-4 px-4 py-2"
-              style={{ background: `${gameGradient(gameInfo(current.game), 90)}` }}
+              style={{ background: `${gameGradient(gameInfo(current.game))}` }}
             >
               <NavButton label="Boîte précédente" dir="left" onClick={() => step(-1)} />
               <div className="min-w-0 flex-1 text-center" style={{ color: gameInfo(current.game).fg }}>
@@ -264,7 +264,7 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
       </div>
 
       {/* ---- Barre du bas ---- */}
-      <footer className="flex items-center gap-4 border-t border-ink-700/80 bg-ink-950/60 px-6 py-3 backdrop-blur-md">
+      <footer className="flex items-center gap-4 border-t border-ink-700 bg-ink-950 px-6 py-3">
         <div className="flex items-baseline gap-2">
           <span className="text-2xl font-bold text-accent tabular-nums">{totals.selected}</span>
           <span className="text-[13px] text-ink-300">
@@ -480,7 +480,7 @@ function MonCell({
       title={`${monLabel(mon)} · ${b.label}`}
       className={`group relative flex min-h-0 cursor-pointer flex-col items-center justify-center rounded-xl border-2 transition ${
         dim ? 'opacity-20' : ''
-      } ${focused ? 'border-accent bg-ink-700 shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-accent)_30%,transparent)]' : checked ? 'border-accent/60 bg-ink-800' : 'border-transparent bg-ink-800/80 hover:border-ink-500 hover:bg-ink-700'}`}
+      } ${focused ? 'border-accent bg-ink-700' : checked ? 'border-accent/60 bg-ink-800' : 'border-transparent bg-ink-800/80 hover:border-ink-500 hover:bg-ink-700'}`}
     >
       {/* Pastille de sélection, ou statut si non sélectionnable */}
       {canSelect ? (
@@ -494,7 +494,7 @@ function MonCell({
           className={`absolute top-1.5 left-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 text-[11px] font-bold transition ${
             checked
               ? 'border-accent bg-accent text-ink-950'
-              : 'border-ink-500 bg-ink-900/70 text-transparent hover:border-accent'
+              : 'border-ink-500 bg-ink-900 text-transparent hover:border-accent'
           }`}
         >
           <Icon name="check" size={12} strokeWidth={3.2} />
@@ -624,11 +624,11 @@ function DetailPanel({
   return (
     <aside
       key={mon.id}
-      className="rise flex min-h-0 flex-col overflow-hidden rounded-2xl border border-ink-700/80 bg-ink-900/70 backdrop-blur-md"
+      className="rise flex min-h-0 flex-col overflow-hidden rounded-2xl border border-ink-700 bg-ink-900"
     >
       <div
         className="relative flex flex-col items-center px-5 pt-5 pb-4"
-        style={{ background: gameGradient(origin, 180) }}
+        style={{ background: gameGradient(origin) }}
       >
         <div className="absolute inset-0 bg-gradient-to-b from-transparent to-ink-900" />
         <div className="relative flex h-28 items-end">
@@ -704,7 +704,7 @@ function DetailPanel({
         )}
 
         <div>
-          <h4 className="mb-2 text-[11px] font-semibold tracking-wider text-ink-300 uppercase">Attaques</h4>
+          <h4 className="mb-2 text-[13px] font-semibold text-ink-200">Attaques</h4>
           <div className="grid grid-cols-2 gap-1.5">
             {i.moves.map((mv) => (
               <span
