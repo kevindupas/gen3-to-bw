@@ -24,11 +24,13 @@ Règles :
 gen3-to-bw list --json --gen3 A.sav --gen3 B.sav --bw bw.sav --out <dossier> --backups <dossier> [--game A.sav=FR]
 
 # Simulation
-gen3-to-bw plan --json --gen3 … --bw … --selection selection.json --start-box 1 --out … --backups …
+gen3-to-bw plan --json --gen3 … --bw … --selection selection.json --start-box 2 --journal journal.json --out … --backups …
 
 # Écriture
-gen3-to-bw apply --json --yes --gen3 … --bw … --selection selection.json --start-box 1 --output <bw_modified.sav> --out … --backups …
+gen3-to-bw apply --json --yes --gen3 … --bw … --selection selection.json --start-box 2 --journal journal.json --output <bw_modified.sav> --out … --backups …
 ```
+
+`--journal` : journal local des Pokémon déjà transférés. Ceux qu'il contient sont des doublons (code `deja_transfere`) ; après un `apply` vérifié, les Pokémon écrits y sont ajoutés. L'interface utilise `~/Documents/gen3-to-bw/journal.json`.
 
 `selection.json` : `["A:1:1", "A:equipe:2"]` ou `{ "only": [...], "fixes": { ... } }`. Sans sélection, tout est traité (`"only": null` aussi).
 
@@ -64,7 +66,8 @@ Toute autre demande (champ inconnu, attaque hors liste, rien à corriger) refuse
 | `bwBoxes` | `BwBox[] \| null` | plan/apply, list avec `--bw` | contenu de Noir/Blanc **avant** transfert |
 | `mons` | `MonResult[]` | toujours | ordre : save → équipe → boîte → emplacement |
 | `summary` | `ReportSummary \| null` | plan/apply | |
-| `startBox` | `number \| null` | plan/apply | 1-indexé |
+| `startBox` | `number \| null` | plan/apply | 1-indexé, `2` par défaut (boîte 1 laissée libre pour Poké Transporter) |
+| `transporterPlan` | `TransporterPlan \| null` | plan/apply | passages Poké Transporter |
 | `nationalDexUnlocked` | `boolean \| null` | plan/apply | |
 | `warnings` | `string[]` | toujours | messages en français |
 | `backupDir` | `string \| null` | toujours | copie horodatée des saves d'entrée |
@@ -138,6 +141,7 @@ Toute autre demande (champ inconnu, attaque hors liste, rien à corriger) refuse
 | `anomalie_conversion` | une donnée d'origine n'est pas conservée (`details` = différences) |
 | `doublon` | doublon exact d'un autre Pokémon 3G |
 | `deja_dans_noir_blanc` | déjà présent dans la save Noir/Blanc |
+| `deja_transfere` | déjà transféré lors d'un transfert précédent (journal `--journal`) |
 | `correction_invalide` | correction demandée non permise |
 
 ### `FixOptions`
@@ -160,6 +164,19 @@ Toute autre demande (champ inconnu, attaque hors liste, rien à corriger) refuse
 ### `ReportSummary`
 
 `perSave` (`{ saveId, total, ok, refused, duplicates, notSelected }[]`), `transferred`, `refused`, `duplicates`, `freeSlotsBefore`, `freeSlotsAfter`, `missing`, `itemsRemoved`.
+
+### `TransporterPlan`
+
+Poké Transporter n'envoie que la boîte 1 de Noir/Blanc (30 Pokémon). Les Pokémon sont donc placés par fournées de 30 dans des boîtes **entièrement vides et débloquées**, à partir de `startBox` ; chacune est renommée « Envoi 1 », « Envoi 2 »… à l'écriture.
+
+| Champ | Type | Sens |
+|---|---|---|
+| `passCount` | `number` | nombre de passages |
+| `passes` | `{ pass, box, boxName, mons }[]` | un passage par boîte ; `mons` = `{ id, saveId, species, speciesName, nickname, isNicknamed, level, isShiny }[]` |
+| `box1Occupied` | `number` | Pokémon déjà dans la boîte 1 (à vider en jeu avant le premier passage) |
+| `unlockedBoxes` | `number` | boîtes débloquées (les autres ne sont jamais utilisées) |
+| `skippedBoxes` | `number[]` | boîtes sautées car déjà occupées |
+| `procedure` | `string[]` | étapes en jeu, en français |
 
 ### `ApplyInfo`
 

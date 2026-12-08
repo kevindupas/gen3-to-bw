@@ -34,7 +34,8 @@ export function useAppState() {
   const [simulation, setSimulation] = useState<ReportDocument | null>(null)
   const [result, setResult] = useState<ReportDocument | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
-  const [startBox, setStartBoxRaw] = useState(1)
+  // Boîte 1 laissée libre : c'est la seule que Poké Transporter envoie.
+  const [startBox, setStartBoxRaw] = useState(2)
   const [fixes, setFixesRaw] = useState<Fixes>({})
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)

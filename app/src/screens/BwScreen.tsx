@@ -21,9 +21,14 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
     return map
   }, [sim])
 
-  const freeFrom = (start: number) =>
-    boxes.filter((b) => b.box >= start).reduce((n, b) => n + (slots - b.occupied.length), 0)
-  const free = freeFrom(app.startBox)
+  // Fournées de 30 : seules les boîtes entièrement vides (et débloquées) reçoivent des Pokémon.
+  const tp = sim?.transporterPlan ?? null
+  const unlocked = tp?.unlockedBoxes ?? boxes.length
+  const skipped = new Set(tp?.skippedBoxes ?? [])
+  const batchName = new Map((tp?.passes ?? []).map((p) => [p.box, p.boxName]))
+  const free =
+    sim?.summary?.freeSlotsBefore ??
+    boxes.filter((b) => b.box >= app.startBox && b.occupied.length === 0).length * slots
   const wanted = app.selected.size
   const toPlace = sim?.summary?.transferred ?? null
   const missing = sim?.summary?.missing ?? Math.max(0, wanted - free)
@@ -44,12 +49,21 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
             <div className="text-[12px] opacity-80">{bw.trainerName}</div>
           </div>
         </div>
-        <Stat label={`Places libres dès la boîte ${app.startBox}`} value={free} tone="var(--color-accent)" />
+        <Stat
+          label={`Places en boîtes vides dès la boîte ${app.startBox}`}
+          value={free}
+          tone="var(--color-accent)"
+        />
         <Stat label="Pokémon sélectionnés" value={wanted} />
         <Stat
           label="À placer (simulation)"
           value={toPlace ?? '—'}
           tone={toPlace !== null ? 'var(--color-ok)' : undefined}
+        />
+        <Stat
+          label="Passages Poké Transporter"
+          value={tp ? tp.passCount : '—'}
+          tone={tp ? 'var(--color-accent)' : undefined}
         />
         <label className="flex flex-col gap-1">
           <span className="text-[11px] tracking-wide text-ink-300 uppercase">Boîte de départ</span>
@@ -60,7 +74,8 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
           >
             {boxes.map((b) => (
               <option key={b.box} value={b.box}>
-                {b.box}. {b.name} ({slots - b.occupied.length} libres)
+                {b.box}. {b.name} (
+                {b.occupied.length === 0 ? 'vide' : `${b.occupied.length} Pokémon, ignorée`})
               </option>
             ))}
           </select>
@@ -79,8 +94,14 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
       {missing > 0 && (
         <Alert tone="bad">
           <strong>Pas assez de place :</strong> il manque {missing} emplacement(s) à partir de la boîte{' '}
-          {app.startBox}. Choisis une boîte de départ plus tôt, libère de la place dans le jeu, ou sélectionne
-          moins de Pokémon.
+          {app.startBox}. Seules les boîtes entièrement vides servent (une boîte = un passage Poké
+          Transporter) : vide des boîtes dans le jeu, débloque-en d'autres, ou sélectionne moins de Pokémon.
+        </Alert>
+      )}
+      {app.startBox > 1 && (boxes[0]?.occupied.length ?? 0) > 0 && (
+        <Alert tone="warn">
+          <strong>La boîte 1 contient déjà {boxes[0].occupied.length} Pokémon.</strong> Poké Transporter
+          envoie tout le contenu de la boîte 1 : vide-la en jeu avant le premier passage.
         </Alert>
       )}
       {!sim && wanted > 0 && (
@@ -93,13 +114,34 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
         {boxes.map((b) => {
           const occupied = new Map(b.occupied.map((o) => [o.slot, o]))
           const before = b.box < app.startBox
+          const locked = b.box > unlocked
+          const batch = batchName.get(b.box)
+          const ignored = !before && !locked && (skipped.has(b.box) || (!tp && b.occupied.length > 0))
+          const tag = batch
+            ? { text: `→ « ${batch} »`, cls: 'bg-accent/20 text-accent' }
+            : locked
+              ? { text: 'Verrouillée', cls: 'bg-ink-700 text-ink-300' }
+              : ignored
+                ? { text: 'Occupée, ignorée', cls: 'bg-ink-700 text-ink-300' }
+                : b.box === 1
+                  ? { text: 'Boîte Transporter', cls: 'bg-warn/15 text-warn' }
+                  : null
           return (
-            <Panel key={b.box} className={`p-3 ${before ? 'opacity-50' : ''}`}>
-              <header className="mb-2 flex justify-between px-1 text-[13px]">
-                <span className="font-semibold">
+            <Panel
+              key={b.box}
+              className={`p-3 ${(before && b.box !== 1) || locked || ignored ? 'opacity-50' : ''} ${batch ? 'ring-1 ring-accent/60' : ''}`}
+            >
+              <header className="mb-2 flex items-center justify-between gap-2 px-1 text-[13px]">
+                <span className="truncate font-semibold">
                   {b.box}. {b.name}
                 </span>
-                <span className="text-ink-300">{slots - b.occupied.length} libres</span>
+                {tag ? (
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${tag.cls}`}>
+                    {tag.text}
+                  </span>
+                ) : (
+                  <span className="shrink-0 text-ink-300">{slots - b.occupied.length} libres</span>
+                )}
               </header>
               <div className="box-bg grid grid-cols-6 gap-1 rounded-lg p-1">
                 {Array.from({ length: slots }, (_, i) => {

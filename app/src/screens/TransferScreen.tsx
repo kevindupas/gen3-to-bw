@@ -4,6 +4,7 @@ import { api, errorMessage } from '../api'
 import type { MonResult } from '../bindings/MonResult'
 import type { ReportDocument } from '../bindings/ReportDocument'
 import type { SaveSummary } from '../bindings/SaveSummary'
+import type { TransporterPlan } from '../bindings/TransporterPlan'
 import { GameEmblem } from '../components/GameEmblem'
 import { Icon, type IconName } from '../components/Icon'
 import { Sprite } from '../components/Sprite'
@@ -26,6 +27,8 @@ export function TransferScreen({ app }: { app: AppState }) {
   const nationalDex = sim?.nationalDexUnlocked ?? bw?.nationalDex ?? null
   const simulating = !!app.busy?.startsWith('Simulation')
   const count = s?.transferred ?? app.selected.size
+  const tp = sim?.transporterPlan ?? null
+  const box1 = tp?.box1Occupied ?? app.inventory?.bwBoxes?.[0]?.occupied.length ?? null
 
   const chooseOutput = async () => {
     if (!app.saves.bw) return
@@ -73,8 +76,19 @@ export function TransferScreen({ app }: { app: AppState }) {
                     !s
                       ? `À partir de la boîte ${app.startBox}.`
                       : blocking
-                        ? `Il manque ${s.missing} emplacement${s.missing > 1 ? 's' : ''} : choisis une boîte de départ plus tôt.`
-                        : `${s.freeSlotsAfter} places libres restantes après le transfert.`
+                        ? `Il manque ${s.missing} emplacement${s.missing > 1 ? 's' : ''} : vide des boîtes entières en jeu.`
+                        : tp
+                          ? `${tp.passCount} boîte${tp.passCount > 1 ? 's' : ''} vide${tp.passCount > 1 ? 's' : ''} remplie${tp.passCount > 1 ? 's' : ''}, une par passage Poké Transporter.`
+                          : 'Boîtes entièrement vides uniquement.'
+                  }
+                />
+                <Check
+                  state={box1 === null ? 'todo' : box1 === 0 ? 'ok' : 'warn'}
+                  title="Boîte 1 vide"
+                  text={
+                    box1
+                      ? `Elle contient ${box1} Pokémon : vide-la en jeu avant le premier passage, Poké Transporter envoie tout son contenu.`
+                      : 'Laissée libre : c’est la seule boîte que Poké Transporter envoie.'
                   }
                 />
                 <Check
@@ -255,13 +269,22 @@ function Card({ children, className = '' }: { children: ReactNode; className?: s
   )
 }
 
-function Check({ state, title, text }: { state: 'ok' | 'todo' | 'bad'; title: string; text: string }) {
+function Check({
+  state,
+  title,
+  text,
+}: {
+  state: 'ok' | 'todo' | 'bad' | 'warn'
+  title: string
+  text: string
+}) {
   const style = {
     ok: 'bg-ok/15 text-ok ring-ok/40',
     bad: 'bg-bad/15 text-bad ring-bad/40',
+    warn: 'bg-warn/15 text-warn ring-warn/40',
     todo: 'bg-ink-800 text-ink-300 ring-ink-600',
   }[state]
-  const icon: IconName = state === 'ok' ? 'check' : state === 'bad' ? 'x' : 'hourglass'
+  const icon: IconName = { ok: 'check', bad: 'x', warn: 'warning', todo: 'hourglass' }[state] as IconName
   return (
     <li className="flex gap-3">
       <span
@@ -300,12 +323,13 @@ function Results({ sim, gen3 }: { sim: ReportDocument; gen3: SaveSummary[] }) {
   const fixed = sim.mons.filter((m) => m.status === 'ok' && m.fixesApplied.length > 0).length
   const shiny = sim.mons.filter((m) => m.status === 'ok' && m.info.isShiny).length
   const warnings = sim.warnings.filter(
-    (w) => !w.includes('Pokédex National') && !w.includes('Pas assez de place'),
+    (w) => !w.includes('Pokédex National') && !w.includes('Pas assez de place') && !w.includes('boîte 1'),
   )
+  const passes = sim.transporterPlan?.passCount ?? 0
 
   return (
     <>
-      <div className="grid grid-cols-5 gap-3">
+      <div className="grid grid-cols-3 gap-3 2xl:grid-cols-6">
         <Tile
           icon="check"
           label="À transférer"
@@ -317,6 +341,13 @@ function Results({ sim, gen3 }: { sim: ReportDocument; gen3: SaveSummary[] }) {
         <Tile icon="x" label="Refusés" value={s.refused} color="var(--color-bad)" />
         <Tile icon="swap" label="Doublons ignorés" value={s.duplicates} color="var(--color-dup)" />
         <Tile icon="bag" label="Objets retirés" value={s.itemsRemoved} color="var(--color-ink-200)" />
+        <Tile
+          icon="cloud"
+          label="Passages Transporter"
+          value={passes}
+          color="#4fc3f7"
+          hint={passes ? '30 Pokémon max. chacun' : undefined}
+        />
       </div>
 
       {warnings.map((w) => (
@@ -419,25 +450,31 @@ function Placement({ sim }: { sim: ReportDocument }) {
     return [...map.entries()].sort((a, b) => a[0] - b[0])
   }, [sim])
   const boxes = new Map((sim.bwBoxes ?? []).map((b) => [b.box, b]))
+  const passes = new Map((sim.transporterPlan?.passes ?? []).map((p) => [p.box, p]))
 
   return (
     <Card>
       <div className="mb-4 flex items-baseline justify-between">
         <h3 className="text-[11px] font-semibold tracking-wider text-ink-300 uppercase">Où ils arrivent</h3>
         <span className="text-[12px] text-ink-300">
-          {byBox.length} boîte{byBox.length > 1 ? 's' : ''} · emplacements vides uniquement
+          {byBox.length} boîte{byBox.length > 1 ? 's' : ''} vide{byBox.length > 1 ? 's' : ''}, renommée
+          {byBox.length > 1 ? 's' : ''} « Envoi 1 »… · une par passage Poké Transporter
         </span>
       </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4">
         {byBox.map(([box, incoming]) => {
           const b = boxes.get(box)
+          const pass = passes.get(box)
           const occupied = new Map((b?.occupied ?? []).map((o) => [o.slot, o]))
           return (
             <div key={box} className="rounded-xl bg-ink-850/80 p-3 ring-1 ring-ink-700">
               <div className="mb-2 flex items-center justify-between px-0.5 text-[12px]">
-                <span className="flex items-center gap-1.5 font-semibold">
+                <span className="flex min-w-0 items-center gap-1.5 font-semibold">
                   <Icon name="box" size={14} className="text-ink-300" />
-                  {b?.name ?? `Boîte ${box}`}
+                  <span className="truncate">
+                    {pass ? `« ${pass.boxName} »` : (b?.name ?? `Boîte ${box}`)}
+                    <span className="font-normal text-ink-300"> · boîte {box}</span>
+                  </span>
                 </span>
                 <span className="rounded-full bg-accent/15 px-2 py-0.5 font-semibold text-accent">
                   +{incoming.size}
@@ -503,13 +540,29 @@ function ConfirmWrite({
   onConfirm: () => Promise<void>
 }) {
   const s = sim.summary!
+  const passes = sim.transporterPlan?.passes ?? []
   const items: { icon: IconName; text: ReactNode }[] = [
     {
       icon: 'box',
       text: (
         <>
-          <strong className="text-ok">{s.transferred} Pokémon</strong> ajoutés à partir de la boîte{' '}
-          {sim.startBox}, dans des emplacements vides uniquement.
+          <strong className="text-ok">{s.transferred} Pokémon</strong> ajoutés dans {passes.length} boîte
+          {passes.length > 1 ? 's' : ''} vide{passes.length > 1 ? 's' : ''} à partir de la boîte{' '}
+          {sim.startBox}. Aucun Pokémon existant n’est touché.
+        </>
+      ),
+    },
+    {
+      icon: 'cloud',
+      text: (
+        <>
+          Ces boîtes sont renommées{' '}
+          <strong>
+            {passes.length > 2
+              ? `« ${passes[0].boxName} » à « ${passes[passes.length - 1].boxName} »`
+              : passes.map((p) => `« ${p.boxName} »`).join(' et ')}
+          </strong>{' '}
+          : une par passage Poké Transporter.
         </>
       ),
     },
@@ -592,11 +645,15 @@ function DoneScreen({ doc, gen3 }: { doc: ReportDocument; gen3: SaveSummary[] })
       title: 'Restore dans Checkpoint',
       text: 'Sélectionne ce dossier puis Restore sur la cartouche.',
     },
-    { icon: 'gamepad', title: 'Vérifie en jeu', text: 'Lance le jeu, regarde tes boîtes, puis sauvegarde.' },
+    {
+      icon: 'gamepad',
+      title: 'Vérifie en jeu',
+      text: 'Lance le jeu, regarde tes boîtes « Envoi », vide la boîte 1, puis sauvegarde.',
+    },
     {
       icon: 'cloud',
       title: 'Direction Écarlate/Violet',
-      text: 'Poké Transporter → Pokémon Bank → Pokémon HOME → Écarlate/Violet.',
+      text: 'Un passage Poké Transporter par boîte (ci-dessous), puis Pokémon Bank → HOME → Écarlate/Violet.',
     },
   ]
 
@@ -702,7 +759,129 @@ function DoneScreen({ doc, gen3 }: { doc: ReportDocument; gen3: SaveSummary[] })
             </ol>
           </section>
         )}
+
+        {a.verified && doc.transporterPlan && doc.transporterPlan.passCount > 0 && (
+          <TransporterChecklist
+            plan={doc.transporterPlan}
+            storageKey={`gen3-to-bw.transporter.${a.sha256}`}
+          />
+        )}
       </div>
     </div>
+  )
+}
+
+function loadDone(key: string): number[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
+    return Array.isArray(v) ? v.filter((n): n is number => typeof n === 'number') : []
+  } catch {
+    return []
+  }
+}
+
+/** Passages Poké Transporter, cochés au fur et à mesure (mémorisés localement, par save écrite). */
+function TransporterChecklist({ plan, storageKey }: { plan: TransporterPlan; storageKey: string }) {
+  const [done, setDone] = useState<Set<number>>(() => new Set(loadDone(storageKey)))
+  const toggle = (pass: number) => {
+    const next = new Set(done)
+    if (next.has(pass)) next.delete(pass)
+    else next.add(pass)
+    setDone(next)
+    localStorage.setItem(storageKey, JSON.stringify([...next]))
+  }
+  const n = plan.passCount
+  const count = plan.passes.filter((p) => done.has(p.pass)).length
+  const nextPass = plan.passes.find((p) => !done.has(p.pass))?.pass
+
+  return (
+    <section className="rounded-2xl border border-ink-700/80 bg-ink-900/70 p-5 backdrop-blur-md">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h3 className="text-[11px] font-semibold tracking-wider text-ink-300 uppercase">
+            Passages Poké Transporter
+          </h3>
+          <p className="mt-1 text-[13px] text-ink-300">
+            Poké Transporter n’envoie que la boîte 1 (30 Pokémon max.) : un passage par boîte « Envoi ».
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="text-[13px] font-semibold tabular-nums">
+            {count}/{n} fait{count > 1 ? 's' : ''}
+          </span>
+          <div className="h-2 w-48 overflow-hidden rounded-full bg-ink-800">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-accent to-ok transition-[width] duration-500"
+              style={{ width: `${(100 * count) / n}%` }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {plan.box1Occupied > 0 && (
+        <div className="mt-4">
+          <Alert tone="warn">
+            <strong>Avant le premier passage :</strong> ta boîte 1 contient {plan.box1Occupied} Pokémon.
+            Vide-la en jeu, sinon Poké Transporter les enverra aussi.
+          </Alert>
+        </div>
+      )}
+
+      <ol className="mt-4 space-y-2">
+        {plan.passes.map((p) => {
+          const checked = done.has(p.pass)
+          const current = p.pass === nextPass
+          return (
+            <li key={p.pass}>
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={checked}
+                onClick={() => toggle(p.pass)}
+                className={`flex w-full items-center gap-4 rounded-xl px-4 py-3 text-left ring-1 transition ${
+                  checked
+                    ? 'bg-ok/10 ring-ok/30'
+                    : current
+                      ? 'bg-accent/10 ring-accent/50'
+                      : 'bg-ink-850/80 ring-ink-700 hover:ring-ink-600'
+                }`}
+              >
+                <span
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ring-2 ${
+                    checked ? 'bg-ok text-ink-950 ring-ok' : 'text-transparent ring-ink-600'
+                  }`}
+                >
+                  <Icon name="check" size={16} strokeWidth={3} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className={`text-[14px] font-semibold ${checked ? 'text-ink-300 line-through' : ''}`}>
+                    Passage {p.pass}/{n} · {p.mons.length} Pokémon
+                  </div>
+                  <div className="text-[13px] leading-snug text-ink-300">
+                    En jeu, déplace la boîte « {p.boxName} » (boîte {p.box}) vers la boîte 1, sauvegarde, puis
+                    lance Poké Transporter.
+                  </div>
+                </div>
+                <div className="hidden max-w-[45%] shrink flex-wrap justify-end gap-0.5 overflow-hidden xl:flex">
+                  {p.mons.slice(0, 15).map((m) => (
+                    <Sprite key={m.id} species={m.species} shiny={m.isShiny} name={m.speciesName} size={28} />
+                  ))}
+                  {p.mons.length > 15 && (
+                    <span className="flex h-7 items-center px-1 text-[12px] text-ink-300">
+                      +{p.mons.length - 15}
+                    </span>
+                  )}
+                </div>
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+      {count === n && (
+        <p className="mt-4 text-center text-[13px] font-semibold text-ok">
+          Tous les passages sont faits : direction Pokémon Bank puis HOME !
+        </p>
+      )}
+    </section>
   )
 }

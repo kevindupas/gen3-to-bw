@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import type { AppError } from './bindings/AppError'
 import type { ClassifiedSave } from './bindings/ClassifiedSave'
+import type { JournalInfo } from './bindings/JournalInfo'
 import type { ReportDocument } from './bindings/ReportDocument'
 import type { SavesInput } from './bindings/SavesInput'
 import type { TransferInput } from './bindings/TransferInput'
@@ -19,6 +20,8 @@ export const api = {
   defaultOutputPath: (bw: string) => invoke<string>('default_output_path', { bw }),
   openReport: () => invoke<void>('open_report'),
   reveal: (path: string) => invoke<void>('reveal', { path }),
+  journalInfo: () => invoke<JournalInfo>('journal_info'),
+  clearJournal: () => invoke<JournalInfo>('clear_journal'),
   sprite: (species: number, shiny: boolean, animated = false) =>
     invoke<string | null>('sprite', { species, shiny, animated }),
 }

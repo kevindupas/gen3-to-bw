@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { SpritesContext } from './lib/settings'
 import { Icon } from './components/Icon'
+import { JournalSettings } from './components/JournalSettings'
 import { Logo } from './components/Logo'
 import { Alert, Button, Modal, Spinner } from './components/ui'
 import { BwScreen } from './screens/BwScreen'
@@ -25,7 +26,7 @@ export default function App() {
   )
   // Sprites activés par défaut ; désactivables dans les réglages (seul accès réseau de l'appli).
   const [sprites, setSprites] = useState(() => localStorage.getItem(SPRITES_KEY) !== '0')
-  const [settings, setSettings] = useState(false)
+  const [settings, setSettings] = useState(() => import.meta.env.DEV && !!import.meta.env.VITE_DEMO_SETTINGS)
 
   const current = STEPS.findIndex((s) => s.id === screen)
   const ready = !!app.inventory?.bwSave
@@ -49,10 +50,15 @@ export default function App() {
     }))
   }, [app])
 
-  // Démo (dev) sur l'écran Transfert : simulation lancée une fois l'analyse prête.
+  // Démo (dev) sur les écrans Noir/Blanc et Transfert : simulation lancée une fois l'analyse prête.
   const demoSim = useRef(false)
   useEffect(() => {
-    if (!import.meta.env.DEV || import.meta.env.VITE_DEMO_SCREEN !== 'transfer' || demoSim.current) return
+    if (
+      !import.meta.env.DEV ||
+      !['bw', 'transfer'].includes(import.meta.env.VITE_DEMO_SCREEN as string) ||
+      demoSim.current
+    )
+      return
     if (!app.analysis || app.busy || app.simulation) return
     demoSim.current = true
     void app.simulate()
@@ -199,6 +205,7 @@ export default function App() {
               </span>
             </span>
           </label>
+          <JournalSettings onCleared={() => void app.reload()} />
         </Modal>
       )}
     </SpritesContext.Provider>
