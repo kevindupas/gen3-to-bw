@@ -151,7 +151,7 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
 
       <div className="grid min-h-0 flex-1 grid-cols-[136px_minmax(0,1fr)_250px] gap-3 p-3 @5xl:grid-cols-[160px_minmax(0,1fr)_300px] @6xl:gap-4 @6xl:p-4 @7xl:grid-cols-[180px_minmax(0,1fr)_360px]">
         {/* ---- Gauche : les boîtes ---- */}
-        <nav className="flex min-h-0 flex-col gap-1 overflow-y-auto pr-1">
+        <nav className="flex min-h-0 flex-col gap-1 overflow-y-auto rounded-2xl border border-ink-700 bg-ink-900 p-1.5">
           {saves.length > 1 && (
             <div className="mb-2 flex flex-col gap-1 border-b border-ink-700 pb-2">
               {saves.map((sv, i) => (
@@ -529,7 +529,7 @@ function DetailPanel({
 }) {
   if (!mon) {
     return (
-      <aside className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-ink-600 p-8 text-center text-ink-300">
+      <aside className="flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-ink-600 p-8 text-center text-ink-300">
         <Icon name="pointer" size={40} strokeWidth={1.5} className="text-ink-500" />
         <span>Clique sur un Pokémon pour voir sa fiche et la raison de son statut.</span>
       </aside>
@@ -542,7 +542,7 @@ function DetailPanel({
   return (
     <aside
       key={mon.id}
-      className="rise flex min-h-0 flex-col overflow-hidden rounded-2xl border border-ink-700 bg-ink-900"
+      className="rise flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-ink-700 bg-ink-900"
     >
       <div className="relative flex flex-col items-center border-b border-ink-700 bg-ink-850 px-5 pt-5 pb-4">
         <div className="absolute top-3 left-3" title={i.originGame}>
