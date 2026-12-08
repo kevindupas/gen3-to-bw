@@ -85,10 +85,10 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
   const total = inventory?.mons.length ?? 0
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4 p-6">
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-auto p-4 @5xl:overflow-visible @5xl:p-6">
       {dropNote && <Alert tone="warn">{dropNote}</Alert>}
 
-      <div className="grid min-h-0 flex-1 grid-cols-[1fr_auto_1fr] gap-5">
+      <div className="grid grid-cols-1 gap-4 @5xl:min-h-0 @5xl:flex-1 @5xl:grid-cols-[1fr_auto_1fr] @5xl:gap-5">
         {/* Gauche : saves 3G */}
         <Column
           title="Saves 3G"
@@ -120,9 +120,9 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
         </Column>
 
         {/* Flèche centrale */}
-        <div className="flex flex-col items-center justify-center gap-2 text-ink-300">
+        <div className="flex items-center justify-center gap-3 text-ink-300 @5xl:flex-col @5xl:gap-2">
           <div className="flex h-14 w-14 items-center justify-center rounded-full border border-ink-600 bg-ink-900 text-accent">
-            <Icon name="arrow-right" size={26} />
+            <Icon name="arrow-right" size={26} className="rotate-90 @5xl:rotate-0" />
           </div>
           <span className="text-[12px]">{total > 0 ? `${total} Pokémon` : 'Transfert'}</span>
         </div>
@@ -148,7 +148,7 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
         </Column>
       </div>
 
-      <div className="flex items-center justify-between">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <span className="text-[13px] text-ink-300">
           Tes saves ne sont jamais modifiées : une copie de sauvegarde est faite à chaque traitement.
         </span>
@@ -179,7 +179,7 @@ function Column({
 }) {
   return (
     <section
-      className={`flex min-h-0 flex-col rounded-2xl border-2 transition ${
+      className={`flex flex-col rounded-2xl border-2 transition @5xl:min-h-0 ${
         active ? 'border-accent bg-accent/10' : 'border-ink-700 bg-ink-900'
       }`}
     >
@@ -190,7 +190,7 @@ function Column({
         </div>
         {action}
       </header>
-      <div className="min-h-0 flex-1 space-y-4 overflow-auto p-5">
+      <div className="space-y-4 p-4 @5xl:min-h-0 @5xl:flex-1 @5xl:overflow-auto @5xl:p-5">
         {empty ? (
           <div
             className={`flex h-full min-h-[220px] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed text-center transition ${

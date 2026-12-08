@@ -42,8 +42,8 @@ body,
 
 /* Taille minimale de l'interface (la fenêtre a la même, voir tauri.conf.json) : en dessous, on défile. */
 #root {
-  min-width: 1240px;
-  min-height: 720px;
+  min-width: 820px;
+  min-height: 560px;
 }
 
 body {

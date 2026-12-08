@@ -110,7 +110,7 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
         </Alert>
       )}
 
-      <div className="grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(300px,1fr))] content-start gap-4 overflow-auto pr-2">
+      <div className="grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(250px,1fr))] content-start gap-4 overflow-auto pr-2">
         {boxes.map((b) => {
           const occupied = new Map(b.occupied.map((o) => [o.slot, o]))
           const before = b.box < app.startBox

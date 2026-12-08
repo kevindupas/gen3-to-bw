@@ -97,10 +97,10 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_320px] gap-4 p-4 min-[1500px]:grid-cols-[minmax(0,1fr)_360px] min-[1500px]:gap-5 min-[1500px]:p-5">
+    <div className="relative flex h-full min-h-0 flex-col">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 p-3 @4xl:p-4 @5xl:grid-cols-[minmax(0,1fr)_300px] @7xl:grid-cols-[minmax(0,1fr)_360px] @7xl:gap-5 @7xl:p-5">
         {/* ---- Centre : la boîte ---- */}
-        <main className="flex min-h-0 flex-col gap-3">
+        <main className="flex min-h-0 flex-col gap-3 overflow-y-auto">
           <div className="flex shrink-0 flex-wrap items-center gap-3">
             {saves.length > 1 && (
               <div className="flex rounded-xl border border-ink-700 bg-ink-900 p-1">
@@ -168,9 +168,9 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
               </Button>
             </section>
           )}
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-ink-700 bg-ink-900">
+          <div className="flex min-h-[340px] flex-1 flex-col overflow-hidden rounded-2xl border border-ink-700 bg-ink-900">
             <header
-              className="flex shrink-0 items-center gap-4 px-4 py-2"
+              className="flex shrink-0 items-center gap-4 px-3 py-1.5 [@media(min-height:760px)]:px-4 [@media(min-height:760px)]:py-2"
               style={{ background: `${gameGradient(gameInfo(current.game))}` }}
             >
               <NavButton label="Boîte précédente" dir="left" onClick={() => step(-1)} />
@@ -199,7 +199,7 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
                 />
               </label>
             </div>
-            <div className="box-bg grid min-h-0 flex-1 grid-cols-6 grid-rows-5 gap-2 p-3">
+            <div className="box-bg grid min-h-0 flex-1 grid-cols-6 grid-rows-[repeat(5,minmax(48px,1fr))] gap-1.5 p-2 @4xl:gap-2 @4xl:p-3">
               {Array.from({ length: slots }, (_, i) => {
                 const m = shown.find((x) => x.source.slot === i + 1)
                 if (!m) return <div key={i} className="min-h-0 rounded-xl bg-ink-950/50" />
@@ -219,8 +219,8 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
             </div>
           </div>
 
-          {/* Toutes les boîtes en miniature */}
-          <div className="flex shrink-0 gap-2 overflow-x-auto pb-1">
+          {/* Toutes les boîtes en miniature (masquées si la fenêtre est basse) */}
+          <div className="flex shrink-0 gap-2 overflow-x-auto pb-1 [@media(max-height:760px)]:hidden">
             {party.length > 0 && (
               <BoxThumb
                 name="Équipe"
@@ -247,15 +247,32 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
           </div>
         </main>
 
-        {/* ---- Droite : fiche ---- */}
-        <DetailPanel
-          mon={focus}
-          checked={focus ? selected.has(focus.id) : false}
-          fixed={focus ? app.fixes[focus.id] !== undefined : false}
-          canFix={!!app.inventory?.bwSave && !app.busy}
-          onToggle={(on) => focus && toggle([focus], on)}
-          onFix={() => focus && setFixing(focus)}
-        />
+        {/* ---- Droite : fiche (panneau par-dessus la boîte quand c'est étroit) ---- */}
+        <div
+          className={
+            focus
+              ? 'absolute inset-y-3 right-3 z-30 flex w-[min(360px,calc(100%-24px))] flex-col shadow-2xl @5xl:static @5xl:w-auto @5xl:shadow-none'
+              : 'hidden @5xl:flex @5xl:flex-col'
+          }
+        >
+          {focus && (
+            <button
+              type="button"
+              onClick={() => setFocusId(null)}
+              className="mb-2 flex min-h-[34px] items-center gap-2 self-end rounded-lg bg-ink-800 px-3 text-[13px] text-ink-200 hover:bg-ink-700 @5xl:hidden"
+            >
+              <Icon name="x" size={14} /> Fermer la fiche
+            </button>
+          )}
+          <DetailPanel
+            mon={focus}
+            checked={focus ? selected.has(focus.id) : false}
+            fixed={focus ? app.fixes[focus.id] !== undefined : false}
+            canFix={!!app.inventory?.bwSave && !app.busy}
+            onToggle={(on) => focus && toggle([focus], on)}
+            onFix={() => focus && setFixing(focus)}
+          />
+        </div>
       </div>
 
       {/* ---- Barre du bas ---- */}
@@ -537,18 +554,16 @@ function DetailPanel({
   const i = mon.info
   const badge = badgeOf(mon)
   const b = BADGES[badge]
-  const origin = gameInfo(originCode(i.originGame))
   const hmNames = new Set(mon.fixable?.hms.map((h) => h.name) ?? mon.hmMoves)
   return (
     <aside
       key={mon.id}
       className="rise flex min-h-0 flex-col overflow-hidden rounded-2xl border border-ink-700 bg-ink-900"
     >
-      <div
-        className="relative flex flex-col items-center px-5 pt-5 pb-4"
-        style={{ background: gameGradient(origin) }}
-      >
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent to-ink-900" />
+      <div className="relative flex flex-col items-center border-b border-ink-700 bg-ink-850 px-5 pt-5 pb-4">
+        <div className="absolute top-3 left-3" title={i.originGame}>
+          <GameEmblem game={originCode(i.originGame)} size={30} />
+        </div>
         <div className="relative flex h-28 items-end">
           <Sprite species={i.species} shiny={i.isShiny} name={i.speciesName} size={112} animated />
         </div>

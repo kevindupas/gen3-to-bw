@@ -83,8 +83,10 @@ export default function App() {
         />
 
         <div className="relative flex min-w-0 flex-1 flex-col">
-          {/* Étapes du transfert, en haut */}
-          <header data-tauri-drag-region className="flex min-h-[52px] shrink-0 items-center justify-center gap-3 pb-1">
+          {/* Même hauteur que la place des feux au-dessus du rail : tout est aligné. */}
+          <div data-tauri-drag-region className="h-8 shrink-0" />
+          {/* Étapes du transfert */}
+          <header data-tauri-drag-region className="flex shrink-0 items-start justify-center gap-3 pb-3">
             <nav className="flex items-center gap-0.5 rounded-2xl border border-ink-700 bg-ink-900/85 p-1">
               {STEPS.map((s, i) => {
                 const active = screen === s.id
@@ -114,7 +116,7 @@ export default function App() {
                       >
                         {done && !active ? <Icon name="check" size={13} strokeWidth={3} /> : i + 1}
                       </span>
-                      {s.label}
+                      <span className={active ? '' : 'hidden min-[1000px]:inline'}>{s.label}</span>
                     </button>
                   </div>
                 )
@@ -139,7 +141,7 @@ export default function App() {
             </div>
           )}
 
-          <main className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-ink-700 bg-ink-950/60">
+          <main className="@container min-h-0 flex-1 overflow-hidden rounded-2xl border border-ink-700 bg-ink-950/60">
             {screen === 'saves' && <SavesScreen app={app} onNext={() => setScreen('pokemon')} />}
             {screen === 'pokemon' && <PokemonScreen app={app} onNext={() => setScreen('bw')} />}
             {screen === 'bw' && <BwScreen app={app} onNext={() => setScreen('transfer')} />}

@@ -53,12 +53,12 @@ export function TransferScreen({ app }: { app: AppState }) {
 
   return (
     <div className="h-full overflow-auto">
-      <div className="space-y-5 p-6">
+      <div className="space-y-5 p-4 @4xl:p-6">
         <Hero gen3={gen3} bw={bw} count={count} simulated={!!s} />
 
-        <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-5">
+        <div className="grid grid-cols-1 items-start gap-5 @5xl:grid-cols-[minmax(0,1fr)_340px]">
           {/* ---- Colonne gauche : contrôles avant écriture ---- */}
-          <aside className="sticky top-0 order-2 space-y-4">
+          <aside className="space-y-4 @5xl:sticky @5xl:top-0 @5xl:order-2">
             <Card>
               <h3 className="mb-3 text-[13px] font-semibold text-ink-200">Avant d'écrire</h3>
               <ul className="space-y-2.5">
@@ -136,7 +136,7 @@ export function TransferScreen({ app }: { app: AppState }) {
           </aside>
 
           {/* ---- Colonne droite : résultat ---- */}
-          <main className="order-1 min-w-0 space-y-5">
+          <main className="min-w-0 space-y-5 @5xl:order-1">
             {!s || !sim ? (
               <EmptyState busy={simulating} count={app.selected.size} />
             ) : (
@@ -180,7 +180,7 @@ function Hero({
   const src = gameInfo(gen3[0]?.game ?? 'E')
   return (
     <section className="relative rounded-xl border border-ink-700 bg-ink-900 px-6 py-5">
-      <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-8">
+      <div className="relative grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 @4xl:gap-8">
         {/* Saves 3G */}
         <div className="flex min-w-0 items-center gap-4">
           <div className="flex shrink-0 -space-x-6">
@@ -202,7 +202,7 @@ function Hero({
         </div>
 
         {/* Trajet */}
-        <div className="flex w-[340px] flex-col items-center">
+        <div className="flex w-[min(340px,30cqw)] flex-col items-center">
           <div className="text-[36px] leading-none font-bold text-ink-100 tabular-nums">{count}</div>
           <div className="mt-1 text-[13px] text-ink-300">
             Pokémon {simulated ? 'prêts à partir' : 'sélectionnés'}
@@ -314,7 +314,7 @@ function Results({ sim, gen3 }: { sim: ReportDocument; gen3: SaveSummary[] }) {
 
   return (
     <>
-      <div className="grid grid-cols-3 gap-3 2xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-3 @7xl:grid-cols-6">
         <Tile
           icon="check"
           label="À transférer"
@@ -708,7 +708,7 @@ function DoneScreen({ doc, gen3 }: { doc: ReportDocument; gen3: SaveSummary[] })
         {a.verified && (
           <section>
             <h3 className="mb-3 text-[13px] font-semibold text-ink-200">Et maintenant</h3>
-            <ol className="grid grid-cols-4 gap-4">
+            <ol className="grid grid-cols-1 gap-4 @3xl:grid-cols-2 @7xl:grid-cols-4">
               {steps.map((st, i) => (
                 <li key={st.title} className="rounded-xl border border-ink-700 bg-ink-900 p-5">
                   <div className="flex items-center gap-3">
