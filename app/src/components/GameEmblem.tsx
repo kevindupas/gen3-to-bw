@@ -52,19 +52,17 @@ export function GameEmblem({
   const ball = <Ball game={game} size={size} className={className} />
   if (g.mascot <= 0) return ball
   return (
-    <div
-      className={`flex shrink-0 items-center justify-center ${className}`}
-      style={{ width: size, height: size }}
-      title={g.name}
-    >
-      <Sprite
-        species={g.mascot}
-        name={g.name}
-        size={size}
-        fill
-        className="scale-[1.25]"
-        fallback={<Ball game={game} size={size} />}
-      />
+    <div className={`relative shrink-0 ${className}`} style={{ width: size, height: size }} title={g.name}>
+      {/* Dessiné 25 % plus grand que sa place (marge transparente des sprites), sans transformation :
+          un « scale » CSS rend le pixel art flou dès que la mise en page bouge. */}
+      <div className="absolute -inset-[12.5%] flex items-center justify-center">
+        <Sprite
+          species={g.mascot}
+          name={g.name}
+          size={Math.round(size * 1.25)}
+          fallback={<Ball game={game} size={size} />}
+        />
+      </div>
     </div>
   )
 }

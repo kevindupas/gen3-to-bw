@@ -116,7 +116,7 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
   const total = inventory?.mons.length ?? 0
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4 overflow-auto p-4 @5xl:overflow-visible @5xl:p-6">
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-scroll p-4 @5xl:overflow-visible @5xl:p-6">
       {dropNote && <Alert tone="warn">{dropNote}</Alert>}
 
       <div className="grid grid-cols-1 gap-4 @5xl:min-h-0 @5xl:flex-1 @5xl:grid-cols-[1fr_auto_1fr] @5xl:gap-5">
@@ -230,7 +230,7 @@ function Column({
         </div>
         {action}
       </header>
-      <div className="space-y-4 p-4 @5xl:min-h-0 @5xl:flex-1 @5xl:overflow-auto @5xl:p-5">
+      <div className="space-y-4 p-4 @5xl:min-h-0 @5xl:flex-1 @5xl:overflow-y-scroll @5xl:p-5">
         {empty ? (
           <div
             className={`flex h-full min-h-[220px] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed text-center transition ${
