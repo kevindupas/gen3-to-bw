@@ -27,8 +27,60 @@ export type IconName =
   | 'chevron-right'
   | 'arrow-right'
   | 'gear'
+  | 'shield'
+  | 'sd'
+  | 'gamepad'
+  | 'box'
+  | 'bag'
+  | 'cloud'
+  | 'folder'
+  | 'file'
+  | 'refresh'
+  | 'play'
 
 const PATHS: Record<IconName, React.ReactNode> = {
+  shield: (
+    <>
+      <path d="M12 3.5l7 2.6v5.6c0 4.4-3 7.6-7 8.8-4-1.2-7-4.4-7-8.8V6.1z" />
+      <path d="M8.8 12l2.2 2.2 4.2-4.4" />
+    </>
+  ),
+  sd: (
+    <>
+      <path d="M8 3.5h8.5a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V7z" />
+      <path d="M10 7v2.5M12.5 7v2.5M15 7v2.5" />
+    </>
+  ),
+  gamepad: (
+    <>
+      <rect x="2.5" y="7" width="19" height="10.5" rx="5.2" />
+      <path d="M7.5 10.2v4.2M5.4 12.3h4.2" />
+      <circle cx="15.5" cy="11.2" r=".9" fill="currentColor" />
+      <circle cx="17.8" cy="13.6" r=".9" fill="currentColor" />
+    </>
+  ),
+  box: (
+    <>
+      <path d="M3.5 7.5L12 3.5l8.5 4v9L12 20.5l-8.5-4z" />
+      <path d="M3.5 7.5L12 11.5l8.5-4M12 11.5v9" />
+    </>
+  ),
+  bag: (
+    <>
+      <path d="M5 8.5h14l-1 11a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19.5z" />
+      <path d="M9 8.5V7a3 3 0 0 1 6 0v1.5" />
+    </>
+  ),
+  cloud: <path d="M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6A3.8 3.8 0 0 1 17.2 18.5z" />,
+  folder: <path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />,
+  file: (
+    <>
+      <path d="M7 3.5h7l4.5 4.5v12.5H7a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 7 3.5z" />
+      <path d="M14 3.5V8h4.5M9 12.5h6M9 16h6" />
+    </>
+  ),
+  refresh: <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4.5H15" />,
+  play: <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   x: <path d="M6.5 6.5l11 11m0-11l-11 11" />,
   wrench: (

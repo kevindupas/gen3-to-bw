@@ -131,6 +131,19 @@ select.field:focus {
   animation: glow 1.8s ease-in-out infinite;
 }
 
+/* Trajet du transfert : tirets qui avancent de la 3G vers la 5G. */
+.flow-track {
+  background-color: color-mix(in srgb, var(--color-ink-600) 60%, transparent);
+  background-image: linear-gradient(90deg, transparent 0 35%, var(--color-accent) 35% 65%, transparent 65%);
+  background-size: 22px 100%;
+  animation: flow 0.9s linear infinite;
+}
+@keyframes flow {
+  to {
+    background-position: 22px 0;
+  }
+}
+
 /* Fond de l'appli : halos aux couleurs des jeux qui dérivent lentement + grille de points en fondu. */
 .app-bg {
   position: fixed;
@@ -195,6 +208,7 @@ select.field:focus {
 @media (prefers-reduced-motion: reduce) {
   .rise,
   .glow,
+  .flow-track,
   .app-bg .halo {
     animation: none;
   }

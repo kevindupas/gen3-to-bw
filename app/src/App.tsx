@@ -49,6 +49,15 @@ export default function App() {
     }))
   }, [app])
 
+  // Démo (dev) sur l'écran Transfert : simulation lancée une fois l'analyse prête.
+  const demoSim = useRef(false)
+  useEffect(() => {
+    if (!import.meta.env.DEV || import.meta.env.VITE_DEMO_SCREEN !== 'transfer' || demoSim.current) return
+    if (!app.analysis || app.busy || app.simulation) return
+    demoSim.current = true
+    void app.simulate()
+  }, [app])
+
   const toggleSprites = (on: boolean) => {
     setSprites(on)
     localStorage.setItem(SPRITES_KEY, on ? '1' : '0')
