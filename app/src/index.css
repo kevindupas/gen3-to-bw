@@ -116,70 +116,19 @@ select.field:focus {
   animation: rise 0.25s ease-out;
 }
 
-/* Fond de l'appli : halos bleus (aucune autre couleur) qui dérivent lentement + grille de points en fondu. */
+/* Fond de l'appli : bleu uni + grille de points. Aucun dégradé, aucun halo. */
 .app-bg {
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  overflow: hidden;
-  background: var(--color-ink-950);
-}
-.app-bg::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--color-ink-300) 22%, transparent) 1px,
-    transparent 1.4px
-  );
+  background-color: var(--color-ink-950);
+  background-image: radial-gradient(color-mix(in srgb, var(--color-ink-300) 16%, transparent) 1px, transparent 1.4px);
   background-size: 24px 24px;
-  mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 20%, transparent 85%);
-}
-.app-bg .halo {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(90px);
-  opacity: 0.55;
-  animation: drift 26s ease-in-out infinite alternate;
-}
-.app-bg .halo-e {
-  width: 620px;
-  height: 620px;
-  left: -180px;
-  top: -220px;
-  background: color-mix(in srgb, #2f6fd6 45%, transparent);
-}
-.app-bg .halo-b {
-  width: 700px;
-  height: 700px;
-  right: -240px;
-  top: 18%;
-  background: color-mix(in srgb, var(--color-accent) 28%, transparent);
-  animation-duration: 32s;
-  animation-delay: -8s;
-}
-.app-bg .halo-v {
-  width: 560px;
-  height: 560px;
-  left: 30%;
-  bottom: -320px;
-  background: color-mix(in srgb, #1e4fa8 40%, transparent);
-  animation-duration: 38s;
-  animation-delay: -15s;
-}
-@keyframes drift {
-  from {
-    transform: translate(0, 0) scale(1);
-  }
-  to {
-    transform: translate(60px, 40px) scale(1.12);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise,
-  .app-bg .halo {
+  .rise {
     animation: none;
   }
 }

@@ -75,11 +75,7 @@ export default function App() {
 
   return (
     <SpritesContext.Provider value={sprites}>
-      <div className="app-bg" aria-hidden="true">
-        <div className="halo halo-e" />
-        <div className="halo halo-b" />
-        <div className="halo halo-v" />
-      </div>
+      <div className="app-bg" aria-hidden="true" />
       <div className="flex h-full gap-3 p-3">
         <Rail
           onReport={() => void openReport()}
