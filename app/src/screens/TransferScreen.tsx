@@ -58,7 +58,7 @@ export function TransferScreen({ app }: { app: AppState }) {
 
         <div className="grid grid-cols-1 items-start gap-5 @5xl:grid-cols-[minmax(0,1fr)_340px]">
           {/* ---- Colonne gauche : contrôles avant écriture ---- */}
-          <aside className="space-y-4 @5xl:sticky @5xl:top-0 @5xl:order-2">
+          <aside className="space-y-4 @5xl:sticky @5xl:top-6 @5xl:order-2">
             <Card>
               <h3 className="mb-3 text-[13px] font-semibold text-ink-200">Avant d'écrire</h3>
               <ul className="space-y-2.5">
