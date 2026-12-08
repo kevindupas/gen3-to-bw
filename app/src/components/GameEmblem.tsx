@@ -1,10 +1,44 @@
-import { gameGradient, gameInfo } from '../lib/games'
+import { gameInfo } from '../lib/games'
 import { Sprite } from './Sprite'
 
 /**
- * Emblème d'un jeu : cartouche (GBA ou carte DS) aux couleurs du jeu, avec sa mascotte.
- * Fait maison, pas de logo officiel.
+ * Emblème d'un jeu : sa mascotte (sprite Noir/Blanc). En secours (sprites désactivés, hors ligne,
+ * jeu inconnu) : Poké Ball en pixel art aux couleurs du jeu, coupée en deux pour une save qui couvre
+ * deux versions. Dessin maison en SVG.
  */
+const BALL = [
+  '....KKKKKKKK....',
+  '..KKAAAAAAAAKK..',
+  '.KAAhhAAAAAAAaK.',
+  '.KAhHHhAAAAAAaK.',
+  'KAAhHHhAAAAAAaaK',
+  'KAAAhhAAAAAAAaaK',
+  'KAAAAAKKKKAAaaaK',
+  'KGGGGKWWWWKGGGGK',
+  'KGGGGKWWWWKGGggK',
+  'KLLLLLKKKKLLLLlK',
+  'KLLLLLLLLLLLLllK',
+  '.KLLLLLLLLLLLlK.',
+  '.KlLLLLLLLLLllK.',
+  '..KKllllllllKK..',
+  '....KKKKKKKK....',
+]
+
+function mix(hex: string, to: number, f: number): string {
+  const n = parseInt(hex.slice(1), 16)
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (to - v) * f))
+  return `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`
+}
+
+const FIXED: Record<string, string> = {
+  K: '#0b0d12',
+  G: '#3b414d',
+  g: '#2a2f39',
+  W: '#f4f6fa',
+  L: '#dcd8ea',
+  l: '#a9a5bf',
+}
+
 export function GameEmblem({
   game,
   size = 56,
@@ -15,42 +49,63 @@ export function GameEmblem({
   className?: string
 }) {
   const g = gameInfo(game)
-  const ds = g.kind === 'ds'
-  const w = ds ? size * 0.86 : size
+  const ball = <Ball game={game} size={size} className={className} />
+  if (g.mascot <= 0) return ball
   return (
     <div
-      className={`relative flex shrink-0 items-end justify-center overflow-hidden ring-1 ring-white/10 ${className}`}
-      style={{
-        width: w,
-        height: size,
-        background: gameGradient(g),
-        borderRadius: ds ? size * 0.1 : `${size * 0.12}px ${size * 0.12}px ${size * 0.2}px ${size * 0.2}px`,
-      }}
+      className={`flex shrink-0 items-center justify-center ${className}`}
+      style={{ width: size, height: size }}
       title={g.name}
     >
-      {/* Étiquette de la cartouche */}
-      {!ds && (
-        <div
-          className="absolute rounded-sm bg-black/20"
-          style={{ top: size * 0.07, left: size * 0.12, right: size * 0.12, height: size * 0.07 }}
-        />
-      )}
-      {g.mascot > 0 && (
-        <Sprite
-          species={g.mascot}
-          name={g.name}
-          size={Math.round(size * 0.95)}
-          className="relative -mb-[8%] drop-"
-          fallback={
-            <span
-              className="relative mb-[22%] px-1 text-center leading-none font-black tracking-tight"
-              style={{ color: g.fg, fontSize: Math.max(9, size * 0.2) }}
-            >
-              {g.short}
-            </span>
-          }
-        />
-      )}
+      <Sprite
+        species={g.mascot}
+        name={g.name}
+        size={size}
+        fill
+        className="scale-[1.25]"
+        fallback={<Ball game={game} size={size} />}
+      />
     </div>
+  )
+}
+
+function Ball({ game, size, className = '' }: { game: string; size: number; className?: string }) {
+  const g = gameInfo(game)
+  const [left, right = left] = g.ball
+  const rects: { x: number; y: number; c: string }[] = []
+  BALL.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      const ch = row[x]
+      if (ch === '.') continue
+      // Deux versions : séparation en biais, comme une Poké Ball « mi-partie ».
+      const base = x + (6 - y) * 0.5 < 8 ? left : right
+      const c =
+        ch === 'A'
+          ? base
+          : ch === 'a'
+            ? mix(base, 0, 0.3)
+            : ch === 'h'
+              ? mix(base, 255, 0.45)
+              : ch === 'H'
+                ? '#ffffff'
+                : FIXED[ch]
+      rects.push({ x, y, c })
+    }
+  })
+  return (
+    <svg
+      viewBox="0 -0.5 16 16"
+      width={size}
+      height={size}
+      shapeRendering="crispEdges"
+      className={`shrink-0 ${className}`}
+      role="img"
+      aria-label={g.name}
+    >
+      <title>{g.name}</title>
+      {rects.map((r) => (
+        <rect key={`${r.x}-${r.y}`} x={r.x} y={r.y} width={1.02} height={1.02} fill={r.c} />
+      ))}
+    </svg>
   )
 }

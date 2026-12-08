@@ -10,10 +10,21 @@ export type GameInfo = {
   to: string
   fg: string
   kind: 'gba' | 'ds'
+  /** Couleur(s) du haut de la Poké Ball : une par version (deux pour une save « paire »). */
+  ball: [string] | [string, string]
 }
 
 const GAMES: Record<string, GameInfo> = {
-  R: { name: 'Rubis', short: 'Rubis', mascot: 383, from: '#e0445b', to: '#6e1022', fg: '#fff', kind: 'gba' },
+  R: {
+    name: 'Rubis',
+    short: 'Rubis',
+    mascot: 383,
+    from: '#e0445b',
+    to: '#6e1022',
+    fg: '#fff',
+    kind: 'gba',
+    ball: ['#e0445b'],
+  },
   S: {
     name: 'Saphir',
     short: 'Saphir',
@@ -22,6 +33,7 @@ const GAMES: Record<string, GameInfo> = {
     to: '#132c66',
     fg: '#fff',
     kind: 'gba',
+    ball: ['#3f7fe0'],
   },
   RS: {
     name: 'Rubis/Saphir',
@@ -31,6 +43,7 @@ const GAMES: Record<string, GameInfo> = {
     to: '#132c66',
     fg: '#fff',
     kind: 'gba',
+    ball: ['#e0445b', '#3f7fe0'],
   },
   E: {
     name: 'Émeraude',
@@ -40,6 +53,7 @@ const GAMES: Record<string, GameInfo> = {
     to: '#0b4a2f',
     fg: '#fff',
     kind: 'gba',
+    ball: ['#2fb874'],
   },
   FR: {
     name: 'Rouge Feu',
@@ -49,6 +63,7 @@ const GAMES: Record<string, GameInfo> = {
     to: '#7c210c',
     fg: '#fff',
     kind: 'gba',
+    ball: ['#ef6a35'],
   },
   LG: {
     name: 'Vert Feuille',
@@ -58,6 +73,7 @@ const GAMES: Record<string, GameInfo> = {
     to: '#245614',
     fg: '#0d1f06',
     kind: 'gba',
+    ball: ['#9ccc55'],
   },
   FRLG: {
     name: 'Rouge Feu/Vert Feuille',
@@ -67,8 +83,18 @@ const GAMES: Record<string, GameInfo> = {
     to: '#245614',
     fg: '#fff',
     kind: 'gba',
+    ball: ['#ef6a35', '#9ccc55'],
   },
-  B: { name: 'Noir', short: 'Noir', mascot: 643, from: '#3a3f4b', to: '#07080b', fg: '#f2f4f8', kind: 'ds' },
+  B: {
+    name: 'Noir',
+    short: 'Noir',
+    mascot: 643,
+    from: '#3a3f4b',
+    to: '#07080b',
+    fg: '#f2f4f8',
+    kind: 'ds',
+    ball: ['#3a3f4b'],
+  },
   W: {
     name: 'Blanc',
     short: 'Blanc',
@@ -77,6 +103,7 @@ const GAMES: Record<string, GameInfo> = {
     to: '#aeb6c4',
     fg: '#14161b',
     kind: 'ds',
+    ball: ['#f2f4f8'],
   },
   B2: {
     name: 'Noir 2',
@@ -86,6 +113,7 @@ const GAMES: Record<string, GameInfo> = {
     to: '#05070c',
     fg: '#e8f1ff',
     kind: 'ds',
+    ball: ['#34425e'],
   },
   W2: {
     name: 'Blanc 2',
@@ -95,6 +123,7 @@ const GAMES: Record<string, GameInfo> = {
     to: '#e9a28c',
     fg: '#1b1310',
     kind: 'ds',
+    ball: ['#f4d3c6'],
   },
 }
 
@@ -108,6 +137,7 @@ export function gameInfo(code: string): GameInfo {
       to: '#131b2b',
       fg: '#fff',
       kind: 'gba',
+      ball: ['#5b6b8c'],
     }
   )
 }
