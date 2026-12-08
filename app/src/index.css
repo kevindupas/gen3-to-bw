@@ -123,7 +123,10 @@ select.field:focus {
   z-index: -1;
   pointer-events: none;
   background-color: var(--color-ink-950);
-  background-image: radial-gradient(color-mix(in srgb, var(--color-ink-300) 16%, transparent) 1px, transparent 1.4px);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--color-ink-300) 16%, transparent) 1px,
+    transparent 1.4px
+  );
   background-size: 24px 24px;
 }
 

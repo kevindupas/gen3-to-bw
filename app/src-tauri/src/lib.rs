@@ -15,6 +15,8 @@ pub fn run() {
             commands::apply,
             commands::default_output_path,
             commands::open_report,
+            commands::read_report,
+            commands::export_report,
             commands::reveal,
             commands::sprite,
             commands::journal_info,

@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { SpritesContext } from './lib/settings'
 import { Icon, type IconName } from './components/Icon'
 import { JournalSettings } from './components/JournalSettings'
-import { Rail, SavesList } from './components/Sidebar'
-import { api, errorMessage } from './api'
-import { Alert, Button, Modal, Spinner } from './components/ui'
+import { Rail } from './components/Rail'
+import { ReportModal } from './components/ReportModal'
+import { Alert, Button, Modal, Spinner, Toggle } from './components/ui'
 import { BwScreen } from './screens/BwScreen'
 import { PokemonScreen } from './screens/PokemonScreen'
 import { SavesScreen } from './screens/SavesScreen'
@@ -28,8 +28,7 @@ export default function App() {
   // Sprites activés par défaut ; désactivables dans les réglages (seul accès réseau de l'appli).
   const [sprites, setSprites] = useState(() => localStorage.getItem(SPRITES_KEY) !== '0')
   const [help, setHelp] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
-  const openReport = () => api.openReport().catch((e: unknown) => setNotice(errorMessage(e)))
+  const [report, setReport] = useState(false)
   const [settings, setSettings] = useState(() => import.meta.env.DEV && !!import.meta.env.VITE_DEMO_SETTINGS)
 
   const current = STEPS.findIndex((s) => s.id === screen)
@@ -78,15 +77,14 @@ export default function App() {
       <div className="app-bg" aria-hidden="true" />
       <div className="flex h-full gap-3 p-3">
         <Rail
-          onReport={() => void openReport()}
+          onReport={() => setReport(true)}
           onHelp={() => setHelp(true)}
           onSettings={() => setSettings(true)}
         />
-        <SavesList app={app} screen={screen} onOpen={(s) => enabled[s] && setScreen(s)} />
 
         <div className="relative flex min-w-0 flex-1 flex-col">
           {/* Étapes du transfert, en haut */}
-          <header className="flex min-h-[52px] shrink-0 items-center justify-center gap-3 pb-1">
+          <header data-tauri-drag-region className="flex min-h-[52px] shrink-0 items-center justify-center gap-3 pb-1">
             <nav className="flex items-center gap-0.5 rounded-2xl border border-ink-700 bg-ink-900/85 p-1">
               {STEPS.map((s, i) => {
                 const active = screen === s.id
@@ -150,19 +148,7 @@ export default function App() {
         </div>
       </div>
 
-      {notice && (
-        <Modal
-          title="Rapport"
-          onClose={() => setNotice(null)}
-          footer={
-            <Button variant="primary" onClick={() => setNotice(null)}>
-              Fermer
-            </Button>
-          }
-        >
-          <p className="text-[14px]">{notice}</p>
-        </Modal>
-      )}
+      {report && <ReportModal onClose={() => setReport(false)} />}
 
       {help && (
         <Modal
@@ -199,12 +185,9 @@ export default function App() {
           }
         >
           <label className="flex cursor-pointer items-start gap-3">
-            <input
-              type="checkbox"
-              className="mt-1"
-              checked={sprites}
-              onChange={(e) => toggleSprites(e.target.checked)}
-            />
+            <span className="mt-0.5">
+              <Toggle checked={sprites} onChange={toggleSprites} />
+            </span>
             <span>
               <span className="font-medium">Afficher les sprites (PokeAPI)</span>
               <span className="block text-[13px] text-ink-300">

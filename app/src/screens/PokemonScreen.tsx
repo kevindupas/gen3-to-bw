@@ -4,9 +4,10 @@ import type { MonResult } from '../bindings/MonResult'
 import { FixDialog } from '../components/FixDialog'
 import { Icon } from '../components/Icon'
 import { Sprite } from '../components/Sprite'
-import { Button, Modal } from '../components/ui'
+import { Button, Modal, Toggle } from '../components/ui'
 import { gameGradient, gameInfo } from '../lib/games'
-import { BADGES, badgeOf, monLabel, pad3, pad5 } from '../lib/ui'
+import { BADGES, badgeOf, FILTERS, monLabel, pad3, pad5, type Filter } from '../lib/ui'
+import { GameEmblem } from '../components/GameEmblem'
 import type { AppState } from '../state'
 
 /** Boîte affichée : numéro (1-indexé) ou équipe. */
@@ -46,6 +47,11 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
   }, [filter, shinyOnly, query])
 
   const saveMons = useMemo(() => mons.filter((m) => m.source.saveId === current?.id), [mons, current])
+  const counts = useMemo(() => {
+    const c = new Map<Filter, number>([['tous', saveMons.length]])
+    for (const m of saveMons) c.set(badgeOf(m), (c.get(badgeOf(m)) ?? 0) + 1)
+    return c
+  }, [saveMons])
   const easy = useMemo(() => {
     const list: [MonResult, MonFix][] = []
     for (const m of mons) {
@@ -95,6 +101,56 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_320px] gap-4 p-4 min-[1500px]:grid-cols-[minmax(0,1fr)_360px] min-[1500px]:gap-5 min-[1500px]:p-5">
         {/* ---- Centre : la boîte ---- */}
         <main className="flex min-h-0 flex-col gap-3">
+          <div className="flex shrink-0 flex-wrap items-center gap-3">
+            {saves.length > 1 && (
+              <div className="flex rounded-xl border border-ink-700 bg-ink-900 p-1">
+                {saves.map((sv, i) => (
+                  <button
+                    key={sv.id}
+                    type="button"
+                    onClick={() => {
+                      app.setCurrentSave(i)
+                      setView(1)
+                    }}
+                    className={`flex min-h-[34px] items-center gap-2 rounded-lg px-2.5 text-[14px] transition ${
+                      sv === current ? 'bg-ink-700 text-ink-100' : 'text-ink-300 hover:text-ink-100'
+                    }`}
+                  >
+                    <GameEmblem game={sv.game} size={24} />
+                    {sv.gameName}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="flex rounded-xl border border-ink-700 bg-ink-900 p-1">
+              {FILTERS.filter((f) => f === 'tous' || (counts.get(f) ?? 0) > 0).map((f) => {
+                const b = f === 'tous' ? null : BADGES[f]
+                const active = filter === f
+                return (
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => app.setPokemonFilter(f)}
+                    className={`flex min-h-[34px] items-center gap-2 rounded-lg px-3 text-[14px] transition ${
+                      active ? 'bg-ink-700 text-ink-100' : 'text-ink-300 hover:text-ink-100'
+                    }`}
+                  >
+                    <span style={{ color: b?.color ?? 'var(--color-accent)' }}>
+                      <Icon name={b?.icon ?? 'all'} size={15} strokeWidth={2.4} />
+                    </span>
+                    {b?.short ?? 'Tous'}
+                    <span className="text-[13px] text-ink-300 tabular-nums">{counts.get(f) ?? 0}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <input
+              className="field min-w-[200px] flex-1 pr-3"
+              placeholder="Espèce, surnom ou n°…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
           {easy.length > 0 && app.inventory?.bwSave && (
             <section className="rise flex shrink-0 items-center gap-3 rounded-xl border border-warn/40 bg-warn/10 px-4 py-2.5">
               <Icon name="wrench" size={18} className="text-warn" />
@@ -128,26 +184,19 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
               <NavButton label="Boîte suivante" dir="right" onClick={() => step(1)} />
             </header>
             <div className="flex shrink-0 items-center gap-4 border-b border-ink-700 px-4 py-2 text-ink-300">
-              <input
-                className="field w-[240px] pr-3"
-                placeholder="Espèce, surnom ou n°…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-              <label className="flex min-h-[34px] cursor-pointer items-center gap-2 text-[13px] text-ink-200">
-                <input type="checkbox" checked={shinyOnly} onChange={(e) => setShinyOnly(e.target.checked)} />
-                Chromatiques
+              <label className="flex min-h-[34px] cursor-pointer items-center gap-2.5 text-[14px] text-ink-200">
+                <Toggle checked={shinyOnly} onChange={setShinyOnly} />
+                Chromatiques seulement
                 <Icon name="sparkle" size={14} className="text-yellow-300" />
               </label>
               <span className="flex-1" />
-              <label className="flex min-h-[34px] cursor-pointer items-center gap-2 text-[13px] text-ink-200">
-                <input
-                  type="checkbox"
+              <label className="flex min-h-[34px] cursor-pointer items-center gap-2.5 text-[14px] text-ink-200">
+                Tout cocher dans {view === 'equipe' ? "l'équipe" : 'cette boîte'}
+                <Toggle
                   checked={allOn}
                   disabled={shownSelectable.length === 0}
-                  onChange={(e) => toggle(shown, e.target.checked)}
+                  onChange={(on) => toggle(shown, on)}
                 />
-                Tout cocher dans {view === 'equipe' ? "l'équipe" : 'cette boîte'}
               </label>
             </div>
             <div className="box-bg grid min-h-0 flex-1 grid-cols-6 grid-rows-5 gap-2 p-3">
@@ -522,9 +571,9 @@ function DetailPanel({
 
       <div className="min-h-0 flex-1 space-y-4 overflow-auto px-5 pb-5">
         {selectable(mon) && (
-          <label className="flex min-h-[38px] cursor-pointer items-center justify-between rounded-lg bg-ink-850 px-3 text-[13px]">
+          <label className="flex min-h-[40px] cursor-pointer items-center justify-between rounded-lg bg-ink-850 px-3 text-[14px]">
             Inclure dans le transfert
-            <input type="checkbox" checked={checked} onChange={(e) => onToggle(e.target.checked)} />
+            <Toggle checked={checked} onChange={onToggle} />
           </label>
         )}
 

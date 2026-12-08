@@ -63,11 +63,13 @@ export function Modal({
   children,
   onClose,
   footer,
+  wide = false,
 }: {
   title: string
   children: ReactNode
   onClose?: () => void
   footer: ReactNode
+  wide?: boolean
 }) {
   useEffect(() => {
     if (!onClose) return
@@ -77,9 +79,11 @@ export function Modal({
   }, [onClose])
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-      <div className="rise w-[640px] max-w-[92vw] rounded-2xl border border-ink-600 bg-ink-900 shadow-2xl">
+      <div
+        className={`rise ${wide ? 'w-[1000px]' : 'w-[640px]'} max-w-[92vw] rounded-2xl border border-ink-600 bg-ink-900 shadow-2xl`}
+      >
         <h2 className="border-b border-ink-700 px-6 py-4 text-lg font-semibold">{title}</h2>
-        <div className="max-h-[60vh] overflow-auto px-6 py-5">{children}</div>
+        <div className={`${wide ? 'max-h-[72vh]' : 'max-h-[60vh]'} overflow-auto px-6 py-5`}>{children}</div>
         <div className="flex justify-end gap-3 border-t border-ink-700 px-6 py-4">{footer}</div>
       </div>
     </div>
@@ -89,5 +93,41 @@ export function Modal({
 export function Spinner() {
   return (
     <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+  )
+}
+
+/** Interrupteur (à la place des cases à cocher). */
+export function Toggle({
+  checked,
+  onChange,
+  disabled = false,
+  label,
+}: {
+  checked: boolean
+  onChange: (on: boolean) => void
+  disabled?: boolean
+  label?: string
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={(e) => {
+        e.stopPropagation()
+        onChange(!checked)
+      }}
+      className={`relative inline-flex h-[22px] w-[38px] shrink-0 items-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-40 ${
+        checked ? 'bg-accent' : 'bg-ink-600'
+      }`}
+    >
+      <span
+        className={`absolute h-[16px] w-[16px] rounded-full bg-white shadow transition-transform ${
+          checked ? 'translate-x-[19px]' : 'translate-x-[3px]'
+        }`}
+      />
+    </button>
   )
 }

@@ -1,11 +1,14 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Fenêtre principale : dialogues d'ouverture/enregistrement uniquement. Le sidecar n'est lancé que par Rust (aucune permission shell côté front), et les rapports s'ouvrent via des commandes Rust.",
-  "windows": ["main"],
+  "description": "Fenêtre principale : dialogues d'ouverture/enregistrement uniquement. Le sidecar n'est lancé que par Rust (aucune permission shell côté front), et les rapports s'ouvrent via des commandes Rust. La fenêtre se déplace depuis le haut (barre de titre intégrée).",
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:default",
     "dialog:allow-open",
-    "dialog:allow-save"
+    "dialog:allow-save",
+    "core:window:allow-start-dragging"
   ]
 }

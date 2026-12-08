@@ -168,6 +168,36 @@ pub fn open_report(app: AppHandle) -> Result<(), AppError> {
         .map_err(|e| AppError::new("io", e.to_string()))
 }
 
+/// Contenu de report.md (dernier traitement), pour l'afficher dans l'appli.
+#[tauri::command]
+pub fn read_report(app: AppHandle) -> Result<String, AppError> {
+    let path = workdirs(&app)?.out.join("report.md");
+    std::fs::read_to_string(&path).map_err(|_| {
+        AppError::new(
+            "erreur",
+            "Aucun rapport pour l'instant : lance d'abord une simulation.",
+        )
+    })
+}
+
+/// Copie report.md vers `dest` (choisi par le dialogue « Enregistrer »). N'écrase jamais une save.
+#[tauri::command]
+pub fn export_report(app: AppHandle, dest: String) -> Result<(), AppError> {
+    let src = workdirs(&app)?.out.join("report.md");
+    let dest = PathBuf::from(&dest);
+    if !dest.is_absolute() {
+        return Err(AppError::new("securite", "Chemin absolu attendu."));
+    }
+    if dest
+        .extension()
+        .is_none_or(|e| !e.eq_ignore_ascii_case("md"))
+    {
+        return Err(AppError::new("securite", "Le rapport s'enregistre en .md."));
+    }
+    std::fs::copy(&src, &dest).map_err(|e| AppError::new("io", e.to_string()))?;
+    Ok(())
+}
+
 /// Montre un fichier (save écrite, copie de sauvegarde) dans le Finder.
 #[tauri::command]
 pub fn reveal(app: AppHandle, path: String) -> Result<(), AppError> {
