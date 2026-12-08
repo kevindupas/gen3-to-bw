@@ -25,6 +25,8 @@ public static class ReasonCode
     public const string Anomaly = "anomalie_conversion";
     public const string Duplicate = "doublon";
     public const string AlreadyInBw = "deja_dans_noir_blanc";
+    /// <summary>Déjà transféré lors d'un transfert précédent (journal).</summary>
+    public const string AlreadyTransferred = "deja_transfere";
     /// <summary>Correction demandée non permise (voir <see cref="Fixes"/>).</summary>
     public const string InvalidFix = "correction_invalide";
 }

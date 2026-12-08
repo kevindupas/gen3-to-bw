@@ -12,6 +12,7 @@ public static class Applier
     /// <summary>
     /// Seuls réglages actifs à l'écriture : mise à jour du Pokédex (vu + capturé, comme la vraie voie)
     /// et checksum du Pokémon. Pas d'adaptation au dresseur, pas de soins, pas de records.
+    /// En plus des Pokémon et du Pokédex, seuls les noms des boîtes de fournée changent (« Envoi 1 »…).
     /// </summary>
     public static readonly EntityImportSettings WriteSettings =
         EntityImportSettings.FromFlags(EntityImportFlags.Dex | EntityImportFlags.Checksum);
@@ -37,6 +38,17 @@ public static class Applier
                 throw new InvalidOperationException($"{t} n'est pas libre : refus d'écraser un Pokémon. Rien n'a été écrit.");
             sav.SetBoxSlotAtIndex(plan.Converted[mon.Id].Clone(), box, slot, WriteSettings);
             written++;
+        }
+
+        // Boîtes de fournée renommées « Envoi 1 », « Envoi 2 »… pour les passages de Poké Transporter.
+        if (sav is IBoxDetailName names)
+        {
+            foreach (var pass in plan.Transporter.Passes)
+            {
+                if (pass.BoxName.Length > Transporter.MaxBoxNameLength)
+                    throw new InvalidOperationException($"Nom de boîte trop long : {pass.BoxName}.");
+                names.SetBoxName(pass.Box - 1, pass.BoxName);
+            }
         }
 
         var bytes = sav.Write().ToArray();
@@ -96,6 +108,20 @@ public static class Verifier
                 }
             }
         }
+
+        // Noms des boîtes : « Envoi N » pour les boîtes de fournée, inchangés ailleurs.
+        if (before is IBoxDetailNameRead nb && sav is IBoxDetailNameRead na)
+        {
+            var renamed = plan.Transporter.Passes.ToDictionary(p => p.Box - 1, p => p.BoxName);
+            for (int b = 0; b < before.BoxCount; b++)
+            {
+                var expected = renamed.TryGetValue(b, out var n) ? n : nb.GetBoxName(b);
+                if (na.GetBoxName(b) != expected)
+                    errors.Add($"Boîte {b + 1} : nom « {na.GetBoxName(b)} », attendu « {expected} ».");
+            }
+        }
+        if (sav.BoxesUnlocked != before.BoxesUnlocked)
+            errors.Add("Le nombre de boîtes débloquées a changé.");
 
         var partyBefore = before.PartyData;
         var partyAfter = sav.PartyData;

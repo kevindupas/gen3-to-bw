@@ -36,6 +36,8 @@ public sealed record ReportDocument
     public IReadOnlyList<BwBox>? BwBoxes { get; init; }
     /// <summary>Chemin absolu de report.md.</summary>
     public string? ReportPath { get; init; }
+    /// <summary>Passages de Poké Transporter (plan et apply).</summary>
+    public TransporterPlan? TransporterPlan { get; init; }
 }
 
 public sealed record ApplyInfo(string OutputPath, string Sha256, int Written, bool Verified, IReadOnlyList<string> VerificationErrors);
@@ -87,6 +89,7 @@ public static class Report
             Warnings = plan.Warnings,
             BackupDir = backupDir,
             BwBoxes = SaveLoader.GetBwBoxes(plan.Bw.Sav),
+            TransporterPlan = plan.Transporter,
             Apply = apply is null ? null : new ApplyInfo(apply.OutputPath, apply.Sha256, apply.Written, apply.Verified, apply.VerificationErrors),
         };
     }
@@ -166,6 +169,9 @@ public static class Report
             sb.AppendLine($"Copie des saves d'entrée : `{d.BackupDir}`");
             sb.AppendLine();
         }
+
+        if (d.TransporterPlan is { PassCount: > 0 } tp)
+            TransporterSection(sb, tp, d.Gen3Saves);
 
         foreach (var save in d.Gen3Saves)
         {
@@ -251,6 +257,35 @@ public static class Report
         }
 
         return sb.ToString();
+    }
+
+    private static void TransporterSection(StringBuilder sb, TransporterPlan tp, IReadOnlyList<SaveSummary> saves)
+    {
+        sb.AppendLine("## 📦 Plan Poké Transporter");
+        sb.AppendLine();
+        sb.AppendLine($"Poké Transporter n'envoie que la **boîte 1** (30 Pokémon maximum). **{tp.PassCount} passage{(tp.PassCount > 1 ? "s" : "")}** nécessaire{(tp.PassCount > 1 ? "s" : "")}.");
+        sb.AppendLine();
+        if (tp.Box1Occupied > 0)
+        {
+            sb.AppendLine($"> ⚠️ La boîte 1 contient déjà {tp.Box1Occupied} Pokémon : vide-la en jeu avant le premier passage, sinon Transporter les enverra aussi.");
+            sb.AppendLine();
+        }
+        sb.AppendLine("### Procédure");
+        sb.AppendLine();
+        for (int i = 0; i < tp.Procedure.Count; i++)
+            sb.AppendLine($"{i + 1}. {tp.Procedure[i]}");
+        sb.AppendLine();
+        var names = saves.ToDictionary(s => s.Id, s => s.GameName);
+        foreach (var p in tp.Passes)
+        {
+            sb.AppendLine($"### Passage {p.Pass}/{tp.PassCount} : boîte {p.Box} « {p.BoxName} » ({p.Mons.Count} Pokémon)");
+            sb.AppendLine();
+            sb.AppendLine("| Pokémon | Surnom | Niv. | Save d'origine |");
+            sb.AppendLine("|---|---|---|---|");
+            foreach (var m in p.Mons)
+                sb.AppendLine($"| {m.SpeciesName}{(m.IsShiny ? " ✨" : "")} | {(m.IsNicknamed ? Esc(m.Nickname) : "")} | {m.Level} | {(names.TryGetValue(m.SaveId, out var g) ? $"{Esc(m.SaveId)} ({g})" : Esc(m.SaveId))} |");
+            sb.AppendLine();
+        }
     }
 
     private static void MonTable(StringBuilder sb, List<MonResult> mons, bool withTarget)

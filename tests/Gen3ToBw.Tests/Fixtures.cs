@@ -28,7 +28,7 @@ public sealed class Workspace : IDisposable
         try { Directory.Delete(Root, recursive: true); } catch (IOException) { }
     }
 
-    public EngineOptions Options(int startBox = 1, IReadOnlySet<string>? only = null) => new()
+    public EngineOptions Options(int startBox = EngineOptions.DefaultStartBox, IReadOnlySet<string>? only = null) => new()
     {
         Gen3Paths = Directory.GetFiles(Gen3Dir, "*.sav"),
         BwPath = BwPath,

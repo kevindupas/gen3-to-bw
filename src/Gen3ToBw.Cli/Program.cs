@@ -59,6 +59,7 @@ public static class Program
             Only = o.Only,
             StartBox = o.StartBox,
             Fixes = o.Fixes,
+            AlreadyTransferred = o.JournalPath is null ? new Dictionary<(uint, ushort, ushort), JournalEntry>() : Journal.Index(Journal.Load(o.JournalPath)),
         };
 
         if (o.Mode == "list")
@@ -101,6 +102,12 @@ public static class Program
         }
 
         var result = Applier.Apply(plan, o.OutputPath);
+        // Journal : seulement après une écriture vérifiée.
+        if (result.Verified && o.JournalPath is not null)
+        {
+            Journal.Append(o.JournalPath, Journal.FromApply(plan, result));
+            Log(o, $"Journal des transferts mis à jour : {Path.GetFullPath(o.JournalPath)}");
+        }
         var final = Report.Write(Report.FromPlan("apply", plan, backupDir, result), o.OutDir);
         Emit(o, final);
         return result.Verified ? ExitOk : ExitBlocked;
@@ -142,6 +149,8 @@ public static class Program
             Console.WriteLine($"\nTotal : {sum.Transferred} Pokémon, {sum.FreeSlotsBefore} places libres → {sum.FreeSlotsAfter} après.");
             foreach (var m in d.Mons.Where(m => m.Status == MonStatus.Refused))
                 Console.WriteLine($"  ❌ {m.Id} {m.Info.SpeciesName} : {string.Join(" / ", m.Reasons.Select(r => r.Message))}");
+            if (d.TransporterPlan is { PassCount: > 0 } tp)
+                Console.WriteLine($"\nPoké Transporter : {tp.PassCount} passage(s), boîtes {string.Join(", ", tp.Passes.Select(p => $"{p.Box} « {p.BoxName} »"))}.");
         }
 
         foreach (var w in d.Warnings)
@@ -197,7 +206,8 @@ public sealed class CliOptions
     public string BackupsDir { get; private set; } = "backups";
     public string? From { get; private set; }
     public HashSet<string>? Only { get; private set; }
-    public int StartBox { get; private set; } = 1;
+    public int StartBox { get; private set; } = EngineOptions.DefaultStartBox;
+    public string? JournalPath { get; private set; }
     public Dictionary<string, MonFix> Fixes { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, string> GameOverrides { get; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -225,7 +235,9 @@ public sealed class CliOptions
           --selection <json>   Sélection depuis un fichier JSON : tableau d'identifiants, ou
                                { "only": [...], "fixes": { "<id>": { "forgetHms": true, "replacement": 33, "removeMail": true } } }
                                (corrections : oublier les CS, réapprendre une attaque de niveau, retirer la Lettre)
-          --start-box <N>      Boîte de départ dans Noir/Blanc (défaut : 1)
+          --start-box <N>      Boîte de départ dans Noir/Blanc (défaut : 2, la boîte 1 reste libre pour Poké Transporter)
+          --journal <fichier>  Journal des transferts : les Pokémon déjà transférés sont ignorés,
+                               et ceux écrits par apply (vérifiés) y sont ajoutés
           --game <fich>=<jeu>  Préciser le jeu d'une save ambiguë : FR, LG, R ou S (répétable)
           --json               Sortie JSON sur stdout (pour l'interface)
           --yes                Pas de confirmation pour apply
@@ -267,6 +279,7 @@ public sealed class CliOptions
                 case "--bw": o.BwPath = Next(); o.BwExplicit = true; break;
                 case "--gen3": o.Gen3Files.Add(Next()); break;
                 case "--out": o.OutDir = Next(); break;
+                case "--journal": o.JournalPath = Next(); break;
                 case "--output": o.Output = Next(); break;
                 case "--backups": o.BackupsDir = Next(); break;
                 case "--only": o.AddOnly(Next().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)); break;

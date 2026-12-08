@@ -41,7 +41,7 @@ public class EngineTests : IDisposable
     }
 
     [Fact]
-    public void Pokemon_legal_converti_et_place_en_boite_1()
+    public void Pokemon_legal_converti_et_place_en_boite_2_la_boite_1_reste_libre()
     {
         var mon = Fixtures.LegalMon(_e);
         _e.SetBoxSlotAtIndex(mon, 2, 4);
@@ -53,7 +53,7 @@ public class EngineTests : IDisposable
         var r = Assert.Single(plan.Mons);
         Assert.Equal(MonStatus.Ok, r.Status);
         Assert.Equal("Pokemon Emeraude:3:5", r.Id);
-        Assert.Equal(new TargetSlot(1, 1), r.Target);
+        Assert.Equal(new TargetSlot(2, 1), r.Target);
         Assert.True(plan.CanApply);
         Assert.Empty(plan.Warnings);
     }
@@ -164,7 +164,7 @@ public class EngineTests : IDisposable
     }
 
     [Fact]
-    public void Ne_jamais_ecraser_place_dans_les_trous_et_respecte_start_box()
+    public void Boite_deja_occupee_sautee_en_entier_et_start_box_respecte()
     {
         _e.SetBoxSlotAtIndex(Fixtures.LegalMon(_e, Species.Zigzagoon), 0, 0);
         _e.SetBoxSlotAtIndex(Fixtures.LegalMon(_e, Species.Wurmple), 0, 1);
@@ -174,8 +174,10 @@ public class EngineTests : IDisposable
 
         var plan = Engine.Plan(_ws.Options(startBox: 3));
 
-        Assert.Equal(new TargetSlot(3, 2), plan.Mons[0].Target);
-        Assert.Equal(new TargetSlot(3, 3), plan.Mons[1].Target);
+        // La boîte 3 contient déjà un Pokémon : jamais de mélange, on passe à la boîte 4.
+        Assert.Equal(new TargetSlot(4, 1), plan.Mons[0].Target);
+        Assert.Equal(new TargetSlot(4, 2), plan.Mons[1].Target);
+        Assert.Equal([3], plan.Transporter.SkippedBoxes);
     }
 
     [Fact]

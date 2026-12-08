@@ -48,13 +48,16 @@ public class ApplyTests : IDisposable
         // Rechargement indépendant.
         var after = SaveLoader.LoadBw(_ws.OutputPath).Sav;
         Assert.Equal(existing.Data.ToArray(), after.GetBoxSlotAtIndex(0, 0).Data.ToArray());
-        var a = after.GetBoxSlotAtIndex(0, 1);
-        var b = after.GetBoxSlotAtIndex(0, 2);
+        // Boîte 1 laissée à Poké Transporter : fournée 1 en boîte 2, renommée « Envoi 1 ».
+        var a = after.GetBoxSlotAtIndex(1, 0);
+        var b = after.GetBoxSlotAtIndex(1, 1);
         Assert.Equal((ushort)Species.Zigzagoon, a.Species);
         Assert.Equal((ushort)Species.Wurmple, b.Species);
         Assert.True(new LegalityAnalysis(a).Valid);
         Assert.True(new LegalityAnalysis(b).Valid);
-        Assert.Equal(0, after.GetBoxSlotAtIndex(0, 3).Species); // le Pokémon avec CS n'est pas passé
+        Assert.Equal(0, after.GetBoxSlotAtIndex(1, 2).Species); // le Pokémon avec CS n'est pas passé
+        Assert.Equal("Envoi 1", ((IBoxDetailNameRead)after).GetBoxName(1));
+        Assert.Equal(((IBoxDetailNameRead)SaveLoader.LoadBw(_ws.BwPath).Sav).GetBoxName(2), ((IBoxDetailNameRead)after).GetBoxName(2));
     }
 
     [Fact]
@@ -83,6 +86,7 @@ public class ApplyTests : IDisposable
         Assert.Equal(before.Length, after.Length);
 
         // Blocs autorisés à changer : boîtes 1 à 24, Pokédex (55) et table des checksums (69).
+        // Plus les noms des boîtes « Envoi N » (bloc 0), voir plus bas.
         var blocks = ((SAV5BW)SaveLoader.LoadBw(_ws.BwPath).Sav).Blocks.BlockInfo;
         var allowed = new List<(int Start, int End)>();
         foreach (var id in Enumerable.Range(1, 24).Append(55).Append(69))
@@ -91,6 +95,14 @@ public class ApplyTests : IDisposable
             int end = id + 1 < blocks.Count ? blocks[id + 1].Offset : start + blocks[id].Length + 0x10;
             allowed.Add((start, end));
         }
+        // Bloc 0 (BoxLayout5) : seulement le nom (0x14 octets, à 4 + 0x28 × boîte) des boîtes de fournée renommées,
+        // plus le pied de bloc (checksum).
+        foreach (var pass in plan.Transporter.Passes)
+        {
+            int nameStart = blocks[0].Offset + 4 + 0x28 * (pass.Box - 1);
+            allowed.Add((nameStart, nameStart + 0x14));
+        }
+        allowed.Add((blocks[0].Offset + blocks[0].Length - 0x10, blocks[1].Offset));
 
         var unexpected = new List<string>();
         for (int i = 0; i < before.Length; i++)

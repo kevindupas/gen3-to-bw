@@ -12,8 +12,14 @@ public sealed record EngineOptions
     public IReadOnlyDictionary<string, string> GameOverrides { get; init; } = new Dictionary<string, string>();
     /// <summary>Sélection (--only) : identifiants <c>save:boîte:emplacement</c>. Null = tout.</summary>
     public IReadOnlySet<string>? Only { get; init; }
-    /// <summary>Boîte de départ dans Noir/Blanc (1-indexée).</summary>
-    public int StartBox { get; init; } = 1;
+    /// <summary>
+    /// Boîte de départ dans Noir/Blanc (1-indexée). 2 par défaut : la boîte 1 reste libre pour Poké Transporter.
+    /// </summary>
+    public int StartBox { get; init; } = DefaultStartBox;
+    public const int DefaultStartBox = 2;
+    /// <summary>Journal des Pokémon déjà transférés (clé PID + TID/SID).</summary>
+    public IReadOnlyDictionary<(uint, ushort, ushort), JournalEntry> AlreadyTransferred { get; init; } =
+        new Dictionary<(uint, ushort, ushort), JournalEntry>();
     /// <summary>Corrections demandées par Pokémon (identifiant → correction).</summary>
     public IReadOnlyDictionary<string, MonFix> Fixes { get; init; } = new Dictionary<string, MonFix>();
 }
@@ -30,6 +36,7 @@ public sealed record PlanResult
     public required bool NationalDexUnlocked { get; init; }
     public required IReadOnlyList<string> Warnings { get; init; }
     public required int StartBox { get; init; }
+    public required TransporterPlan Transporter { get; init; }
 
     internal LoadedSave Bw { get; init; } = null!;
     internal IReadOnlyList<LoadedSave> Gen3 { get; init; } = [];
@@ -156,6 +163,15 @@ public static class Engine
             }
 
             var key = (pk3.PID, pk3.TID16, pk3.SID16);
+            if (o.AlreadyTransferred.TryGetValue(key, out var done))
+            {
+                results.Add(new MonResult
+                {
+                    Id = slot.Id, Source = slot, Info = info, Status = MonStatus.Duplicate, Item = outcome.Item, Fixable = fixable, FixesApplied = applied,
+                    Reasons = [new Reason(ReasonCode.AlreadyTransferred, $"Déjà transféré le {done.TransferredAt:dd/MM/yyyy} (journal des transferts).")],
+                });
+                continue;
+            }
             if (existing.Contains(key))
             {
                 results.Add(new MonResult
@@ -180,19 +196,28 @@ public static class Engine
             results.Add(new MonResult { Id = slot.Id, Source = slot, Info = info, Status = MonStatus.Ok, Reasons = [], Item = outcome.Item, Fixable = fixable, FixesApplied = applied });
         }
 
-        // Placement : emplacements vides, à partir de la boîte de départ, dans l'ordre save → boîte → emplacement.
-        var free = FreeSlots(bw.Sav, o.StartBox);
+        // Placement par fournées de 30 pour Poké Transporter : uniquement dans des boîtes entièrement vides
+        // et débloquées, à partir de la boîte de départ, chaque boîte remplie avant la suivante,
+        // dans l'ordre save → boîte → emplacement.
+        var (batchBoxes, skipped) = Transporter.BatchBoxes(bw.Sav, o.StartBox);
+        int slots = bw.Sav.BoxSlotCount;
+        int capacity = batchBoxes.Count * slots;
         int needed = results.Count(r => r.Status == MonStatus.Ok);
-        int missing = Math.Max(0, needed - free.Count);
+        int missing = Math.Max(0, needed - capacity);
         if (missing == 0)
         {
             int i = 0;
             for (int r = 0; r < results.Count; r++)
             {
-                if (results[r].Status == MonStatus.Ok)
-                    results[r] = results[r] with { Target = free[i++] };
+                if (results[r].Status != MonStatus.Ok)
+                    continue;
+                results[r] = results[r] with { Target = new TargetSlot(batchBoxes[i / slots], i % slots + 1) };
+                i++;
             }
         }
+        int unlocked = Transporter.UnlockedBoxes(bw.Sav);
+        int box1 = Transporter.Box1Occupied(bw.Sav);
+        var transporter = Transporter.Build(results, box1, unlocked, skipped);
 
         var warnings = saves.SelectMany(s => s.Summary.Warnings).ToList();
         bool national = bw.Sav is SAV5 s5 && s5.Zukan.IsNationalDexUnlocked;
@@ -200,8 +225,12 @@ public static class Engine
             warnings.Add(NationalDexWarning);
         foreach (var s in saves.Where(s => s.Summary.GameAmbiguous))
             warnings.Add($"{s.Summary.Id} : jeu ambigu ({s.Summary.GameName}). Précise-le avec --game {Path.GetFileName(s.Summary.Path)}=FR|LG|R|S, ou renomme le fichier (ex. « Rouge Feu.sav »).");
+        if (box1 > 0)
+            warnings.Add($"La boîte 1 de ta save Noir/Blanc contient déjà {box1} Pokémon : Poké Transporter les enverrait aussi au premier passage. Vide-la en jeu avant de commencer.");
+        if (unlocked < bw.Sav.BoxCount)
+            warnings.Add($"Seules les {unlocked} premières boîtes sont débloquées dans ta save Noir/Blanc : les boîtes {unlocked + 1} à {bw.Sav.BoxCount} ne sont pas utilisées.");
         if (missing > 0)
-            warnings.Add($"Pas assez de place dans Noir/Blanc : {needed} Pokémon à placer, {free.Count} emplacements libres à partir de la boîte {o.StartBox}. Il manque {missing} emplacement(s).");
+            warnings.Add($"Pas assez de place dans Noir/Blanc : {needed} Pokémon à placer, soit {(needed + slots - 1) / slots} boîte(s) vide(s), mais seulement {batchBoxes.Count} boîte(s) entièrement vide(s) et débloquée(s) à partir de la boîte {o.StartBox}. Il manque {missing} place(s) : décoche des Pokémon, ou fais le transfert en plusieurs fois.");
 
         return new PlanResult
         {
@@ -209,12 +238,13 @@ public static class Engine
             BwSave = bw.Summary,
             Mons = results,
             EmptySlotsSkipped = empty,
-            FreeSlots = free.Count,
+            FreeSlots = capacity,
             Needed = needed,
             Missing = missing,
             NationalDexUnlocked = national,
             Warnings = warnings,
             StartBox = o.StartBox,
+            Transporter = transporter,
             Bw = bw,
             Gen3 = saves,
             Converted = converted,
@@ -250,17 +280,6 @@ public static class Engine
             };
             return false;
         }
-    }
-
-    /// <summary>Emplacements libres (1-indexés) : vides et non protégés en écriture.</summary>
-    public static List<TargetSlot> FreeSlots(SaveFile sav, int startBox)
-    {
-        var list = new List<TargetSlot>();
-        for (int b = startBox - 1; b < sav.BoxCount; b++)
-            for (int s = 0; s < sav.BoxSlotCount; s++)
-                if (sav.GetBoxSlotAtIndex(b, s).Species == 0 && !sav.IsBoxSlotOverwriteProtected(b, s))
-                    list.Add(new TargetSlot(b + 1, s + 1));
-        return list;
     }
 
     private static void AddKey(HashSet<(uint, ushort, ushort)> set, PKM pk)
