@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import type { MonResult } from '../bindings/MonResult'
 import { Sprite } from '../components/Sprite'
 import { Alert, Button, Panel, Spinner, Stat } from '../components/ui'
@@ -32,6 +32,13 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
   const wanted = app.selected.size
   const toPlace = sim?.summary?.transferred ?? null
   const missing = sim?.summary?.missing ?? Math.max(0, wanted - free)
+
+  // Simulation relancée d'elle-même dès qu'elle manque (boîte de départ ou sélection changée) :
+  // l'aperçu n'est jamais vide. Lecture seule, rien n'est écrit. Pas de relance en boucle sur une erreur.
+  const { simulate, busy, error } = app
+  useEffect(() => {
+    if (bw && !sim && !busy && !error && wanted > 0) void simulate()
+  }, [bw, sim, busy, error, wanted, simulate])
 
   if (!bw) return <p className="p-10 text-ink-300">Ajoute d'abord la save Noir/Blanc.</p>
   const g = gameInfo(bw.game)
