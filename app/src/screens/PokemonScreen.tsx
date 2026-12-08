@@ -568,7 +568,7 @@ function DetailPanel({
         </span>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-auto px-5 pb-5">
+      <div className="min-h-0 flex-1 space-y-4 overflow-auto px-5 pt-4 pb-5">
         {selectable(mon) && (
           <label className="flex min-h-[40px] cursor-pointer items-center justify-between rounded-lg bg-ink-850 px-3 text-[14px]">
             Inclure dans le transfert
