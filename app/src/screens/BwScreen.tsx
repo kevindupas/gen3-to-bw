@@ -38,7 +38,7 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 @6xl:p-6">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 pb-0 @6xl:p-6 @6xl:pb-0">
         <div className="flex flex-wrap items-end gap-3">
           <div
             className="flex items-center gap-3 rounded-xl py-1.5 pr-5 pl-1.5"
@@ -102,7 +102,7 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
           </Alert>
         )}
 
-        <div className="grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(250px,1fr))] content-start gap-4 overflow-auto p-1 pr-2">
+        <div className="grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(250px,1fr))] content-start gap-4 overflow-auto p-1 pr-2 pb-4">
           {boxes.map((b) => {
             const occupied = new Map(b.occupied.map((o) => [o.slot, o]))
             const before = b.box < app.startBox
