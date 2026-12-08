@@ -1,11 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { MonFix } from '../bindings/MonFix'
 import type { MonResult } from '../bindings/MonResult'
 import { FixDialog } from '../components/FixDialog'
 import { Icon } from '../components/Icon'
 import { Sprite } from '../components/Sprite'
 import { Button, Modal, Toggle } from '../components/ui'
-import { gameGradient, gameInfo } from '../lib/games'
 import { BADGES, badgeOf, FILTERS, monLabel, pad3, pad5, type Filter } from '../lib/ui'
 import { GameEmblem } from '../components/GameEmblem'
 import type { AppState } from '../state'
@@ -32,6 +31,13 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
   const [bulk, setBulk] = useState(false)
 
   const filter = app.pokemonFilter
+  // Échap ferme la fiche.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setFocusId(null)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   const current = saves[Math.min(app.currentSave, saves.length - 1)]
   const { mons, selected, setSelection } = app
 
@@ -152,13 +158,13 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
             />
           </div>
           {easy.length > 0 && app.inventory?.bwSave && (
-            <section className="rise flex shrink-0 items-center gap-3 rounded-xl border border-warn/40 bg-warn/10 px-4 py-2.5">
+            <section className="rise flex shrink-0 items-center gap-3 rounded-xl border border-warn/40 bg-warn/10 px-4 py-2.5 [@media(max-height:760px)]:py-1.5">
               <Icon name="wrench" size={18} className="text-warn" />
               <div className="min-w-0 flex-1 text-[14px]">
                 <span className="font-semibold text-warn">
                   {easy.length} correction{easy.length > 1 ? 's' : ''} en un clic
                 </span>
-                <span className="text-ink-200">
+                <span className="hidden text-ink-200 @6xl:inline [@media(max-height:760px)]:hidden">
                   {' '}
                   · CS à oublier ou Lettre à retirer, sur une copie : ta save 3G ne bouge pas.
                 </span>
@@ -171,12 +177,14 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
           <div className="flex min-h-[340px] flex-1 flex-col overflow-hidden rounded-2xl border border-ink-700 bg-ink-900">
             <header
               className="flex shrink-0 items-center gap-4 px-3 py-1.5 [@media(min-height:760px)]:px-4 [@media(min-height:760px)]:py-2"
-              style={{ background: `${gameGradient(gameInfo(current.game))}` }}
+              style={{ background: '#1f5fae' }}
             >
               <NavButton label="Boîte précédente" dir="left" onClick={() => step(-1)} />
-              <div className="min-w-0 flex-1 text-center" style={{ color: gameInfo(current.game).fg }}>
-                <div className="truncate text-xl font-bold drop-shadow">{title}</div>
-                <div className="text-[12px] opacity-80">
+              <div className="min-w-0 flex-1 text-center" style={{ color: '#fff' }}>
+                <div className="truncate text-xl font-bold [@media(max-height:760px)]:text-[16px]">
+                  {title}
+                </div>
+                <div className="text-[12px] opacity-80 [@media(max-height:760px)]:hidden">
                   {view === 'equipe' ? 'Équipe' : `Boîte ${view} sur ${boxes.length}`} · {shown.length}{' '}
                   Pokémon
                 </div>
@@ -248,6 +256,14 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
         </main>
 
         {/* ---- Droite : fiche (panneau par-dessus la boîte quand c'est étroit) ---- */}
+        {focus && (
+          <button
+            type="button"
+            aria-label="Fermer la fiche"
+            onClick={() => setFocusId(null)}
+            className="absolute inset-0 z-20 cursor-default bg-black/55 @5xl:hidden"
+          />
+        )}
         <div
           className={
             focus
@@ -259,9 +275,9 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
             <button
               type="button"
               onClick={() => setFocusId(null)}
-              className="mb-2 flex min-h-[34px] items-center gap-2 self-end rounded-lg bg-ink-800 px-3 text-[13px] text-ink-200 hover:bg-ink-700 @5xl:hidden"
+              className="mb-2 flex min-h-[40px] items-center justify-center gap-2 rounded-xl bg-ink-100 px-4 text-[14px] font-semibold text-ink-950 shadow-lg transition hover:bg-white @5xl:hidden"
             >
-              <Icon name="x" size={14} /> Fermer la fiche
+              <Icon name="x" size={16} strokeWidth={2.6} /> Fermer la fiche
             </button>
           )}
           <DetailPanel
@@ -276,7 +292,7 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
       </div>
 
       {/* ---- Barre du bas ---- */}
-      <footer className="flex items-center gap-4 border-t border-ink-700 bg-ink-950 px-6 py-3">
+      <footer className="flex flex-wrap items-center gap-4 border-t border-ink-700 bg-ink-950 px-6 py-3 [@media(max-height:760px)]:py-2">
         <div className="flex items-baseline gap-2">
           <span className="text-2xl font-bold text-accent tabular-nums">{totals.selected}</span>
           <span className="text-[13px] text-ink-300">
@@ -364,7 +380,7 @@ function NavButton({ label, dir, onClick }: { label: string; dir: 'left' | 'righ
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/25 text-white transition hover:bg-black/40"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/25 text-white transition hover:bg-black/40 [@media(max-height:760px)]:h-8 [@media(max-height:760px)]:w-8"
     >
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
         <path
@@ -426,7 +442,7 @@ function MonCell({
             e.stopPropagation()
             onToggle(!checked)
           }}
-          className={`absolute top-1.5 left-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 text-[11px] font-bold transition ${
+          className={`absolute top-1.5 left-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full border-2 text-[11px] font-bold transition ${
             checked
               ? 'border-accent bg-accent text-ink-950'
               : 'border-ink-500 bg-ink-900 text-transparent hover:border-accent'
@@ -436,7 +452,7 @@ function MonCell({
         </button>
       ) : (
         <span
-          className="absolute top-1.5 left-1.5 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-ink-950"
+          className="absolute top-1.5 left-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-ink-950"
           style={{ background: b.color }}
         >
           <Icon name={b.icon} size={12} strokeWidth={3} />
@@ -458,14 +474,18 @@ function MonCell({
           title="Corrigé avant transfert"
         />
       )}
-      <Sprite
-        species={mon.info.species}
-        shiny={mon.info.isShiny}
-        name={mon.info.speciesName}
-        size={64}
-        className="max-h-[80%] transition group-hover:scale-110"
-      />
-      <span className="absolute bottom-1 left-2 text-[10px] font-semibold text-ink-300">
+      {/* Le sprite remplit la case (les sprites Noir/Blanc ont beaucoup de marge transparente). */}
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden p-1">
+        <Sprite
+          species={mon.info.species}
+          shiny={mon.info.isShiny}
+          name={mon.info.speciesName}
+          size={64}
+          fill
+          className="scale-[1.7] transition group-hover:scale-[1.85]"
+        />
+      </div>
+      <span className="absolute bottom-1 left-2 z-10 text-[11px] font-semibold text-ink-200">
         N.{mon.info.level}
       </span>
       {/* Liseré de statut */}

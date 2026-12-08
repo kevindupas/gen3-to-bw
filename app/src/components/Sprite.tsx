@@ -26,6 +26,8 @@ type Props = {
   className?: string
   /** Affiché à la place du sprite s'il n'est pas disponible. */
   fallback?: ReactNode
+  /** Remplit son conteneur (la taille suit la case) au lieu d'une taille fixe. */
+  fill?: boolean
 }
 
 /** Sprite Noir/Blanc si activé et disponible, sinon numéro de Pokédex + nom. */
@@ -38,6 +40,7 @@ export function Sprite({
   animated = false,
   className = '',
   fallback,
+  fill = false,
 }: Props) {
   const enabled = useContext(SpritesContext)
   const [src, setSrc] = useState<{ key: string; url: string | null } | null>(null)
@@ -67,7 +70,11 @@ export function Sprite({
         height={size}
         draggable={false}
         className={`object-contain ${dim ? 'opacity-40 grayscale' : ''} ${className}`}
-        style={{ imageRendering: 'pixelated', width: size, height: size }}
+        style={{
+          imageRendering: 'pixelated',
+          width: fill ? '100%' : size,
+          height: fill ? '100%' : size,
+        }}
       />
     )
   }
