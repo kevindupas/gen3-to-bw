@@ -51,6 +51,16 @@ public sealed record SaveSummary
     public int BoxCount { get; init; }
     public int BoxSlotCount { get; init; }
     public IReadOnlyList<string> BoxNames { get; init; } = [];
+    /// <summary>0 = garçon, 1 = fille.</summary>
+    public int TrainerGender { get; init; }
+    public uint Money { get; init; }
+    /// <summary>Nombre de badges obtenus (sur 8).</summary>
+    public int Badges { get; init; }
+    public int DexSeen { get; init; }
+    public int DexCaught { get; init; }
+    /// <summary>Taille du Pokédex National du jeu (386 en 3G, 649 en 5G).</summary>
+    public int DexMax { get; init; }
+    public bool? NationalDex { get; init; }
     /// <summary>Problèmes non bloquants détectés au chargement.</summary>
     public IReadOnlyList<string> Warnings { get; init; } = [];
 }

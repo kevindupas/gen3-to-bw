@@ -161,6 +161,23 @@ public static class SaveLoader
         BoxNames = Enumerable.Range(0, sav.BoxCount)
             .Select(b => BoxName(sav, b))
             .ToList(),
+        TrainerGender = sav.Gender,
+        Money = sav.Money,
+        Badges = System.Numerics.BitOperations.PopCount((uint)(sav switch
+        {
+            SAV3 s3 => s3.Badges,
+            SAV5 s5 => s5.Misc.Badges,
+            _ => 0,
+        } & 0xFF)),
+        DexSeen = sav.SeenCount,
+        DexCaught = sav.CaughtCount,
+        DexMax = sav.MaxSpeciesID,
+        NationalDex = sav switch
+        {
+            SAV3 s3 => s3.NationalDex,
+            SAV5 s5 => s5.Zukan.IsNationalDexUnlocked,
+            _ => null,
+        },
     };
 
     private static string BoxName(SaveFile sav, int box)

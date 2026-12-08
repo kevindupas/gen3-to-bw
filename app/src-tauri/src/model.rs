@@ -87,6 +87,23 @@ pub struct SaveSummary {
     pub box_count: u32,
     pub box_slot_count: u32,
     pub box_names: Vec<String>,
+    /// 0 = garçon, 1 = fille.
+    #[serde(default)]
+    pub trainer_gender: u32,
+    #[serde(default)]
+    pub money: u32,
+    /// Badges obtenus (sur 8).
+    #[serde(default)]
+    pub badges: u32,
+    #[serde(default)]
+    pub dex_seen: u32,
+    #[serde(default)]
+    pub dex_caught: u32,
+    /// Taille du Pokédex National du jeu (386 en 3G, 649 en 5G).
+    #[serde(default)]
+    pub dex_max: u32,
+    #[serde(default)]
+    pub national_dex: Option<bool>,
     pub warnings: Vec<String>,
 }
 

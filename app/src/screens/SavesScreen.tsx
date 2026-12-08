@@ -3,10 +3,9 @@ import { open } from '@tauri-apps/plugin-dialog'
 import { useEffect, useState, type ReactNode } from 'react'
 import { api, errorMessage } from '../api'
 import type { SaveSummary } from '../bindings/SaveSummary'
-import { GameEmblem } from '../components/GameEmblem'
-import { Alert, Button, Panel } from '../components/ui'
-import { gameGradient, gameInfo } from '../lib/games'
-import { fileName, pad5 } from '../lib/ui'
+import { SaveCard } from '../components/SaveCard'
+import { Alert, Button } from '../components/ui'
+import { fileName } from '../lib/ui'
 import type { AppState } from '../state'
 
 const SAVE_FILTER = [{ name: 'Saves', extensions: ['sav', 'dsv', 'SAV'] }]
@@ -105,6 +104,7 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
               key={path}
               path={path}
               summary={summaryFor(path)}
+              mons={app.mons.filter((m) => m.source.saveId === summaryFor(path)?.id)}
               game={saves.games[path]}
               onGame={(g) => updateSaves((s) => ({ ...s, games: { ...s.games, [path]: g } }))}
               onRemove={() =>
@@ -141,6 +141,7 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
             <SaveCard
               path={saves.bw}
               summary={summaryFor(saves.bw)}
+              boxes={inventory?.bwBoxes ?? null}
               bw
               onRemove={() => updateSaves((s) => ({ ...s, bw: null }))}
             />
@@ -206,96 +207,5 @@ function Column({
         )}
       </div>
     </section>
-  )
-}
-
-function SaveCard({
-  path,
-  summary,
-  bw = false,
-  game,
-  onGame,
-  onRemove,
-}: {
-  path: string
-  summary?: SaveSummary
-  bw?: boolean
-  game?: string
-  onGame?: (g: string) => void
-  onRemove: () => void
-}) {
-  const g = gameInfo(summary?.game ?? (bw ? 'B' : ''))
-  const ambiguous = summary?.gameAmbiguous || !!game
-  const options = summary?.game === 'RS' || game === 'R' || game === 'S' ? ['R', 'S'] : ['FR', 'LG']
-  const names: Record<string, string> = { R: 'Rubis', S: 'Saphir', FR: 'Rouge Feu', LG: 'Vert Feuille' }
-
-  return (
-    <Panel className="rise overflow-hidden">
-      <div
-        className="flex items-center gap-4 px-4 py-3"
-        style={{ background: gameGradient(g, 110), color: g.fg }}
-      >
-        <GameEmblem game={summary?.game ?? (bw ? 'B' : '')} size={64} />
-        <div className="min-w-0 flex-1">
-          <div className="text-[11px] tracking-wider uppercase opacity-80">
-            {bw ? 'Destination' : 'Save 3G'}
-          </div>
-          <div className="truncate text-xl font-bold drop-shadow-sm">
-            {summary?.gameName ?? (bw ? 'Noir/Blanc' : 'Lecture…')}
-          </div>
-          {summary && (
-            <div className="text-[12px] opacity-85">
-              {summary.trainerName} · {summary.pokemonCount} Pokémon
-            </div>
-          )}
-        </div>
-        <Button variant="ghost" className="!text-current hover:!bg-black/15" onClick={onRemove}>
-          Retirer
-        </Button>
-      </div>
-      <div className="space-y-3 px-4 py-4 text-[13px]">
-        <div className="truncate font-mono text-[12px] text-ink-300" title={path}>
-          {fileName(path)}
-        </div>
-        {summary ? (
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5">
-            <dt className="text-ink-300">Dresseur</dt>
-            <dd className="font-medium">{summary.trainerName}</dd>
-            <dt className="text-ink-300">ID / ID secret</dt>
-            <dd className="font-mono">
-              {pad5(summary.tid)} / {pad5(summary.sid)}
-            </dd>
-            <dt className="text-ink-300">Langue</dt>
-            <dd>{summary.language}</dd>
-            <dt className="text-ink-300">Temps de jeu</dt>
-            <dd>{summary.playTime}</dd>
-            <dt className="text-ink-300">Pokémon</dt>
-            <dd className="font-semibold">{summary.pokemonCount}</dd>
-          </dl>
-        ) : (
-          <p className="text-ink-300">{bw ? 'Lue avec les saves 3G.' : 'En attente de lecture.'}</p>
-        )}
-        {!bw && ambiguous && onGame && (
-          <label className="flex items-center justify-between gap-3">
-            <span className="text-warn">Jeu à préciser</span>
-            <select className="field w-44" value={game ?? ''} onChange={(e) => onGame(e.target.value)}>
-              <option value="" disabled>
-                Choisir…
-              </option>
-              {options.map((o) => (
-                <option key={o} value={o}>
-                  {names[o]}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {summary?.warnings.map((w) => (
-          <p key={w} className="rounded-md bg-warn/10 px-3 py-2 text-[12px] text-warn">
-            {w}
-          </p>
-        ))}
-      </div>
-    </Panel>
   )
 }
