@@ -37,50 +37,157 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
   const g = gameInfo(bw.game)
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4 p-6">
-      <div className="flex flex-wrap items-end gap-3">
-        <div
-          className="flex items-center gap-3 rounded-xl py-1.5 pr-5 pl-1.5"
-          style={{ background: gameGradient(g), color: g.fg }}
-        >
-          <GameEmblem game={bw.game} size={52} />
-          <div>
-            <div className="text-lg leading-tight font-bold">{bw.gameName}</div>
-            <div className="text-[12px] opacity-80">{bw.trainerName}</div>
-          </div>
-        </div>
-        <Stat
-          label={`Places en boîtes vides dès la boîte ${app.startBox}`}
-          value={free}
-          tone="var(--color-accent)"
-        />
-        <Stat label="Pokémon sélectionnés" value={wanted} />
-        <Stat
-          label="À placer (simulation)"
-          value={toPlace ?? '—'}
-          tone={toPlace !== null ? 'var(--color-ok)' : undefined}
-        />
-        <Stat
-          label="Passages Poké Transporter"
-          value={tp ? tp.passCount : '—'}
-          tone={tp ? 'var(--color-accent)' : undefined}
-        />
-        <label className="flex flex-col gap-1">
-          <span className="text-[12px] text-ink-300">Boîte de départ</span>
-          <select
-            className="field w-56"
-            value={app.startBox}
-            onChange={(e) => app.setStartBox(Number(e.target.value))}
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 @6xl:p-6">
+        <div className="flex flex-wrap items-end gap-3">
+          <div
+            className="flex items-center gap-3 rounded-xl py-1.5 pr-5 pl-1.5"
+            style={{ background: gameGradient(g), color: g.fg }}
           >
-            {boxes.map((b) => (
-              <option key={b.box} value={b.box}>
-                {b.box}. {b.name} (
-                {b.occupied.length === 0 ? 'vide' : `${b.occupied.length} Pokémon, ignorée`})
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="ml-auto flex gap-3">
+            <GameEmblem game={bw.game} size={52} />
+            <div>
+              <div className="text-lg leading-tight font-bold">{bw.gameName}</div>
+              <div className="text-[12px] opacity-80">{bw.trainerName}</div>
+            </div>
+          </div>
+          <Stat
+            label={`Places en boîtes vides dès la boîte ${app.startBox}`}
+            value={free}
+            tone="var(--color-accent)"
+          />
+          <Stat label="Pokémon sélectionnés" value={wanted} />
+          <Stat
+            label="À placer (simulation)"
+            value={toPlace ?? '—'}
+            tone={toPlace !== null ? 'var(--color-ok)' : undefined}
+          />
+          <Stat
+            label="Passages Poké Transporter"
+            value={tp ? tp.passCount : '—'}
+            tone={tp ? 'var(--color-accent)' : undefined}
+          />
+          <label className="flex flex-col gap-1">
+            <span className="text-[12px] text-ink-300">Boîte de départ</span>
+            <select
+              className="field w-56"
+              value={app.startBox}
+              onChange={(e) => app.setStartBox(Number(e.target.value))}
+            >
+              {boxes.map((b) => (
+                <option key={b.box} value={b.box}>
+                  {b.box}. {b.name} (
+                  {b.occupied.length === 0 ? 'vide' : `${b.occupied.length} Pokémon, ignorée`})
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        {missing > 0 && (
+          <Alert tone="bad">
+            <strong>Pas assez de place :</strong> il manque {missing} emplacement(s) à partir de la boîte{' '}
+            {app.startBox}. Seules les boîtes entièrement vides servent (une boîte = un passage Poké
+            Transporter) : vide des boîtes dans le jeu, débloque-en d'autres, ou sélectionne moins de Pokémon.
+          </Alert>
+        )}
+        {app.startBox > 1 && (boxes[0]?.occupied.length ?? 0) > 0 && (
+          <Alert tone="warn">
+            <strong>La boîte 1 contient déjà {boxes[0].occupied.length} Pokémon.</strong> Poké Transporter
+            envoie tout le contenu de la boîte 1 : vide-la en jeu avant le premier passage.
+          </Alert>
+        )}
+        {!sim && wanted > 0 && (
+          <Alert tone="info">
+            Lance la simulation pour voir où chaque Pokémon atterrira (en surbrillance).
+          </Alert>
+        )}
+
+        <div className="grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(250px,1fr))] content-start gap-4 overflow-auto p-1 pr-2">
+          {boxes.map((b) => {
+            const occupied = new Map(b.occupied.map((o) => [o.slot, o]))
+            const before = b.box < app.startBox
+            const locked = b.box > unlocked
+            const batch = batchName.get(b.box)
+            const ignored = !before && !locked && (skipped.has(b.box) || (!tp && b.occupied.length > 0))
+            const tag = batch
+              ? { text: `→ « ${batch} »`, cls: 'bg-accent/20 text-accent' }
+              : locked
+                ? { text: 'Verrouillée', cls: 'bg-ink-700 text-ink-300' }
+                : ignored
+                  ? { text: 'Occupée, ignorée', cls: 'bg-ink-700 text-ink-300' }
+                  : b.box === 1
+                    ? { text: 'Boîte Transporter', cls: 'bg-warn/15 text-warn' }
+                    : null
+            return (
+              <Panel
+                key={b.box}
+                className={`p-3 ${(before && b.box !== 1) || locked || ignored ? 'opacity-50' : ''} ${batch ? 'ring-1 ring-accent/60' : ''}`}
+              >
+                <header className="mb-2 flex items-center justify-between gap-2 px-1 text-[13px]">
+                  <span className="truncate font-semibold">
+                    {b.box}. {b.name}
+                  </span>
+                  {tag ? (
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${tag.cls}`}
+                    >
+                      {tag.text}
+                    </span>
+                  ) : (
+                    <span className="shrink-0 text-ink-300">{slots - b.occupied.length} libres</span>
+                  )}
+                </header>
+                <div className="box-bg grid grid-cols-6 gap-1 rounded-lg p-1">
+                  {Array.from({ length: slots }, (_, i) => {
+                    const o = occupied.get(i + 1)
+                    const n = incoming.get(`${b.box}:${i + 1}`)
+                    if (o) {
+                      return (
+                        <div
+                          key={i}
+                          title={`Déjà présent : ${o.speciesName} N.${o.level}`}
+                          className="flex aspect-square items-center justify-center overflow-hidden rounded bg-ink-700/60"
+                        >
+                          <Sprite species={o.species} shiny={o.isShiny} name={o.speciesName} size={36} dim />
+                        </div>
+                      )
+                    }
+                    if (n) {
+                      return (
+                        <div
+                          key={i}
+                          title={`Nouveau : ${monLabel(n)} (${n.id})`}
+                          className="flex aspect-square items-center justify-center overflow-hidden rounded border border-accent bg-accent/20"
+                        >
+                          <Sprite
+                            species={n.info.species}
+                            shiny={n.info.isShiny}
+                            name={n.info.speciesName}
+                            size={36}
+                          />
+                        </div>
+                      )
+                    }
+                    return <div key={i} className="aspect-square rounded bg-ink-950/40" />
+                  })}
+                </div>
+              </Panel>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* ---- Barre du bas ---- */}
+      <footer className="flex flex-wrap items-center gap-4 border-t border-ink-700 bg-ink-950 px-6 py-3 [@media(max-height:760px)]:py-2">
+        <div className="flex items-baseline gap-2">
+          <span className="text-2xl font-bold text-accent tabular-nums">{toPlace ?? wanted}</span>
+          <span className="text-[13px] text-ink-300">
+            {toPlace !== null
+              ? `Pokémon placés${tp ? ` en ${tp.passCount} passage${tp.passCount > 1 ? 's' : ''} Poké Transporter` : ''}`
+              : 'Pokémon sélectionnés, simulation à lancer'}
+          </span>
+        </div>
+        <div className="ml-auto flex items-center gap-2">
           <Button onClick={() => void app.simulate()} disabled={!!app.busy || wanted === 0}>
             {app.busy?.startsWith('Simulation') ? <Spinner /> : null}
             {sim ? 'Relancer la simulation' : 'Simuler le placement'}
@@ -89,98 +196,7 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
             Transfert <Icon name="arrow-right" size={16} strokeWidth={2.4} />
           </Button>
         </div>
-      </div>
-
-      {missing > 0 && (
-        <Alert tone="bad">
-          <strong>Pas assez de place :</strong> il manque {missing} emplacement(s) à partir de la boîte{' '}
-          {app.startBox}. Seules les boîtes entièrement vides servent (une boîte = un passage Poké
-          Transporter) : vide des boîtes dans le jeu, débloque-en d'autres, ou sélectionne moins de Pokémon.
-        </Alert>
-      )}
-      {app.startBox > 1 && (boxes[0]?.occupied.length ?? 0) > 0 && (
-        <Alert tone="warn">
-          <strong>La boîte 1 contient déjà {boxes[0].occupied.length} Pokémon.</strong> Poké Transporter
-          envoie tout le contenu de la boîte 1 : vide-la en jeu avant le premier passage.
-        </Alert>
-      )}
-      {!sim && wanted > 0 && (
-        <Alert tone="info">
-          Lance la simulation pour voir où chaque Pokémon atterrira (en surbrillance).
-        </Alert>
-      )}
-
-      <div className="grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(250px,1fr))] content-start gap-4 overflow-auto pr-2">
-        {boxes.map((b) => {
-          const occupied = new Map(b.occupied.map((o) => [o.slot, o]))
-          const before = b.box < app.startBox
-          const locked = b.box > unlocked
-          const batch = batchName.get(b.box)
-          const ignored = !before && !locked && (skipped.has(b.box) || (!tp && b.occupied.length > 0))
-          const tag = batch
-            ? { text: `→ « ${batch} »`, cls: 'bg-accent/20 text-accent' }
-            : locked
-              ? { text: 'Verrouillée', cls: 'bg-ink-700 text-ink-300' }
-              : ignored
-                ? { text: 'Occupée, ignorée', cls: 'bg-ink-700 text-ink-300' }
-                : b.box === 1
-                  ? { text: 'Boîte Transporter', cls: 'bg-warn/15 text-warn' }
-                  : null
-          return (
-            <Panel
-              key={b.box}
-              className={`p-3 ${(before && b.box !== 1) || locked || ignored ? 'opacity-50' : ''} ${batch ? 'ring-1 ring-accent/60' : ''}`}
-            >
-              <header className="mb-2 flex items-center justify-between gap-2 px-1 text-[13px]">
-                <span className="truncate font-semibold">
-                  {b.box}. {b.name}
-                </span>
-                {tag ? (
-                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${tag.cls}`}>
-                    {tag.text}
-                  </span>
-                ) : (
-                  <span className="shrink-0 text-ink-300">{slots - b.occupied.length} libres</span>
-                )}
-              </header>
-              <div className="box-bg grid grid-cols-6 gap-1 rounded-lg p-1">
-                {Array.from({ length: slots }, (_, i) => {
-                  const o = occupied.get(i + 1)
-                  const n = incoming.get(`${b.box}:${i + 1}`)
-                  if (o) {
-                    return (
-                      <div
-                        key={i}
-                        title={`Déjà présent : ${o.speciesName} N.${o.level}`}
-                        className="flex aspect-square items-center justify-center overflow-hidden rounded bg-ink-700/60"
-                      >
-                        <Sprite species={o.species} shiny={o.isShiny} name={o.speciesName} size={36} dim />
-                      </div>
-                    )
-                  }
-                  if (n) {
-                    return (
-                      <div
-                        key={i}
-                        title={`Nouveau : ${monLabel(n)} (${n.id})`}
-                        className="flex aspect-square items-center justify-center overflow-hidden rounded border border-accent bg-accent/20"
-                      >
-                        <Sprite
-                          species={n.info.species}
-                          shiny={n.info.isShiny}
-                          name={n.info.speciesName}
-                          size={36}
-                        />
-                      </div>
-                    )
-                  }
-                  return <div key={i} className="aspect-square rounded bg-ink-950/40" />
-                })}
-              </div>
-            </Panel>
-          )
-        })}
-      </div>
+      </footer>
     </div>
   )
 }
