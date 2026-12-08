@@ -27,9 +27,19 @@ export function Panel({ children, className = '' }: { children: ReactNode; class
   return <section className={`rounded-xl border border-ink-700 bg-ink-900 ${className}`}>{children}</section>
 }
 
-export function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: string }) {
+export function Stat({
+  label,
+  value,
+  tone,
+  className = '',
+}: {
+  label: string
+  value: ReactNode
+  tone?: string
+  className?: string
+}) {
   return (
-    <div className="flex flex-col rounded-lg border border-ink-700 bg-ink-850 px-4 py-2">
+    <div className={`flex flex-col rounded-lg border border-ink-700 bg-ink-850 px-4 py-2 ${className}`}>
       <span className="text-[12px] text-ink-300">{label}</span>
       <span className="text-xl font-semibold tabular-nums" style={tone ? { color: tone } : undefined}>
         {value}

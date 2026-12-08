@@ -39,7 +39,7 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 pb-0 @6xl:p-6 @6xl:pb-0">
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-wrap items-end gap-3 pr-4 pl-1">
           <div
             className="flex items-center gap-3 rounded-xl py-1.5 pr-5 pl-1.5"
             style={{ background: gameGradient(g), color: g.fg }}
@@ -51,25 +51,28 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
             </div>
           </div>
           <Stat
-            label={`Places en boîtes vides dès la boîte ${app.startBox}`}
+            className="min-w-[150px] flex-1"
+            label={`Places libres dès la boîte ${app.startBox}`}
             value={free}
             tone="var(--color-accent)"
           />
-          <Stat label="Pokémon sélectionnés" value={wanted} />
+          <Stat className="min-w-[150px] flex-1" label="Pokémon sélectionnés" value={wanted} />
           <Stat
+            className="min-w-[150px] flex-1"
             label="À placer (simulation)"
             value={toPlace ?? '—'}
             tone={toPlace !== null ? 'var(--color-ok)' : undefined}
           />
           <Stat
+            className="min-w-[150px] flex-1"
             label="Passages Poké Transporter"
             value={tp ? tp.passCount : '—'}
             tone={tp ? 'var(--color-accent)' : undefined}
           />
-          <label className="flex flex-col gap-1">
+          <label className="flex min-w-[200px] flex-1 flex-col gap-1">
             <span className="text-[12px] text-ink-300">Boîte de départ</span>
             <select
-              className="field w-56"
+              className="field w-full"
               value={app.startBox}
               onChange={(e) => app.setStartBox(Number(e.target.value))}
             >
