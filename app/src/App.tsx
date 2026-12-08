@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { SpritesContext } from './lib/settings'
+import { Icon } from './components/Icon'
 import { Logo } from './components/Logo'
 import { Alert, Button, Modal, Spinner } from './components/ui'
 import { BwScreen } from './screens/BwScreen'
@@ -14,41 +15,6 @@ const STEPS: { id: Screen; label: string; hint: string }[] = [
   { id: 'bw', label: 'Aperçu Noir/Blanc', hint: 'Placer dans les boîtes' },
   { id: 'transfer', label: 'Transfert', hint: 'Simuler et écrire' },
 ]
-
-function CheckIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-      <path
-        d="M3.5 8.5l3 3 6-7"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
-function GearIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-    >
-      <circle cx="12" cy="12" r="3.2" />
-      <path
-        strokeLinejoin="round"
-        d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
-      />
-    </svg>
-  )
-}
 
 const SPRITES_KEY = 'gen3-to-bw.sprites'
 
@@ -90,12 +56,17 @@ export default function App() {
 
   return (
     <SpritesContext.Provider value={sprites}>
+      <div className="app-bg" aria-hidden="true">
+        <div className="halo halo-e" />
+        <div className="halo halo-b" />
+        <div className="halo halo-v" />
+      </div>
       <div className="flex h-full flex-col">
-        <header className="relative flex h-[68px] shrink-0 items-center gap-6 bg-gradient-to-b from-ink-900 to-ink-950 px-5">
+        <header className="relative flex h-[68px] shrink-0 items-center gap-6 bg-ink-950/55 px-5 backdrop-blur-md">
           {/* Liseré dégradé : Émeraude → Noir/Blanc */}
           <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-game-e via-accent to-dup opacity-70" />
 
-          <div className="flex w-[250px] shrink-0 items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3">
             <Logo size={40} />
             <div className="leading-tight">
               <div className="bg-gradient-to-r from-ink-100 to-accent bg-clip-text text-[17px] font-extrabold tracking-tight text-transparent">
@@ -113,7 +84,7 @@ export default function App() {
                 <div key={s.id} className="flex items-center">
                   {i > 0 && (
                     <div
-                      className={`mx-2 h-[2px] w-10 rounded-full ${i <= current ? 'bg-gradient-to-r from-ok to-accent' : 'bg-ink-700'}`}
+                      className={`mx-1.5 h-[2px] w-6 rounded-full min-[1440px]:mx-2 min-[1440px]:w-10 ${i <= current ? 'bg-gradient-to-r from-ok to-accent' : 'bg-ink-700'}`}
                     />
                   )}
                   <button
@@ -133,7 +104,7 @@ export default function App() {
                             : 'border-2 border-ink-600 text-ink-300'
                       }`}
                     >
-                      {done && !active ? <CheckIcon /> : i + 1}
+                      {done && !active ? <Icon name="check" size={14} strokeWidth={3} /> : i + 1}
                     </span>
                     <span className="text-left leading-tight">
                       <span
@@ -141,7 +112,9 @@ export default function App() {
                       >
                         {s.label}
                       </span>
-                      <span className="block text-[11px] text-ink-300">{s.hint}</span>
+                      <span className="hidden text-[11px] whitespace-nowrap text-ink-300 min-[1440px]:block">
+                        {s.hint}
+                      </span>
                     </span>
                   </button>
                 </div>
@@ -149,7 +122,7 @@ export default function App() {
             })}
           </nav>
 
-          <div className="flex w-[250px] shrink-0 items-center justify-end gap-2">
+          <div className="flex min-w-[40px] shrink-0 items-center justify-end gap-2">
             {app.busy && (
               <span
                 className="flex min-w-0 items-center gap-2 rounded-full bg-accent/10 px-3 py-1.5 text-[12px] text-accent ring-1 ring-accent/30"
@@ -165,7 +138,7 @@ export default function App() {
               aria-label="Réglages"
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-ink-300 transition hover:bg-ink-800 hover:text-ink-100"
             >
-              <GearIcon />
+              <Icon name="gear" size={20} strokeWidth={1.8} />
             </button>
           </div>
         </header>

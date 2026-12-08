@@ -3,6 +3,7 @@ import { open } from '@tauri-apps/plugin-dialog'
 import { useEffect, useState, type ReactNode } from 'react'
 import { api, errorMessage } from '../api'
 import type { SaveSummary } from '../bindings/SaveSummary'
+import { Icon } from '../components/Icon'
 import { SaveCard } from '../components/SaveCard'
 import { Alert, Button } from '../components/ui'
 import { fileName } from '../lib/ui'
@@ -120,8 +121,8 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
 
         {/* Flèche centrale */}
         <div className="flex flex-col items-center justify-center gap-2 text-ink-300">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full border border-ink-600 bg-ink-900 text-2xl text-accent">
-            →
+          <div className="flex h-14 w-14 items-center justify-center rounded-full border border-ink-600 bg-ink-900 text-accent">
+            <Icon name="arrow-right" size={26} />
           </div>
           <span className="text-[11px] tracking-wide uppercase">
             {total > 0 ? `${total} Pokémon` : 'Transfert'}
@@ -154,7 +155,7 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
           Tes saves ne sont jamais modifiées : une copie de sauvegarde est faite à chaque traitement.
         </span>
         <Button variant="primary" disabled={!canContinue} onClick={onNext}>
-          Voir les Pokémon →
+          Voir les Pokémon <Icon name="arrow-right" size={16} strokeWidth={2.4} />
         </Button>
       </div>
     </div>
@@ -181,7 +182,7 @@ function Column({
   return (
     <section
       className={`flex min-h-0 flex-col rounded-2xl border-2 transition ${
-        active ? 'border-accent bg-accent/10' : 'border-ink-700 bg-ink-900'
+        active ? 'border-accent bg-accent/10' : 'border-ink-700/80 bg-ink-900/60 backdrop-blur-md'
       }`}
     >
       <header className="flex items-center justify-between gap-4 border-b border-ink-700 px-5 py-4">
@@ -198,7 +199,7 @@ function Column({
               active ? 'border-accent text-accent' : 'border-ink-600 text-ink-300'
             }`}
           >
-            <span className="text-3xl">⇣</span>
+            <Icon name="download" size={36} strokeWidth={1.6} />
             <span className="font-medium">{emptyText}</span>
             <span className="text-[12px]">ou utilise le bouton en haut à droite</span>
           </div>

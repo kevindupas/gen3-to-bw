@@ -5,6 +5,7 @@ import type { SaveSummary } from '../bindings/SaveSummary'
 import { gameGradient, gameInfo } from '../lib/games'
 import { BADGES, badgeOf, fileName, monLabel, pad5 } from '../lib/ui'
 import { GameEmblem } from './GameEmblem'
+import { Icon, type IconName } from './Icon'
 import { Sprite } from './Sprite'
 
 const GAME_NAMES: Record<string, string> = { R: 'Rubis', S: 'Saphir', FR: 'Rouge Feu', LG: 'Vert Feuille' }
@@ -37,7 +38,7 @@ export function SaveCard({
   const options = summary?.game === 'RS' || game === 'R' || game === 'S' ? ['R', 'S'] : ['FR', 'LG']
 
   return (
-    <article className="rise overflow-hidden rounded-2xl border border-ink-700 bg-ink-900 shadow-xl">
+    <article className="rise @container overflow-hidden rounded-2xl border border-ink-700 bg-ink-900 shadow-xl">
       {/* En-tête aux couleurs du jeu */}
       <header
         className="relative flex items-center gap-4 px-5 py-4"
@@ -61,9 +62,7 @@ export function SaveCard({
           onClick={onRemove}
           className="relative flex min-h-[34px] items-center gap-1.5 rounded-lg bg-black/20 px-3 text-[13px] font-medium transition hover:bg-black/35"
         >
-          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-            <path d="M2.5 2.5l7 7m0-7l-7 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
+          <Icon name="x" size={14} strokeWidth={2.4} />
           Retirer
         </button>
       </header>
@@ -83,44 +82,45 @@ export function SaveCard({
                 ID {pad5(summary.tid)} · secret {pad5(summary.sid)}
               </div>
             </div>
-            <div className="flex flex-col items-end gap-1.5">
-              <Chip>🌐 {summary.language}</Chip>
-              <Chip>⏱ {summary.playTime}</Chip>
-            </div>
+            <Chip icon="globe">{summary.language}</Chip>
           </div>
 
-          {/* Badges, Pokédex, argent */}
-          <div className="grid grid-cols-3 gap-2.5">
-            <Tile label="Badges">
-              <div className="flex items-center gap-2">
-                <span className="text-lg font-bold tabular-nums">{summary.badges}/8</span>
-                <div className="flex gap-[3px]">
-                  {Array.from({ length: 8 }, (_, i) => (
-                    <span
-                      key={i}
-                      className={`h-2.5 w-2.5 rotate-45 rounded-[2px] ${
-                        i < summary.badges ? 'bg-gradient-to-br from-yellow-200 to-amber-500' : 'bg-ink-700'
-                      }`}
-                    />
-                  ))}
-                </div>
+          {/* Badges, Pokédex, argent, temps de jeu : quatre tuiles de même gabarit */}
+          <div className="grid grid-cols-2 gap-2.5 @[560px]:grid-cols-4">
+            <Tile icon="medal" label="Badges" value={`${summary.badges}/8`}>
+              <div className="flex gap-[3px] pl-0.5">
+                {Array.from({ length: 8 }, (_, i) => (
+                  <span
+                    key={i}
+                    className={`h-2 w-2 rotate-45 rounded-[2px] ${
+                      i < summary.badges ? 'bg-gradient-to-br from-yellow-200 to-amber-500' : 'bg-ink-700'
+                    }`}
+                  />
+                ))}
               </div>
             </Tile>
-            <Tile label="Pokédex">
-              <div className="text-lg font-bold tabular-nums">
-                {summary.dexCaught}
-                <span className="text-[12px] font-normal text-ink-300"> / {summary.dexMax}</span>
-              </div>
-              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-ink-700">
+            <Tile
+              icon="book"
+              label="Pokédex"
+              value={
+                <>
+                  {summary.dexCaught}
+                  <span className="text-[12px] font-medium text-ink-300"> / {summary.dexMax}</span>
+                </>
+              }
+            >
+              <div className="h-1.5 overflow-hidden rounded-full bg-ink-700" title={`${summary.dexSeen} vus`}>
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-ok to-accent"
                   style={{ width: `${summary.dexMax ? (100 * summary.dexCaught) / summary.dexMax : 0}%` }}
                 />
               </div>
-              <div className="mt-1 text-[11px] text-ink-300">{summary.dexSeen} vus</div>
             </Tile>
-            <Tile label="Argent">
-              <div className="text-lg font-bold tabular-nums">{summary.money.toLocaleString('fr-FR')} ₽</div>
+            <Tile icon="coin" label="Argent" value={`${summary.money.toLocaleString('fr-FR')} ₽`}>
+              <span className="text-[11px] text-ink-300">Poké Dollars</span>
+            </Tile>
+            <Tile icon="clock" label="Temps de jeu" value={summary.playTime}>
+              <span className="text-[11px] text-ink-300">heures de jeu</span>
             </Tile>
           </div>
 
@@ -131,7 +131,7 @@ export function SaveCard({
                 summary.nationalDex ? 'bg-ok/10 text-ok' : 'bg-bad/10 text-bad'
               }`}
             >
-              <span>{summary.nationalDex ? '✓' : '✕'}</span>
+              <Icon name={summary.nationalDex ? 'check' : 'x'} size={16} strokeWidth={2.6} />
               {summary.nationalDex
                 ? 'Pokédex National débloqué : le Labo de Poké Transfert est accessible.'
                 : 'Pokédex National non débloqué : le Labo de Poké Transfert est fermé en jeu.'}
@@ -159,23 +159,9 @@ export function SaveCard({
           {summary.warnings.length > 0 && (
             <details className="group rounded-lg border border-warn/30 bg-warn/5 text-[12px]">
               <summary className="flex min-h-[34px] cursor-pointer list-none items-center gap-2 px-3 text-warn">
-                <span>⚠</span>
+                <Icon name="warning" size={16} />
                 {summary.warnings.length} avertissement{summary.warnings.length > 1 ? 's' : ''} (non bloquant)
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 14 14"
-                  aria-hidden="true"
-                  className="ml-auto transition group-open:rotate-180"
-                >
-                  <path
-                    d="M3 5.5l4 4 4-4"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                  />
-                </svg>
+                <Icon name="chevron-down" size={16} className="ml-auto transition group-open:rotate-180" />
               </summary>
               <ul className="space-y-1.5 px-3 pb-3 leading-relaxed text-ink-200">
                 {summary.warnings.map((w) => (
@@ -239,12 +225,14 @@ function Gen3Content({ mons }: { mons: MonResult[] }) {
           <Chip>{species} espèces</Chip>
           {shiny > 0 && (
             <Chip>
-              ✨ {shiny} chromatique{shiny > 1 ? 's' : ''}
+              <Icon name="sparkle" size={13} className="text-yellow-300" />
+              {shiny} chromatique{shiny > 1 ? 's' : ''}
             </Chip>
           )}
           {eggs > 0 && (
             <Chip>
-              🥚 {eggs} œuf{eggs > 1 ? 's' : ''}
+              <Icon name="egg" size={13} />
+              {eggs} œuf{eggs > 1 ? 's' : ''}
             </Chip>
           )}
         </div>
@@ -310,32 +298,55 @@ function TrainerAvatar({ gender }: { gender: number }) {
   const girl = gender === 1
   return (
     <div
-      className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-2xl font-bold ring-2 ${
+      className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ring-2 ${
         girl ? 'bg-pink-500/15 text-pink-300 ring-pink-400/40' : 'bg-sky-500/15 text-sky-300 ring-sky-400/40'
       }`}
       title={girl ? 'Dresseuse' : 'Dresseur'}
     >
-      {girl ? '♀' : '♂'}
+      <Icon name={girl ? 'female' : 'male'} size={28} strokeWidth={2.2} />
     </div>
   )
 }
 
-function Tile({ label, children }: { label: string; children: ReactNode }) {
+function Tile({
+  icon,
+  label,
+  value,
+  children,
+}: {
+  icon: IconName
+  label: string
+  value: ReactNode
+  children: ReactNode
+}) {
   return (
-    <div className="rounded-xl bg-ink-850 px-3 py-2.5 ring-1 ring-ink-700">
-      <div className="mb-1 text-[10px] font-semibold tracking-wider text-ink-300 uppercase">{label}</div>
-      {children}
+    <div className="flex h-[88px] min-w-0 flex-col rounded-xl bg-ink-850 px-3 py-2.5 ring-1 ring-ink-700">
+      <div className="flex items-center gap-1.5 truncate text-[10px] font-semibold tracking-wider whitespace-nowrap text-ink-300 uppercase">
+        <Icon name={icon} size={14} className="text-ink-200" />
+        {label}
+      </div>
+      <div className="mt-1.5 truncate text-[18px] leading-tight font-bold tabular-nums">{value}</div>
+      <div className="mt-auto">{children}</div>
     </div>
   )
 }
 
-function Chip({ children, strong = false }: { children: ReactNode; strong?: boolean }) {
+function Chip({
+  children,
+  strong = false,
+  icon,
+}: {
+  children: ReactNode
+  strong?: boolean
+  icon?: IconName
+}) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] ${
+      className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[12px] ${
         strong ? 'bg-accent/15 font-semibold text-accent' : 'bg-ink-800 text-ink-200'
       }`}
     >
+      {icon && <Icon name={icon} size={14} />}
       {children}
     </span>
   )

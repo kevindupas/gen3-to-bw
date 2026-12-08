@@ -3,6 +3,7 @@ import type { MonResult } from '../bindings/MonResult'
 import { Sprite } from '../components/Sprite'
 import { Alert, Button, Panel, Spinner, Stat } from '../components/ui'
 import { GameEmblem } from '../components/GameEmblem'
+import { Icon } from '../components/Icon'
 import { gameGradient, gameInfo } from '../lib/games'
 import { monLabel } from '../lib/ui'
 import type { AppState } from '../state'
@@ -70,7 +71,7 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
             {sim ? 'Relancer la simulation' : 'Simuler le placement'}
           </Button>
           <Button variant="primary" onClick={onNext} disabled={wanted === 0}>
-            Transfert →
+            Transfert <Icon name="arrow-right" size={16} strokeWidth={2.4} />
           </Button>
         </div>
       </div>

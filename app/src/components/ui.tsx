@@ -24,7 +24,11 @@ export function Button({
 }
 
 export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-xl border border-ink-700 bg-ink-900 ${className}`}>{children}</section>
+  return (
+    <section className={`rounded-xl border border-ink-700/80 bg-ink-900/75 backdrop-blur-md ${className}`}>
+      {children}
+    </section>
+  )
 }
 
 export function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: string }) {

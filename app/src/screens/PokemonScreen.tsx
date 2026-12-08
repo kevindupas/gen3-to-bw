@@ -4,6 +4,7 @@ import type { MonResult } from '../bindings/MonResult'
 import type { SaveSummary } from '../bindings/SaveSummary'
 import { FixDialog } from '../components/FixDialog'
 import { GameEmblem } from '../components/GameEmblem'
+import { Icon } from '../components/Icon'
 import { Sprite } from '../components/Sprite'
 import { Button, Modal } from '../components/ui'
 import { gameGradient, gameInfo } from '../lib/games'
@@ -152,14 +153,16 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
             />
             <label className="flex min-h-[34px] cursor-pointer items-center gap-2 rounded-lg px-2 text-[13px] text-ink-200 hover:bg-ink-850">
               <input type="checkbox" checked={shinyOnly} onChange={(e) => setShinyOnly(e.target.checked)} />
-              Chromatiques uniquement ✨
+              Chromatiques uniquement
+              <Icon name="sparkle" size={14} className="text-yellow-300" />
             </label>
           </section>
 
           {easy.length > 0 && app.inventory?.bwSave && (
             <section className="rise rounded-xl border border-warn/40 bg-warn/10 p-4">
-              <div className="text-[13px] font-semibold text-warn">
-                🛠 {easy.length} correction{easy.length > 1 ? 's' : ''} en un clic
+              <div className="flex items-center gap-1.5 text-[13px] font-semibold text-warn">
+                <Icon name="wrench" size={15} /> {easy.length} correction{easy.length > 1 ? 's' : ''} en un
+                clic
               </div>
               <p className="mt-1 text-[12px] leading-relaxed text-ink-200">
                 CS à oublier ou Lettre à retirer, sans choix à faire. Comme dans le jeu, sur une copie : ta
@@ -174,7 +177,7 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
 
         {/* ---- Centre : la boîte ---- */}
         <main className="flex min-h-0 flex-col gap-3">
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-ink-700 bg-ink-900">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-ink-700/80 bg-ink-900/70 backdrop-blur-md">
             <header
               className="flex shrink-0 items-center gap-4 px-4 py-2"
               style={{ background: `${gameGradient(gameInfo(current.game), 90)}` }}
@@ -261,7 +264,7 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
       </div>
 
       {/* ---- Barre du bas ---- */}
-      <footer className="flex items-center gap-4 border-t border-ink-700 bg-ink-900 px-6 py-3">
+      <footer className="flex items-center gap-4 border-t border-ink-700/80 bg-ink-950/60 px-6 py-3 backdrop-blur-md">
         <div className="flex items-baseline gap-2">
           <span className="text-2xl font-bold text-accent tabular-nums">{totals.selected}</span>
           <span className="text-[13px] text-ink-300">
@@ -276,7 +279,7 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
             Tout décocher
           </Button>
           <Button variant="primary" disabled={totals.selected === 0} onClick={onNext}>
-            Aperçu Noir/Blanc →
+            Aperçu Noir/Blanc <Icon name="arrow-right" size={16} strokeWidth={2.4} />
           </Button>
         </div>
       </footer>
@@ -371,8 +374,16 @@ function SaveButton({
         </div>
         <div className="mt-1 flex gap-2 text-[11px]">
           <span className="text-ink-200">{mons.length} Pokémon</span>
-          {ok > 0 && <span className="text-ok">✓ {ok}</span>}
-          {fix > 0 && <span className="text-warn">🛠 {fix}</span>}
+          {ok > 0 && (
+            <span className="flex items-center gap-1 text-ok">
+              <Icon name="check" size={11} strokeWidth={3} /> {ok}
+            </span>
+          )}
+          {fix > 0 && (
+            <span className="flex items-center gap-1 text-warn">
+              <Icon name="wrench" size={11} /> {fix}
+            </span>
+          )}
         </div>
       </div>
     </button>
@@ -403,7 +414,7 @@ function FilterChip({
         className="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-ink-950"
         style={{ background: b?.color ?? 'var(--color-accent)' }}
       >
-        {b?.icon ?? '∗'}
+        <Icon name={b?.icon ?? 'all'} size={12} strokeWidth={3} />
       </span>
       <span className="flex-1 text-left">{b?.short ?? 'Tous'}</span>
       <span className="text-ink-300 tabular-nums">{count}</span>
@@ -486,21 +497,31 @@ function MonCell({
               : 'border-ink-500 bg-ink-900/70 text-transparent hover:border-accent'
           }`}
         >
-          ✓
+          <Icon name="check" size={12} strokeWidth={3.2} />
         </button>
       ) : (
         <span
           className="absolute top-1.5 left-1.5 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-ink-950"
           style={{ background: b.color }}
         >
-          {b.icon}
+          <Icon name={b.icon} size={12} strokeWidth={3} />
         </span>
       )}
-      {mon.info.isShiny && <span className="absolute top-1 right-1.5 text-[13px]">✨</span>}
+      {mon.info.isShiny && (
+        <Icon
+          name="sparkle"
+          size={15}
+          className="absolute top-1.5 right-1.5 text-yellow-300"
+          title="Chromatique"
+        />
+      )}
       {fixed && (
-        <span className="absolute right-1.5 bottom-1 text-[11px]" title="Corrigé avant transfert">
-          🛠
-        </span>
+        <Icon
+          name="wrench"
+          size={13}
+          className="absolute right-1.5 bottom-1.5 text-warn"
+          title="Corrigé avant transfert"
+        />
       )}
       <Sprite
         species={mon.info.species}
@@ -590,7 +611,7 @@ function DetailPanel({
   if (!mon) {
     return (
       <aside className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-ink-600 p-8 text-center text-ink-300">
-        <span className="text-4xl">👆</span>
+        <Icon name="pointer" size={40} strokeWidth={1.5} className="text-ink-500" />
         <span>Clique sur un Pokémon pour voir sa fiche et la raison de son statut.</span>
       </aside>
     )
@@ -603,7 +624,7 @@ function DetailPanel({
   return (
     <aside
       key={mon.id}
-      className="rise flex min-h-0 flex-col overflow-hidden rounded-2xl border border-ink-700 bg-ink-900"
+      className="rise flex min-h-0 flex-col overflow-hidden rounded-2xl border border-ink-700/80 bg-ink-900/70 backdrop-blur-md"
     >
       <div
         className="relative flex flex-col items-center px-5 pt-5 pb-4"
@@ -615,17 +636,18 @@ function DetailPanel({
         </div>
         <div className="relative mt-2 text-center">
           <div className="text-xl font-bold">
-            {monLabel(mon)} {i.isShiny && '✨'}
+            {monLabel(mon)}{' '}
+            {i.isShiny && <Icon name="sparkle" size={18} className="inline align-[-2px] text-yellow-300" />}
           </div>
           <div className="text-[13px] text-ink-300">
             #{pad3(i.species)} · Niveau {i.level} · {i.nature}
           </div>
         </div>
         <span
-          className="relative mt-3 rounded-full px-3 py-1 text-[12px] font-semibold text-ink-950"
+          className="relative mt-3 flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold text-ink-950"
           style={{ background: b.color }}
         >
-          {b.icon} {b.label}
+          <Icon name={b.icon} size={13} strokeWidth={3} /> {b.label}
         </span>
       </div>
 
@@ -659,7 +681,9 @@ function DetailPanel({
 
         {mon.fixesApplied.length > 0 && (
           <div className="rounded-lg border border-ok/40 bg-ok/10 p-3 text-[13px]">
-            <div className="font-semibold text-ok">🛠 Corrigé avant transfert</div>
+            <div className="flex items-center gap-1.5 font-semibold text-ok">
+              <Icon name="wrench" size={14} /> Corrigé avant transfert
+            </div>
             <ul className="mt-1 space-y-0.5 text-ink-200">
               {mon.fixesApplied.map((f) => (
                 <li key={f}>{f}</li>

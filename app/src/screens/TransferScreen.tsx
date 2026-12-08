@@ -2,6 +2,7 @@ import { save } from '@tauri-apps/plugin-dialog'
 import { useState } from 'react'
 import { api, errorMessage } from '../api'
 import type { ReportDocument } from '../bindings/ReportDocument'
+import { Icon } from '../components/Icon'
 import { Alert, Button, Modal, Panel, Spinner, Stat } from '../components/ui'
 import { fileName, monLabel } from '../lib/ui'
 import type { AppState } from '../state'
@@ -202,7 +203,13 @@ function DoneScreen({ doc }: { doc: ReportDocument }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-6 overflow-auto p-10">
       <div className="rise text-center">
-        <div className="text-6xl">{a.verified ? '✅' : '❌'}</div>
+        <div
+          className={`mx-auto flex h-20 w-20 items-center justify-center rounded-full ${
+            a.verified ? 'bg-ok/15 text-ok ring-2 ring-ok/40' : 'bg-bad/15 text-bad ring-2 ring-bad/40'
+          }`}
+        >
+          <Icon name={a.verified ? 'check' : 'x'} size={40} strokeWidth={2.6} />
+        </div>
         <h2 className="mt-3 text-2xl font-bold">
           {a.verified ? `${a.written} Pokémon écrits et vérifiés` : 'La vérification a échoué'}
         </h2>

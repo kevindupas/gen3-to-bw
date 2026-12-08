@@ -1,4 +1,5 @@
 import type { MonResult } from '../bindings/MonResult'
+import type { IconName } from '../components/Icon'
 
 export type Badge = 'ok' | 'corrigeable' | 'refuse' | 'doublon' | 'attente' | 'hors'
 
@@ -20,23 +21,23 @@ export function badgeOf(m: MonResult): Badge {
   }
 }
 
-export const BADGES: Record<Badge, { icon: string; label: string; short: string; color: string }> = {
-  ok: { icon: '✓', label: 'Transférable', short: 'Transférables', color: 'var(--color-ok)' },
+export const BADGES: Record<Badge, { icon: IconName; label: string; short: string; color: string }> = {
+  ok: { icon: 'check', label: 'Transférable', short: 'Transférables', color: 'var(--color-ok)' },
   corrigeable: {
-    icon: '🛠',
+    icon: 'wrench',
     label: 'Corrigeable (CS ou Lettre)',
     short: 'Corrigeables',
     color: 'var(--color-warn)',
   },
-  refuse: { icon: '✕', label: 'Refusé', short: 'Refusés', color: 'var(--color-bad)' },
-  doublon: { icon: '⇄', label: 'Doublon', short: 'Doublons', color: 'var(--color-dup)' },
+  refuse: { icon: 'x', label: 'Refusé', short: 'Refusés', color: 'var(--color-bad)' },
+  doublon: { icon: 'swap', label: 'Doublon', short: 'Doublons', color: 'var(--color-dup)' },
   attente: {
-    icon: '…',
+    icon: 'hourglass',
     label: 'À vérifier (ajoute la save Noir/Blanc)',
     short: 'À vérifier',
     color: 'var(--color-ink-300)',
   },
-  hors: { icon: '·', label: 'Non sélectionné', short: 'Hors sélection', color: 'var(--color-ink-500)' },
+  hors: { icon: 'dot', label: 'Non sélectionné', short: 'Hors sélection', color: 'var(--color-ink-500)' },
 }
 
 export const pad3 = (n: number) => String(n).padStart(3, '0')

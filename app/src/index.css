@@ -40,13 +40,14 @@ body,
 
 /* Taille minimale de l'interface (la fenêtre a la même, voir tauri.conf.json) : en dessous, on défile. */
 #root {
-  min-width: 1280px;
-  min-height: 800px;
+  min-width: 1240px;
+  min-height: 720px;
 }
 
 body {
   margin: 0;
   background: var(--color-ink-950);
+  isolation: isolate;
   color: var(--color-ink-100);
   font-family: var(--font-sans);
   font-size: 14px;
@@ -130,9 +131,71 @@ select.field:focus {
   animation: glow 1.8s ease-in-out infinite;
 }
 
+/* Fond de l'appli : halos aux couleurs des jeux qui dérivent lentement + grille de points en fondu. */
+.app-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--color-ink-950);
+}
+.app-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--color-ink-300) 22%, transparent) 1px,
+    transparent 1.4px
+  );
+  background-size: 24px 24px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 20%, transparent 85%);
+}
+.app-bg .halo {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.55;
+  animation: drift 26s ease-in-out infinite alternate;
+}
+.app-bg .halo-e {
+  width: 620px;
+  height: 620px;
+  left: -180px;
+  top: -220px;
+  background: color-mix(in srgb, var(--color-game-e) 45%, transparent);
+}
+.app-bg .halo-b {
+  width: 700px;
+  height: 700px;
+  right: -240px;
+  top: 18%;
+  background: color-mix(in srgb, var(--color-accent) 28%, transparent);
+  animation-duration: 32s;
+  animation-delay: -8s;
+}
+.app-bg .halo-v {
+  width: 560px;
+  height: 560px;
+  left: 30%;
+  bottom: -320px;
+  background: color-mix(in srgb, var(--color-dup) 30%, transparent);
+  animation-duration: 38s;
+  animation-delay: -15s;
+}
+@keyframes drift {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(60px, 40px) scale(1.12);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rise,
-  .glow {
+  .glow,
+  .app-bg .halo {
     animation: none;
   }
 }
