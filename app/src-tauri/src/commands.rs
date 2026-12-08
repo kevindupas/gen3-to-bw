@@ -8,6 +8,7 @@ use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_shell::ShellExt;
 
 use crate::cli::{self, Workdirs};
+use crate::console;
 use crate::model::{
     AppError, ClassifiedSave, JournalInfo, ReportDocument, SavesInput, TransferInput,
 };
@@ -269,4 +270,47 @@ pub async fn sprite(
     };
     let b64 = base64::engine::general_purpose::STANDARD.encode(bytes);
     Ok(Some(format!("data:{mime};base64,{b64}")))
+}
+
+// ---- 3DS (ftpd + Checkpoint) ----
+
+fn stamp() -> String {
+    chrono::Local::now().format("%Y%m%d-%H%M%S").to_string()
+}
+
+async fn blocking<T: Send + 'static>(
+    f: impl FnOnce() -> Result<T, AppError> + Send + 'static,
+) -> Result<T, AppError> {
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .map_err(|e| AppError::new("erreur", e.to_string()))?
+}
+
+/// Sauvegardes Checkpoint des jeux Noir/Blanc présentes sur la 3DS.
+#[tauri::command]
+pub async fn console_list(address: String) -> Result<Vec<console::ConsoleGame>, AppError> {
+    blocking(move || console::list(&address)).await
+}
+
+/// Télécharge une sauvegarde dans `~/Documents/gen3-to-bw/3ds/`.
+#[tauri::command]
+pub async fn console_download(
+    app: AppHandle,
+    origin: console::ConsoleOrigin,
+) -> Result<console::ConsoleDownload, AppError> {
+    let dir = root_dir(&app)?.join("3ds");
+    blocking(move || console::download(&origin, &dir, &stamp())).await
+}
+
+/// Dépose la save écrite dans un nouveau dossier de sauvegarde Checkpoint, puis vérifie.
+#[tauri::command]
+pub async fn console_upload(
+    origin: console::ConsoleOrigin,
+    path: String,
+) -> Result<console::ConsoleUpload, AppError> {
+    let p = PathBuf::from(&path);
+    if !p.is_absolute() || p.extension().and_then(|e| e.to_str()) != Some("sav") {
+        return Err(AppError::new("securite", "Seul un fichier .sav peut être envoyé."));
+    }
+    blocking(move || console::upload(&origin, &p, &stamp())).await
 }

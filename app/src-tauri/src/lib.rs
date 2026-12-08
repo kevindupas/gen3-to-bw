@@ -1,5 +1,6 @@
 mod cli;
 mod commands;
+mod console;
 pub mod model;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -21,6 +22,9 @@ pub fn run() {
             commands::sprite,
             commands::journal_info,
             commands::clear_journal,
+            commands::console_list,
+            commands::console_download,
+            commands::console_upload,
         ])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de l'application");
