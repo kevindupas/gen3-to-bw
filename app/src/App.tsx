@@ -32,6 +32,16 @@ export default function App() {
   const [settings, setSettings] = useState(() => import.meta.env.DEV && !!import.meta.env.VITE_DEMO_SETTINGS)
 
   const current = STEPS.findIndex((s) => s.id === screen)
+  // Étapes au nom des jeux des saves chargées : « Émeraude », « Noir 2 »… (noms génériques sinon).
+  const gen3Names = [...new Set(app.inventory?.gen3Saves.map((sv) => sv.gameName) ?? [])]
+  const stepLabel = (id: Screen, fallback: string) =>
+    id === 'pokemon' && gen3Names.length > 0
+      ? gen3Names.length <= 2
+        ? gen3Names.join(' + ')
+        : `${gen3Names.length} jeux 3G`
+      : id === 'bw' && app.inventory?.bwSave
+        ? app.inventory.bwSave.gameName
+        : fallback
   const ready = !!app.inventory?.bwSave
   const enabled: Record<Screen, boolean> = {
     saves: true,
@@ -116,7 +126,9 @@ export default function App() {
                       >
                         {done && !active ? <Icon name="check" size={13} strokeWidth={3} /> : i + 1}
                       </span>
-                      <span className={active ? '' : 'hidden min-[1000px]:inline'}>{s.label}</span>
+                      <span className={active ? '' : 'hidden min-[1000px]:inline'}>
+                        {stepLabel(s.id, s.label)}
+                      </span>
                     </button>
                   </div>
                 )
