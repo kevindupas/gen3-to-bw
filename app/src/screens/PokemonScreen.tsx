@@ -460,10 +460,10 @@ function MonCell({
           name={mon.info.speciesName}
           size={64}
           fill
-          className="scale-[1.3] transition group-hover:scale-[1.45]"
+          className="scale-[1.3]"
         />
       </div>
-      <span className="absolute bottom-0.5 left-1.5 z-10 text-[11px] font-semibold text-ink-200 [text-shadow:0_1px_2px_#000]">
+      <span className="absolute bottom-1 left-1 z-10 rounded-md border border-ink-600/70 bg-ink-950/75 px-1 text-[11px] leading-[16px] font-semibold text-ink-100">
         N.{mon.info.level}
       </span>
       {/* Liseré de statut */}
