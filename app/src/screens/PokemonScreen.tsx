@@ -103,114 +103,142 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
   }
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col">
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 p-3 @4xl:p-4 @5xl:grid-cols-[minmax(0,1fr)_300px] @7xl:grid-cols-[minmax(0,1fr)_360px] @7xl:gap-5 @7xl:p-5">
-        {/* ---- Centre : la boîte ---- */}
-        <main className="flex min-h-0 flex-col gap-3 overflow-y-auto">
-          <div className="flex shrink-0 flex-wrap items-center gap-3">
-            {saves.length > 1 && (
-              <div className="flex rounded-xl border border-ink-700 bg-ink-900 p-1">
-                {saves.map((sv, i) => (
-                  <button
-                    key={sv.id}
-                    type="button"
-                    onClick={() => {
-                      app.setCurrentSave(i)
-                      setView(1)
-                    }}
-                    className={`flex min-h-[34px] items-center gap-2 rounded-lg px-2.5 text-[14px] transition ${
-                      sv === current ? 'bg-ink-700 text-ink-100' : 'text-ink-300 hover:text-ink-100'
-                    }`}
-                  >
-                    <GameEmblem game={sv.game} size={24} />
-                    {sv.gameName}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="flex rounded-xl border border-ink-700 bg-ink-900 p-1">
-              {FILTERS.filter((f) => f === 'tous' || (counts.get(f) ?? 0) > 0).map((f) => {
-                const b = f === 'tous' ? null : BADGES[f]
-                const active = filter === f
-                return (
-                  <button
-                    key={f}
-                    type="button"
-                    onClick={() => app.setPokemonFilter(f)}
-                    className={`flex min-h-[34px] items-center gap-2 rounded-lg px-3 text-[14px] transition ${
-                      active ? 'bg-ink-700 text-ink-100' : 'text-ink-300 hover:text-ink-100'
-                    }`}
-                  >
-                    <span style={{ color: b?.color ?? 'var(--color-accent)' }}>
-                      <Icon name={b?.icon ?? 'all'} size={15} strokeWidth={2.4} />
-                    </span>
-                    {b?.short ?? 'Tous'}
-                    <span className="text-[13px] text-ink-300 tabular-nums">{counts.get(f) ?? 0}</span>
-                  </button>
-                )
-              })}
+    <div className="flex h-full min-h-0 flex-col">
+      {/* ---- Une seule barre : filtres, recherche, corrections ---- */}
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-ink-700 px-3 py-2.5 @6xl:px-4">
+        <div className="flex rounded-xl border border-ink-700 bg-ink-900 p-1">
+          {FILTERS.filter((f) => f === 'tous' || (counts.get(f) ?? 0) > 0).map((f) => {
+            const b = f === 'tous' ? null : BADGES[f]
+            const active = filter === f
+            return (
+              <button
+                key={f}
+                type="button"
+                onClick={() => app.setPokemonFilter(f)}
+                title={b?.short ?? 'Tous'}
+                className={`flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 text-[13px] transition @6xl:text-[14px] ${
+                  active ? 'bg-ink-700 text-ink-100' : 'text-ink-300 hover:text-ink-100'
+                }`}
+              >
+                <span style={{ color: b?.color ?? 'var(--color-accent)' }}>
+                  <Icon name={b?.icon ?? 'all'} size={14} strokeWidth={2.4} />
+                </span>
+                <span className="hidden @5xl:inline">{b?.short ?? 'Tous'}</span>
+                <span className="text-[12px] text-ink-300 tabular-nums">{counts.get(f) ?? 0}</span>
+              </button>
+            )
+          })}
+        </div>
+        <input
+          className="field min-w-[150px] flex-1 pr-3"
+          placeholder="Espèce, surnom ou n°…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        {easy.length > 0 && app.inventory?.bwSave && (
+          <button
+            type="button"
+            onClick={() => setBulk(true)}
+            disabled={!!app.busy}
+            title="CS à oublier ou Lettre à retirer, sur une copie : ta save 3G ne bouge pas."
+            className="flex min-h-[34px] items-center gap-2 rounded-xl border border-warn/50 bg-warn/10 px-3 text-[13px] font-semibold text-warn transition hover:bg-warn/20 disabled:opacity-50"
+          >
+            <Icon name="wrench" size={15} />
+            Corriger {easy.length} Pokémon
+          </button>
+        )}
+      </div>
+
+      <div className="grid min-h-0 flex-1 grid-cols-[136px_minmax(0,1fr)_250px] gap-3 p-3 @5xl:grid-cols-[160px_minmax(0,1fr)_300px] @6xl:gap-4 @6xl:p-4 @7xl:grid-cols-[180px_minmax(0,1fr)_360px]">
+        {/* ---- Gauche : les boîtes ---- */}
+        <nav className="flex min-h-0 flex-col gap-1 overflow-y-auto pr-1">
+          {saves.length > 1 && (
+            <div className="mb-2 flex flex-col gap-1 border-b border-ink-700 pb-2">
+              {saves.map((sv, i) => (
+                <button
+                  key={sv.id}
+                  type="button"
+                  onClick={() => {
+                    app.setCurrentSave(i)
+                    setView(1)
+                  }}
+                  className={`flex min-h-[34px] items-center gap-2 rounded-lg px-2 text-left text-[13px] transition ${
+                    sv === current
+                      ? 'bg-ink-700 text-ink-100'
+                      : 'text-ink-300 hover:bg-ink-850 hover:text-ink-100'
+                  }`}
+                >
+                  <GameEmblem game={sv.game} size={22} />
+                  <span className="truncate">{sv.gameName}</span>
+                </button>
+              ))}
             </div>
-            <input
-              className="field min-w-[200px] flex-1 pr-3"
-              placeholder="Espèce, surnom ou n°…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </div>
-          {easy.length > 0 && app.inventory?.bwSave && (
-            <section className="rise flex shrink-0 items-center gap-3 rounded-xl border border-warn/40 bg-warn/10 px-4 py-2.5 [@media(max-height:760px)]:py-1.5">
-              <Icon name="wrench" size={18} className="text-warn" />
-              <div className="min-w-0 flex-1 text-[14px]">
-                <span className="font-semibold text-warn">
-                  {easy.length} correction{easy.length > 1 ? 's' : ''} en un clic
-                </span>
-                <span className="hidden text-ink-200 @6xl:inline [@media(max-height:760px)]:hidden">
-                  {' '}
-                  · CS à oublier ou Lettre à retirer, sur une copie : ta save 3G ne bouge pas.
-                </span>
-              </div>
-              <Button onClick={() => setBulk(true)} disabled={!!app.busy}>
-                Corriger les {easy.length} Pokémon
-              </Button>
-            </section>
           )}
-          <div className="flex min-h-[340px] flex-1 flex-col overflow-hidden rounded-2xl border border-ink-700 bg-ink-900">
-            <header
-              className="flex shrink-0 items-center gap-4 px-3 py-1.5 [@media(min-height:760px)]:px-4 [@media(min-height:760px)]:py-2"
-              style={{ background: '#1f5fae' }}
-            >
-              <NavButton label="Boîte précédente" dir="left" onClick={() => step(-1)} />
-              <div className="min-w-0 flex-1 text-center" style={{ color: '#fff' }}>
-                <div className="truncate text-xl font-bold [@media(max-height:760px)]:text-[16px]">
-                  {title}
-                </div>
-                <div className="text-[12px] opacity-80 [@media(max-height:760px)]:hidden">
-                  {view === 'equipe' ? 'Équipe' : `Boîte ${view} sur ${boxes.length}`} · {shown.length}{' '}
-                  Pokémon
-                </div>
-              </div>
-              <NavButton label="Boîte suivante" dir="right" onClick={() => step(1)} />
-            </header>
-            <div className="flex shrink-0 items-center gap-4 border-b border-ink-700 px-4 py-2 text-ink-300">
-              <label className="flex min-h-[34px] cursor-pointer items-center gap-2.5 text-[14px] text-ink-200">
-                <Toggle checked={shinyOnly} onChange={setShinyOnly} />
-                Chromatiques seulement
-                <Icon name="sparkle" size={14} className="text-yellow-300" />
-              </label>
-              <span className="flex-1" />
-              <label className="flex min-h-[34px] cursor-pointer items-center gap-2.5 text-[14px] text-ink-200">
-                Tout cocher dans {view === 'equipe' ? "l'équipe" : 'cette boîte'}
-                <Toggle
-                  checked={allOn}
-                  disabled={shownSelectable.length === 0}
-                  onChange={(on) => toggle(shown, on)}
-                />
-              </label>
+          {party.length > 0 && (
+            <BoxRow
+              name="Équipe"
+              mons={party}
+              active={view === 'equipe'}
+              matches={matches}
+              selected={selected}
+              onClick={() => setView('equipe')}
+            />
+          )}
+          {boxes.map((b) => (
+            <BoxRow
+              key={b.index}
+              name={b.name}
+              mons={b.mons}
+              active={view === b.index}
+              matches={matches}
+              selected={selected}
+              onClick={() => setView(b.index)}
+            />
+          ))}
+        </nav>
+
+        {/* ---- Centre : la boîte, cases carrées ---- */}
+        <section className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-ink-700 bg-ink-900">
+          <header className="flex shrink-0 items-center gap-2 border-b border-ink-700 px-2 py-1.5">
+            <NavButton label="Boîte précédente" dir="left" onClick={() => step(-1)} />
+            <div className="min-w-0 flex-1 truncate text-center text-[15px] font-semibold">
+              {title} <span className="font-normal text-ink-300">· {shown.length}</span>
             </div>
-            <div className="box-bg grid min-h-0 flex-1 grid-cols-6 grid-rows-[repeat(5,minmax(48px,1fr))] gap-1.5 p-2 @4xl:gap-2 @4xl:p-3">
+            <NavButton label="Boîte suivante" dir="right" onClick={() => step(1)} />
+          </header>
+          <div className="flex shrink-0 items-center gap-2 border-b border-ink-700 px-3 py-1.5">
+            <button
+              type="button"
+              aria-pressed={shinyOnly}
+              onClick={() => setShinyOnly(!shinyOnly)}
+              title="Afficher seulement les chromatiques"
+              className={`flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 text-[13px] transition ${
+                shinyOnly
+                  ? 'bg-yellow-300/15 text-yellow-200'
+                  : 'text-ink-300 hover:bg-ink-800 hover:text-ink-100'
+              }`}
+            >
+              <Icon name="sparkle" size={14} className="text-yellow-300" /> Chromatiques
+            </button>
+            <span className="flex-1" />
+            <label className="flex min-h-[32px] cursor-pointer items-center gap-2 text-[13px] text-ink-200">
+              Tout cocher
+              <Toggle
+                checked={allOn}
+                disabled={shownSelectable.length === 0}
+                onChange={(on) => toggle(shown, on)}
+              />
+            </label>
+          </div>
+          {/* La grille garde des cases carrées : sa largeur suit la place disponible en largeur ET en hauteur. */}
+          <div className="box-bg min-h-0 flex-1 p-2 [container-type:size] @6xl:p-3">
+            <div
+              className="mx-auto grid grid-cols-6 gap-1.5"
+              style={{ width: 'min(100cqw, calc(100cqh * 1.17))' }}
+            >
               {Array.from({ length: slots }, (_, i) => {
                 const m = shown.find((x) => x.source.slot === i + 1)
-                if (!m) return <div key={i} className="min-h-0 rounded-xl bg-ink-950/50" />
+                if (!m) return <div key={i} className="aspect-square rounded-lg bg-ink-950/50" />
                 return (
                   <MonCell
                     key={m.id}
@@ -226,60 +254,10 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
               })}
             </div>
           </div>
+        </section>
 
-          {/* Toutes les boîtes en miniature (masquées si la fenêtre est basse) */}
-          <div className="flex shrink-0 gap-2 overflow-x-auto pb-1 [@media(max-height:760px)]:hidden">
-            {party.length > 0 && (
-              <BoxThumb
-                name="Équipe"
-                slots={6}
-                mons={party}
-                active={view === 'equipe'}
-                matches={matches}
-                selected={selected}
-                onClick={() => setView('equipe')}
-              />
-            )}
-            {boxes.map((b) => (
-              <BoxThumb
-                key={b.index}
-                name={b.name}
-                slots={current.boxSlotCount || 30}
-                mons={b.mons}
-                active={view === b.index}
-                matches={matches}
-                selected={selected}
-                onClick={() => setView(b.index)}
-              />
-            ))}
-          </div>
-        </main>
-
-        {/* ---- Droite : fiche (panneau par-dessus la boîte quand c'est étroit) ---- */}
-        {focus && (
-          <button
-            type="button"
-            aria-label="Fermer la fiche"
-            onClick={() => setFocusId(null)}
-            className="absolute inset-0 z-20 cursor-default bg-black/55 @5xl:hidden"
-          />
-        )}
-        <div
-          className={
-            focus
-              ? 'absolute inset-y-3 right-3 z-30 flex w-[min(360px,calc(100%-24px))] flex-col shadow-2xl @5xl:static @5xl:w-auto @5xl:shadow-none'
-              : 'hidden @5xl:flex @5xl:flex-col'
-          }
-        >
-          {focus && (
-            <button
-              type="button"
-              onClick={() => setFocusId(null)}
-              className="mb-2 flex min-h-[40px] items-center justify-center gap-2 rounded-xl bg-ink-100 px-4 text-[14px] font-semibold text-ink-950 shadow-lg transition hover:bg-white @5xl:hidden"
-            >
-              <Icon name="x" size={16} strokeWidth={2.6} /> Fermer la fiche
-            </button>
-          )}
+        {/* ---- Droite : fiche, toujours à sa place ---- */}
+        <div className="flex min-h-0 flex-col">
           <DetailPanel
             mon={focus}
             checked={focus ? selected.has(focus.id) : false}
@@ -380,7 +358,7 @@ function NavButton({ label, dir, onClick }: { label: string; dir: 'left' | 'righ
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/25 text-white transition hover:bg-black/40 [@media(max-height:760px)]:h-8 [@media(max-height:760px)]:w-8"
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-200 transition hover:bg-ink-800 hover:text-ink-100"
     >
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
         <path
@@ -429,7 +407,7 @@ function MonCell({
         }
       }}
       title={`${monLabel(mon)} · ${b.label}`}
-      className={`group relative flex min-h-0 cursor-pointer flex-col items-center justify-center rounded-xl border-2 transition ${
+      className={`group relative flex aspect-square cursor-pointer select-none flex-col items-center justify-center rounded-lg border-2 transition ${
         dim ? 'opacity-20' : ''
       } ${focused ? 'border-accent bg-ink-700' : checked ? 'border-accent/60 bg-ink-800' : 'border-transparent bg-ink-800/80 hover:border-ink-500 hover:bg-ink-700'}`}
     >
@@ -442,17 +420,17 @@ function MonCell({
             e.stopPropagation()
             onToggle(!checked)
           }}
-          className={`absolute top-1.5 left-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full border-2 text-[11px] font-bold transition ${
+          className={`absolute top-1 left-1 z-10 flex h-[18px] w-[18px] items-center justify-center rounded-full border-2 text-[11px] font-bold transition ${
             checked
               ? 'border-accent bg-accent text-ink-950'
               : 'border-ink-500 bg-ink-900 text-transparent hover:border-accent'
           }`}
         >
-          <Icon name="check" size={12} strokeWidth={3.2} />
+          <Icon name="check" size={11} strokeWidth={3.2} />
         </button>
       ) : (
         <span
-          className="absolute top-1.5 left-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-ink-950"
+          className="absolute top-1 left-1 z-10 flex h-[18px] w-[18px] items-center justify-center rounded-full text-[10px] font-bold text-ink-950"
           style={{ background: b.color }}
         >
           <Icon name={b.icon} size={12} strokeWidth={3} />
@@ -462,7 +440,7 @@ function MonCell({
         <Icon
           name="sparkle"
           size={15}
-          className="absolute top-1.5 right-1.5 text-yellow-300"
+          className="absolute top-1 right-1 z-10 text-yellow-300"
           title="Chromatique"
         />
       )}
@@ -470,7 +448,7 @@ function MonCell({
         <Icon
           name="wrench"
           size={13}
-          className="absolute right-1.5 bottom-1.5 text-warn"
+          className="absolute right-1 bottom-1 z-10 text-warn"
           title="Corrigé avant transfert"
         />
       )}
@@ -482,24 +460,23 @@ function MonCell({
           name={mon.info.speciesName}
           size={64}
           fill
-          className="scale-[1.7] transition group-hover:scale-[1.85]"
+          className="scale-[1.3] transition group-hover:scale-[1.45]"
         />
       </div>
-      <span className="absolute bottom-1 left-2 z-10 text-[11px] font-semibold text-ink-200">
+      <span className="absolute bottom-0.5 left-1.5 z-10 text-[11px] font-semibold text-ink-200 [text-shadow:0_1px_2px_#000]">
         N.{mon.info.level}
       </span>
       {/* Liseré de statut */}
       <span
-        className="absolute inset-x-3 -bottom-0.5 h-[3px] rounded-full"
+        className="absolute inset-x-2 -bottom-0.5 h-[3px] rounded-full"
         style={{ background: badge === 'attente' || badge === 'hors' ? 'transparent' : b.color }}
       />
     </div>
   )
 }
 
-function BoxThumb({
+function BoxRow({
   name,
-  slots,
   mons,
   active,
   matches,
@@ -507,43 +484,30 @@ function BoxThumb({
   onClick,
 }: {
   name: string
-  slots: number
   mons: MonResult[]
   active: boolean
   matches: (m: MonResult) => boolean
   selected: Set<string>
   onClick: () => void
 }) {
-  const hits = mons.filter(matches).length
+  const hits = mons.filter(matches)
+  const checked = hits.filter((m) => selected.has(m.id)).length
+  const warn = hits.filter((m) => badgeOf(m) === 'corrigeable').length
+  const bad = hits.filter((m) => badgeOf(m) === 'refuse').length
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`w-[92px] shrink-0 rounded-lg border p-1.5 text-left transition ${
-        active ? 'border-accent bg-accent/10' : 'border-ink-700 bg-ink-900 hover:border-ink-500'
-      }`}
+      className={`flex min-h-[34px] shrink-0 items-center gap-2 rounded-lg px-2.5 text-left text-[13px] transition ${
+        active ? 'bg-ink-700 font-semibold text-ink-100' : 'text-ink-300 hover:bg-ink-850 hover:text-ink-100'
+      } ${hits.length === 0 ? 'opacity-45' : ''}`}
     >
-      <div className="mb-1 flex items-center justify-between gap-1 text-[10px]">
-        <span className="truncate font-medium text-ink-200">{name}</span>
-        <span className={hits > 0 ? 'text-ink-200' : 'text-ink-500'}>{hits}</span>
-      </div>
-      <div className="grid gap-[2px]" style={{ gridTemplateColumns: 'repeat(6, 1fr)' }}>
-        {Array.from({ length: slots }, (_, i) => {
-          const m = mons.find((x) => x.source.slot === i + 1)
-          const b = m ? BADGES[badgeOf(m)] : null
-          const on = m && matches(m)
-          return (
-            <span
-              key={i}
-              className="aspect-square rounded-[3px]"
-              style={{
-                background: !m ? 'var(--color-ink-800)' : b!.color,
-                opacity: !m ? 1 : on ? (selected.has(m.id) || !selectable(m) ? 1 : 0.45) : 0.12,
-              }}
-            />
-          )
-        })}
-      </div>
+      <span className="min-w-0 flex-1 truncate">{name}</span>
+      {warn > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-warn" title={`${warn} à corriger`} />}
+      {bad > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-bad" title={`${bad} refusé(s)`} />}
+      <span className="shrink-0 text-[12px] font-normal text-ink-300 tabular-nums">
+        {checked}/{hits.length}
+      </span>
     </button>
   )
 }
