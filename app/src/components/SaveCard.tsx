@@ -19,6 +19,8 @@ export function SaveCard({
   game,
   onGame,
   onRemove,
+  open = true,
+  onToggle,
 }: {
   path: string
   summary?: SaveSummary
@@ -30,6 +32,10 @@ export function SaveCard({
   game?: string
   onGame?: (g: string) => void
   onRemove: () => void
+  /** Détails affichés (cartes repliables quand il y a plusieurs saves). */
+  open?: boolean
+  /** Présent : la carte est repliable, avec un bouton « Détails ». */
+  onToggle?: () => void
 }) {
   const code = summary?.game ?? (bw ? 'B' : '')
   const ambiguous = summary?.gameAmbiguous || !!game
@@ -38,7 +44,9 @@ export function SaveCard({
   return (
     <article className="rise @container overflow-hidden rounded-xl border border-ink-700 bg-ink-900">
       {/* En-tête sobre : seule l'emblème porte la couleur du jeu */}
-      <header className="relative flex items-center gap-4 border-b border-ink-700 px-5 py-4">
+      <header
+        className={`relative flex items-center gap-4 px-5 py-4 ${open ? 'border-b border-ink-700' : ''}`}
+      >
         <GameEmblem game={code} size={72} />
         <div className="relative min-w-0 flex-1">
           <div className="text-[12px] text-ink-300">{bw ? 'Destination' : 'Save 3G'}</div>
@@ -48,7 +56,24 @@ export function SaveCard({
           <div className="truncate font-mono text-[11px] text-ink-300" title={path}>
             {fileName(path)}
           </div>
+          {!open && summary && (
+            <div className="mt-0.5 truncate text-[13px] text-ink-200">
+              {summary.trainerName || '—'} ·{' '}
+              {bw ? `${summary.pokemonCount} Pokémon` : `${mons.length} Pokémon`}
+            </div>
+          )}
         </div>
+        {onToggle && (
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={open}
+            className="relative flex min-h-[34px] items-center gap-1.5 rounded-lg bg-ink-800 px-3 text-[13px] font-medium text-ink-200 transition hover:bg-ink-700"
+          >
+            {open ? 'Masquer' : 'Détails'}
+            <Icon name="chevron-down" size={15} className={`transition ${open ? 'rotate-180' : ''}`} />
+          </button>
+        )}
         <button
           type="button"
           onClick={onRemove}
@@ -59,7 +84,7 @@ export function SaveCard({
         </button>
       </header>
 
-      {!summary ? (
+      {!open ? null : !summary ? (
         <p className="px-5 py-6 text-[13px] text-ink-300">
           {bw ? 'Lue avec les saves 3G.' : 'Lecture en cours…'}
         </p>
@@ -162,6 +187,23 @@ export function SaveCard({
               </ul>
             </details>
           )}
+        </div>
+      )}
+      {!bw && ambiguous && onGame && (!open || !summary) && (
+        <div className="px-5 pb-4">
+          <label className="flex items-center justify-between gap-3 rounded-lg bg-warn/10 px-3 py-2">
+            <span className="text-[13px] text-warn">Jeu à préciser</span>
+            <select className="field w-44" value={game ?? ''} onChange={(e) => onGame(e.target.value)}>
+              <option value="" disabled>
+                Choisir…
+              </option>
+              {options.map((o) => (
+                <option key={o} value={o}>
+                  {GAME_NAMES[o]}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       )}
     </article>

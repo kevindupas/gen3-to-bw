@@ -1,11 +1,11 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { open } from '@tauri-apps/plugin-dialog'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, errorMessage } from '../api'
 import type { SaveSummary } from '../bindings/SaveSummary'
 import { Icon } from '../components/Icon'
 import { SaveCard } from '../components/SaveCard'
-import { Alert, Button } from '../components/ui'
+import { Alert, Button, Toast } from '../components/ui'
 import { fileName } from '../lib/ui'
 import type { AppState } from '../state'
 
@@ -17,6 +17,30 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
   const [hover, setHover] = useState<Side>(null)
   const [dropNote, setDropNote] = useState<string | null>(null)
   const { saves, updateSaves, inventory } = app
+  // Plusieurs saves 3G : une seule carte dépliée à la fois (la dernière ajoutée par défaut).
+  const [openPath, setOpenPath] = useState<string | null>(null)
+  // Confirmation « ajoutée » : affichée une fois la save réellement lue (nom du jeu connu).
+  const [toast, setToast] = useState<string | null>(null)
+  const pending = useRef(new Set<string>())
+  const hideToast = useCallback(() => setToast(null), [])
+  const expect = useCallback((paths: string[]) => {
+    for (const p of paths) pending.current.add(p)
+    if (paths.length) setOpenPath(paths[paths.length - 1])
+  }, [])
+
+  useEffect(() => {
+    if (app.error) pending.current.clear()
+    if (!inventory || pending.current.size === 0) return
+    const all = [...inventory.gen3Saves, ...(inventory.bwSave ? [inventory.bwSave] : [])]
+    const done = all.filter((sv) => pending.current.has(sv.path))
+    if (done.length === 0) return
+    for (const sv of done) pending.current.delete(sv.path)
+    setToast(
+      done.length === 1
+        ? `${done[0].gameName} ajoutée${done[0].trainerName ? ` · ${done[0].trainerName}` : ''}`
+        : `${done.length} saves ajoutées : ${done.map((sv) => sv.gameName).join(', ')}`,
+    )
+  }, [inventory, app.error])
 
   // Glisser-déposer depuis le Finder. La colonne survolée s'allume ; Rust confirme le type
   // de chaque fichier d'après sa taille (128 Ko → 3G, 512 Ko → Noir/Blanc).
@@ -48,6 +72,7 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
           ].filter(Boolean)
           setDropNote(notes.length ? notes.join(' ') : null)
           if (gen3.length || bw.length) {
+            expect([...gen3, ...bw.slice(0, 1)])
             updateSaves((s) => ({ ...s, gen3: [...new Set([...s.gen3, ...gen3])], bw: bw[0] ?? s.bw }))
           }
         } catch (e) {
@@ -58,12 +83,15 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
     return () => {
       void un.then((f) => f())
     }
-  }, [updateSaves])
+  }, [updateSaves, expect])
 
   const addGen3 = async () => {
     const picked = await open({ multiple: true, directory: false, filters: SAVE_FILTER, title: 'Saves 3G' })
     if (!picked) return
     const list = Array.isArray(picked) ? picked : [picked]
+    const fresh = list.filter((p) => !saves.gen3.includes(p))
+    if (fresh.length === 0) return setToast('Cette save est déjà dans la liste.')
+    expect(fresh)
     updateSaves((s) => ({ ...s, gen3: [...new Set([...s.gen3, ...list])] }))
   }
 
@@ -74,7 +102,10 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
       filters: SAVE_FILTER,
       title: 'Save Noir/Blanc',
     })
-    if (typeof picked === 'string') updateSaves((s) => ({ ...s, bw: picked }))
+    if (typeof picked !== 'string') return
+    if (picked === saves.bw) return setToast('Cette save est déjà chargée.')
+    expect([picked])
+    updateSaves((s) => ({ ...s, bw: picked }))
   }
 
   const summaryFor = (path: string): SaveSummary | undefined =>
@@ -104,6 +135,13 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
             <SaveCard
               key={path}
               path={path}
+              open={saves.gen3.length === 1 || path === (openPath ?? saves.gen3[saves.gen3.length - 1])}
+              onToggle={
+                saves.gen3.length > 1
+                  ? () =>
+                      setOpenPath((cur) => ((cur ?? saves.gen3[saves.gen3.length - 1]) === path ? '' : path))
+                  : undefined
+              }
               summary={summaryFor(path)}
               mons={app.mons.filter((m) => m.source.saveId === summaryFor(path)?.id)}
               game={saves.games[path]}
@@ -156,6 +194,8 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
           Voir les Pokémon <Icon name="arrow-right" size={16} strokeWidth={2.4} />
         </Button>
       </div>
+
+      {toast && <Toast message={toast} onDone={hideToast} />}
     </div>
   )
 }

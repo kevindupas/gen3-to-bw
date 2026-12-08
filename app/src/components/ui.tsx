@@ -1,4 +1,5 @@
 import { useEffect, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { Icon } from './Icon'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
@@ -139,5 +140,24 @@ export function Toggle({
         }`}
       />
     </button>
+  )
+}
+
+/** Petit message de confirmation en bas de la fenêtre, qui disparaît seul. */
+export function Toast({ message, onDone }: { message: string; onDone: () => void }) {
+  useEffect(() => {
+    const t = setTimeout(onDone, 3500)
+    return () => clearTimeout(t)
+  }, [message, onDone])
+  return (
+    <div
+      role="status"
+      className="rise fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2.5 rounded-xl border border-ok/40 bg-ink-850 px-4 py-3 text-[14px] text-ink-100 shadow-2xl"
+    >
+      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ok/20 text-ok">
+        <Icon name="check" size={14} strokeWidth={3} />
+      </span>
+      {message}
+    </div>
   )
 }
