@@ -460,7 +460,7 @@ function MonCell({
           name={mon.info.speciesName}
           size={64}
           fill
-          className="scale-[1.3]"
+          className="scale-[1.15]"
         />
       </div>
       <span className="absolute bottom-1 left-1 z-10 rounded-md border border-ink-600/70 bg-ink-950/75 px-1 text-[11px] leading-[16px] font-semibold text-ink-100">
