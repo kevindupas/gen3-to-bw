@@ -16,8 +16,8 @@
         "title": "gen3-to-bw",
         "width": 1440,
         "height": 900,
-        "minWidth": 1100,
-        "minHeight": 700,
+        "minWidth": 1280,
+        "minHeight": 800,
         "resizable": true,
         "fullscreen": false,
         "dragDropEnabled": true

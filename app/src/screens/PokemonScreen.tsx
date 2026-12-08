@@ -112,7 +112,7 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="grid min-h-0 flex-1 grid-cols-[290px_minmax(0,1fr)_360px] gap-5 p-5">
+      <div className="grid min-h-0 flex-1 grid-cols-[250px_minmax(0,1fr)_320px] gap-4 p-4 min-[1500px]:grid-cols-[290px_minmax(0,1fr)_360px] min-[1500px]:gap-5 min-[1500px]:p-5">
         {/* ---- Colonne gauche : saves, filtres ---- */}
         <aside className="flex min-h-0 flex-col gap-5 overflow-auto pr-1">
           <section className="space-y-2">
@@ -179,9 +179,7 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
               className="flex shrink-0 items-center gap-4 px-4 py-2"
               style={{ background: `${gameGradient(gameInfo(current.game), 90)}` }}
             >
-              <NavButton label="Boîte précédente" onClick={() => step(-1)}>
-                ‹
-              </NavButton>
+              <NavButton label="Boîte précédente" dir="left" onClick={() => step(-1)} />
               <div className="min-w-0 flex-1 text-center" style={{ color: gameInfo(current.game).fg }}>
                 <div className="truncate text-xl font-bold drop-shadow">{title}</div>
                 <div className="text-[12px] opacity-80">
@@ -189,9 +187,7 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
                   Pokémon
                 </div>
               </div>
-              <NavButton label="Boîte suivante" onClick={() => step(1)}>
-                ›
-              </NavButton>
+              <NavButton label="Boîte suivante" dir="right" onClick={() => step(1)} />
             </header>
             <div className="flex shrink-0 items-center justify-between border-b border-ink-700 px-5 py-1.5 text-[12px] text-ink-300">
               <span>Clique sur un Pokémon pour sa fiche, sur la pastille pour le cocher.</span>
@@ -415,16 +411,25 @@ function FilterChip({
   )
 }
 
-function NavButton({ label, onClick, children }: { label: string; onClick: () => void; children: string }) {
+function NavButton({ label, dir, onClick }: { label: string; dir: 'left' | 'right'; onClick: () => void }) {
   return (
     <button
       type="button"
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="flex h-10 w-10 items-center justify-center rounded-full bg-black/25 text-2xl leading-none text-white transition hover:bg-black/40"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/25 text-white transition hover:bg-black/40"
     >
-      {children}
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+        <path
+          d={dir === 'left' ? 'M11 3.5 5.5 9l5.5 5.5' : 'M7 3.5 12.5 9 7 14.5'}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
     </button>
   )
 }
