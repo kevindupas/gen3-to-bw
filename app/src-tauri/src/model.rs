@@ -53,6 +53,59 @@ pub struct ReportDocument {
     pub apply: Option<ApplyInfo>,
     pub bw_boxes: Option<Vec<BwBox>>,
     pub report_path: Option<String>,
+    /// Plan Poké Transporter (plan et apply).
+    #[serde(default)]
+    pub transporter_plan: Option<TransporterPlan>,
+}
+
+/// Pokémon d'un passage de Poké Transporter.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TransporterMon {
+    pub id: String,
+    pub save_id: String,
+    pub species: u32,
+    pub species_name: String,
+    pub nickname: String,
+    pub is_nicknamed: bool,
+    pub level: u32,
+    pub is_shiny: bool,
+}
+
+/// Un passage : la boîte « Envoi N » à déplacer vers la boîte 1, puis Poké Transporter.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TransporterPass {
+    pub pass: u32,
+    pub r#box: u32,
+    pub box_name: String,
+    pub mons: Vec<TransporterMon>,
+}
+
+/// Transporter n'envoie que la boîte 1 (30 Pokémon) : un passage par boîte de fournée.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TransporterPlan {
+    pub pass_count: u32,
+    pub passes: Vec<TransporterPass>,
+    /// Pokémon déjà dans la boîte 1 (Transporter les enverrait aussi).
+    pub box1_occupied: u32,
+    pub unlocked_boxes: u32,
+    /// Boîtes sautées car déjà occupées.
+    pub skipped_boxes: Vec<u32>,
+    pub procedure: Vec<String>,
+}
+
+/// Journal local des Pokémon déjà transférés (Réglages).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct JournalInfo {
+    pub path: String,
+    pub count: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

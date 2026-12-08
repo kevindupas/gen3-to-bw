@@ -842,5 +842,47 @@
       "occupied": []
     }
   ],
-  "reportPath": "/Users/exemple/gen3-to-bw/fx/out/report.md"
+  "reportPath": "/Users/exemple/gen3-to-bw/fx/out/report.md",
+  "transporterPlan": {
+    "passCount": 1,
+    "passes": [
+      {
+        "pass": 1,
+        "box": 1,
+        "boxName": "Envoi 1",
+        "mons": [
+          {
+            "id": "Pokemon Emeraude:1:1",
+            "saveId": "Pokemon Emeraude",
+            "species": 263,
+            "speciesName": "Zigzaton",
+            "nickname": "ZIGZATON",
+            "isNicknamed": false,
+            "level": 5,
+            "isShiny": false
+          },
+          {
+            "id": "Pokemon Emeraude:1:2",
+            "saveId": "Pokemon Emeraude",
+            "species": 265,
+            "speciesName": "Chenipotte",
+            "nickname": "CHENIPOTTE",
+            "isNicknamed": false,
+            "level": 5,
+            "isShiny": false
+          }
+        ]
+      }
+    ],
+    "box1Occupied": 0,
+    "unlockedBoxes": 24,
+    "skippedBoxes": [],
+    "procedure": [
+      "Avant le premier passage : vide la boîte 1 en jeu (Poké Transporter envoie tout son contenu).",
+      "En jeu, ouvre le PC et déplace tout le contenu de la boîte « Envoi N » vers la boîte 1.",
+      "Sauvegarde, puis quitte le jeu.",
+      "Lance Poké Transporter : il envoie la boîte 1 vers Pokémon Bank.",
+      "Recommence avec la boîte suivante jusqu'à la dernière."
+    ]
+  }
 }

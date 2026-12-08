@@ -5,5 +5,10 @@ import type { Mode } from "./Mode";
 import type { MonResult } from "./MonResult";
 import type { ReportSummary } from "./ReportSummary";
 import type { SaveSummary } from "./SaveSummary";
+import type { TransporterPlan } from "./TransporterPlan";
 
-export type ReportDocument = { schemaVersion: number, mode: Mode, generatedAt: string, gen3Saves: Array<SaveSummary>, bwSave: SaveSummary | null, mons: Array<MonResult>, summary: ReportSummary | null, startBox: number | null, nationalDexUnlocked: boolean | null, warnings: Array<string>, backupDir: string | null, apply: ApplyInfo | null, bwBoxes: Array<BwBox> | null, reportPath: string | null, };
+export type ReportDocument = { schemaVersion: number, mode: Mode, generatedAt: string, gen3Saves: Array<SaveSummary>, bwSave: SaveSummary | null, mons: Array<MonResult>, summary: ReportSummary | null, startBox: number | null, nationalDexUnlocked: boolean | null, warnings: Array<string>, backupDir: string | null, apply: ApplyInfo | null, bwBoxes: Array<BwBox> | null, reportPath: string | null, 
+/**
+ * Plan Poké Transporter (plan et apply).
+ */
+transporterPlan: TransporterPlan | null, };

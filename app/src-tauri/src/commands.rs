@@ -8,7 +8,9 @@ use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_shell::ShellExt;
 
 use crate::cli::{self, Workdirs};
-use crate::model::{AppError, ClassifiedSave, ReportDocument, SavesInput, TransferInput};
+use crate::model::{
+    AppError, ClassifiedSave, JournalInfo, ReportDocument, SavesInput, TransferInput,
+};
 
 /// Dossier de travail : `~/Documents/gen3-to-bw/`.
 fn root_dir(app: &AppHandle) -> Result<PathBuf, AppError> {
@@ -24,6 +26,7 @@ fn workdirs(app: &AppHandle) -> Result<Workdirs, AppError> {
     let dirs = Workdirs {
         out: root.join("out"),
         backups: root.join("backups"),
+        journal: root.join("journal.json"),
     };
     for d in [&dirs.out, &dirs.backups] {
         std::fs::create_dir_all(d).map_err(|e| AppError::new("io", e.to_string()))?;
@@ -115,6 +118,27 @@ pub async fn apply(
         )?,
     )
     .await
+}
+
+/// Réglages : où est le journal des transferts et combien de Pokémon il contient.
+#[tauri::command]
+pub fn journal_info(app: AppHandle) -> Result<JournalInfo, AppError> {
+    let path = workdirs(&app)?.journal;
+    Ok(JournalInfo {
+        count: cli::journal_count(&path)?,
+        path: path.to_string_lossy().into_owned(),
+    })
+}
+
+/// Réglages : vide le journal (l'ancien est gardé à côté, renommé avec un horodatage).
+#[tauri::command]
+pub fn clear_journal(app: AppHandle) -> Result<JournalInfo, AppError> {
+    let path = workdirs(&app)?.journal;
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    cli::archive_journal(&path, &stamp.to_string())?;
+    journal_info(app)
 }
 
 /// Chemin proposé par défaut pour la save écrite : à côté de l'original, nom différent.

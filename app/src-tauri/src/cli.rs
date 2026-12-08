@@ -31,6 +31,38 @@ impl std::error::Error for AppError {}
 pub struct Workdirs {
     pub out: PathBuf,
     pub backups: PathBuf,
+    /// Journal des Pokémon déjà transférés (`--journal`).
+    pub journal: PathBuf,
+}
+
+/// Nombre d'entrées du journal des transferts (0 s'il n'existe pas encore).
+pub fn journal_count(path: &Path) -> Result<u32, AppError> {
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return Ok(0);
+    };
+    let entries: Vec<serde_json::Value> = serde_json::from_str(&text)
+        .map_err(|e| AppError::new("json", format!("Journal des transferts illisible : {e}")))?;
+    Ok(u32::try_from(entries.len()).unwrap_or(u32::MAX))
+}
+
+/// Vider le journal : il est renommé (`journal-<horodatage>.json`), jamais supprimé.
+pub fn archive_journal(path: &Path, stamp: &str) -> Result<Option<PathBuf>, AppError> {
+    if !path.is_file() {
+        return Ok(None);
+    }
+    let stem = path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("journal");
+    let dest = path.with_file_name(format!("{stem}-{stamp}.json"));
+    if dest.exists() {
+        return Err(AppError::new(
+            "io",
+            format!("{} existe déjà.", dest.display()),
+        ));
+    }
+    std::fs::rename(path, &dest).map_err(|e| AppError::new("io", e.to_string()))?;
+    Ok(Some(dest))
 }
 
 /// Une save doit exister, être un fichier, et ne pas dépasser 1 Mo (une save DS fait 512 Ko).
@@ -164,6 +196,8 @@ pub fn plan_args(
     }
     args.push("--start-box".to_string());
     args.push(start_box.to_string());
+    args.push("--journal".to_string());
+    args.push(dirs.journal.to_string_lossy().into_owned());
     Ok(args)
 }
 
@@ -307,6 +341,7 @@ mod tests {
         Workdirs {
             out: PathBuf::from("/tmp/g3bw/out"),
             backups: PathBuf::from("/tmp/g3bw/backups"),
+            journal: PathBuf::from("/tmp/g3bw/journal.json"),
         }
     }
 
@@ -422,7 +457,50 @@ mod tests {
             args.windows(2)
                 .any(|w| w[0] == "--start-box" && w[1] == "3")
         );
+        assert!(
+            args.windows(2)
+                .any(|w| w[0] == "--journal" && w[1] == "/tmp/g3bw/journal.json")
+        );
         assert!(args.contains(&"--json".to_string()));
+    }
+
+    #[test]
+    fn plan_poke_transporter_lu() {
+        let doc = parse_output(Some(0), &fixture("plan.json"), "").unwrap();
+        let tp = doc.transporter_plan.unwrap();
+        assert_eq!(tp.pass_count as usize, tp.passes.len());
+        assert_eq!(tp.passes[0].box_name, "Envoi 1");
+        assert!(tp.passes.iter().all(|p| p.mons.len() <= 30));
+        assert!(!tp.procedure.is_empty());
+        // Ancienne sortie sans plan : toujours lisible.
+        let list = parse_output(Some(0), &fixture("list.json"), "").unwrap();
+        assert!(list.transporter_plan.is_none());
+    }
+
+    #[test]
+    fn journal_compte_et_archive_sans_supprimer() {
+        let dir = std::env::temp_dir().join(format!("g3bw-journal-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("journal.json");
+        let _ = std::fs::remove_file(&path);
+        assert_eq!(journal_count(&path).unwrap(), 0);
+        assert!(archive_journal(&path, "1").unwrap().is_none());
+
+        std::fs::write(&path, r#"[{"pid":1},{"pid":2}]"#).unwrap();
+        assert_eq!(journal_count(&path).unwrap(), 2);
+        let archived = archive_journal(&path, "42").unwrap().unwrap();
+        assert!(!path.exists());
+        assert_eq!(
+            std::fs::read_to_string(&archived).unwrap(),
+            r#"[{"pid":1},{"pid":2}]"#
+        );
+        assert_eq!(journal_count(&path).unwrap(), 0);
+        std::fs::remove_dir_all(&dir).unwrap();
+
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&path, "pas du json").unwrap();
+        assert!(journal_count(&path).is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

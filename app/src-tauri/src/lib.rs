@@ -17,6 +17,8 @@ pub fn run() {
             commands::open_report,
             commands::reveal,
             commands::sprite,
+            commands::journal_info,
+            commands::clear_journal,
         ])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de l'application");
