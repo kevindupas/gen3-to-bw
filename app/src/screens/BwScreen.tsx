@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import type { MonResult } from '../bindings/MonResult'
 import { Sprite } from '../components/Sprite'
-import { Alert, Button, Panel, Spinner, Stat } from '../components/ui'
+import { Alert, Button, Panel, Spinner, Toggle } from '../components/ui'
 import { GameEmblem } from '../components/GameEmblem'
 import { Icon } from '../components/Icon'
 import { gameGradient, gameInfo } from '../lib/games'
@@ -36,79 +36,87 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
   // Simulation relancée d'elle-même dès qu'elle manque (boîte de départ ou sélection changée) :
   // l'aperçu n'est jamais vide. Lecture seule, rien n'est écrit. Pas de relance en boucle sur une erreur.
   const { simulate, busy, error } = app
+  // Seuls deux départs existent : boîte 1 ou boîte 2 (valeur héritée de l'ancien menu ramenée à 2).
+  const { startBox, setStartBox } = app
+  useEffect(() => {
+    if (startBox > 2) setStartBox(2)
+  }, [startBox, setStartBox])
   useEffect(() => {
     if (bw && !sim && !busy && !error && wanted > 0) void simulate()
   }, [bw, sim, busy, error, wanted, simulate])
 
   if (!bw) return <p className="p-10 text-ink-300">Ajoute d'abord la save Noir/Blanc.</p>
   const g = gameInfo(bw.game)
+  const box1Busy = (boxes[0]?.occupied.length ?? 0) > 0
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 pb-0 @6xl:p-6 @6xl:pb-0">
-        <div className="flex flex-wrap items-end gap-3 pr-4 pl-1">
+        {/* ---- En clair : où vont les Pokémon, et quoi faire en jeu ---- */}
+        <div className="mr-4 ml-1 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-ink-700 bg-ink-900 p-4">
           <div
             className="flex items-center gap-3 rounded-xl py-1.5 pr-5 pl-1.5"
             style={{ background: gameGradient(g), color: g.fg }}
           >
-            <GameEmblem game={bw.game} size={52} />
+            <GameEmblem game={bw.game} size={48} />
             <div>
               <div className="text-lg leading-tight font-bold">{bw.gameName}</div>
               <div className="text-[12px] opacity-80">{bw.trainerName}</div>
             </div>
           </div>
-          <Stat
-            className="min-w-[150px] flex-1"
-            label={`Places libres dès la boîte ${app.startBox}`}
-            value={free}
-            tone="var(--color-accent)"
-          />
-          <Stat className="min-w-[150px] flex-1" label="Pokémon sélectionnés" value={wanted} />
-          <Stat
-            className="min-w-[150px] flex-1"
-            label="À placer (simulation)"
-            value={toPlace ?? '—'}
-            tone={toPlace !== null ? 'var(--color-ok)' : undefined}
-          />
-          <Stat
-            className="min-w-[150px] flex-1"
-            label="Passages Poké Transporter"
-            value={tp ? tp.passCount : '—'}
-            tone={tp ? 'var(--color-accent)' : undefined}
-          />
-          <label className="flex min-w-[200px] flex-1 flex-col gap-1">
-            <span className="text-[12px] text-ink-300">Boîte de départ</span>
-            <select
-              className="field w-full"
-              value={app.startBox}
-              onChange={(e) => app.setStartBox(Number(e.target.value))}
-            >
-              {boxes.map((b) => (
-                <option key={b.box} value={b.box}>
-                  {b.box}. {b.name} (
-                  {b.occupied.length === 0 ? 'vide' : `${b.occupied.length} Pokémon, ignorée`})
-                </option>
-              ))}
-            </select>
+          <div className="min-w-[280px] flex-1 space-y-1">
+            <p className="text-[15px] text-ink-100">
+              {wanted === 0 ? (
+                "Aucun Pokémon coché : retourne à l'étape Pokémon 3G."
+              ) : tp && toPlace !== null ? (
+                <>
+                  <strong className="text-accent">{toPlace} Pokémon</strong> rangés dans{' '}
+                  <strong className="text-accent">
+                    {tp.passCount} boîte{tp.passCount > 1 ? 's' : ''} vide{tp.passCount > 1 ? 's' : ''}
+                  </strong>{' '}
+                  ({boxRange(tp.passes.map((p) => p.box))}), une par passage de Poké Transporter.
+                </>
+              ) : (
+                'Calcul du rangement…'
+              )}
+            </p>
+            <p className="text-[13px] text-ink-300">
+              En jeu, pour chaque boîte « Envoi » : mets ses Pokémon dans la boîte 1, sauvegarde, puis lance
+              Poké Transporter.
+            </p>
+          </div>
+          <label
+            className={`flex max-w-[340px] items-start gap-3 ${box1Busy ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
+          >
+            <span className="mt-0.5">
+              <Toggle
+                checked={app.startBox === 1}
+                disabled={box1Busy || !!app.busy}
+                onChange={(on) => app.setStartBox(on ? 1 : 2)}
+              />
+            </span>
+            <span>
+              <span className="block text-[14px] font-medium">Commencer dans la boîte 1</span>
+              <span className="block text-[12px] text-ink-300">
+                {box1Busy
+                  ? 'Impossible : la boîte 1 contient déjà des Pokémon.'
+                  : 'Le premier envoi est déjà dans la boîte 1 : un déplacement de moins en jeu.'}
+              </span>
+            </span>
           </label>
         </div>
 
         {missing > 0 && (
           <Alert tone="bad">
-            <strong>Pas assez de place :</strong> il manque {missing} emplacement(s) à partir de la boîte{' '}
-            {app.startBox}. Seules les boîtes entièrement vides servent (une boîte = un passage Poké
-            Transporter) : vide des boîtes dans le jeu, débloque-en d'autres, ou sélectionne moins de Pokémon.
+            <strong>Pas assez de boîtes vides :</strong> il manque de la place pour {missing} Pokémon. Seules
+            les boîtes entièrement vides servent (une boîte = un passage de Poké Transporter) : vide des
+            boîtes dans le jeu, ou décoche des Pokémon.
           </Alert>
         )}
-        {app.startBox > 1 && (boxes[0]?.occupied.length ?? 0) > 0 && (
+        {box1Busy && (
           <Alert tone="warn">
             <strong>La boîte 1 contient déjà {boxes[0].occupied.length} Pokémon.</strong> Poké Transporter
-            envoie tout le contenu de la boîte 1 : vide-la en jeu avant le premier passage.
-          </Alert>
-        )}
-        {!sim && wanted > 0 && (
-          <Alert tone="info">
-            Lance la simulation pour voir où chaque Pokémon atterrira (en surbrillance).
+            envoie tout ce qu'elle contient : vide-la en jeu avant le premier passage.
           </Alert>
         )}
 
@@ -124,7 +132,7 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
               : locked
                 ? { text: 'Verrouillée', cls: 'bg-ink-700 text-ink-300' }
                 : ignored
-                  ? { text: 'Occupée, ignorée', cls: 'bg-ink-700 text-ink-300' }
+                  ? { text: 'Déjà occupée', cls: 'bg-ink-700 text-ink-300' }
                   : b.box === 1
                     ? { text: 'Boîte Transporter', cls: 'bg-warn/15 text-warn' }
                     : null
@@ -209,4 +217,13 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
       </footer>
     </div>
   )
+}
+
+/** « boîte 2 », « boîtes 2 à 9 » ou « boîtes 2, 3 et 5 ». */
+function boxRange(list: number[]): string {
+  const b = [...list].sort((x, y) => x - y)
+  if (b.length === 0) return 'aucune boîte'
+  if (b.length === 1) return `boîte ${b[0]}`
+  if (b.every((n, i) => i === 0 || n === b[i - 1] + 1)) return `boîtes ${b[0]} à ${b[b.length - 1]}`
+  return `boîtes ${b.slice(0, -1).join(', ')} et ${b[b.length - 1]}`
 }
