@@ -3,8 +3,8 @@ import { useEffect, useState, type ElementType, type HTMLAttributes } from 'reac
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { api, errorMessage } from '../api'
-import { Icon } from './Icon'
-import { Alert, Button, Modal, Spinner } from './ui'
+import { Icon } from '../components/Icon'
+import { Alert, Button, Spinner } from '../components/ui'
 
 /** Balise HTML avec ses classes, sans la prop `node` de react-markdown. */
 function mk(Tag: ElementType, className: string) {
@@ -37,8 +37,8 @@ const MD: Components = {
   strong: mk('strong', 'font-semibold text-ink-100'),
 }
 
-/** Rapport du dernier traitement, affiché dans l'appli, avec téléchargement en .md. */
-export function ReportModal({ onClose }: { onClose: () => void }) {
+/** Page Rapport : rapport du dernier traitement, pleine largeur, avec téléchargement en .md. */
+export function ReportScreen() {
   const [text, setText] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
@@ -66,39 +66,35 @@ export function ReportModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal
-      wide
-      title="Rapport"
-      onClose={onClose}
-      footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            Fermer
-          </Button>
-          <Button variant="primary" onClick={() => void download()} disabled={!text}>
-            <Icon name="download" size={16} /> Télécharger le rapport
-          </Button>
-        </>
-      }
-    >
-      {err && <Alert tone="bad">{err}</Alert>}
-      {saved && (
-        <div className="mb-3">
-          <Alert tone="ok">Rapport enregistré : {saved}</Alert>
-        </div>
-      )}
-      {!text && !err && (
-        <p className="flex items-center gap-2 text-ink-300">
-          <Spinner /> Lecture du rapport…
+    <div className="flex h-full flex-col">
+      <div className="flex shrink-0 items-center justify-between gap-4 border-b border-ink-700 px-4 py-3 @5xl:px-6">
+        <p className="text-[13px] text-ink-300">
+          Rapport du dernier traitement (inventaire, analyse, simulation, écriture).
         </p>
-      )}
-      {text && (
-        <article className="select-text">
-          <Markdown remarkPlugins={[remarkGfm]} components={MD}>
-            {text}
-          </Markdown>
-        </article>
-      )}
-    </Modal>
+        <Button variant="primary" onClick={() => void download()} disabled={!text}>
+          <Icon name="download" size={16} /> Télécharger le rapport
+        </Button>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 @5xl:px-6">
+        {err && <Alert tone="bad">{err}</Alert>}
+        {saved && (
+          <div className="mb-3">
+            <Alert tone="ok">Rapport enregistré : {saved}</Alert>
+          </div>
+        )}
+        {!text && !err && (
+          <p className="flex items-center gap-2 text-ink-300">
+            <Spinner /> Lecture du rapport…
+          </p>
+        )}
+        {text && (
+          <article className="select-text">
+            <Markdown remarkPlugins={[remarkGfm]} components={MD}>
+              {text}
+            </Markdown>
+          </article>
+        )}
+      </div>
+    </div>
   )
 }

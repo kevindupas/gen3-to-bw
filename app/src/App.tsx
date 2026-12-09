@@ -3,11 +3,11 @@ import { SpritesContext } from './lib/settings'
 import { Icon, type IconName } from './components/Icon'
 import { JournalSettings } from './components/JournalSettings'
 import { Rail, type Page } from './components/Rail'
-import { ReportModal } from './components/ReportModal'
 import { Alert, Button, Modal, Spinner, Toggle } from './components/ui'
 import { BwScreen } from './screens/BwScreen'
 import { PokemonScreen } from './screens/PokemonScreen'
 import { PluginsScreen } from './screens/PluginsScreen'
+import { ReportScreen } from './screens/ReportScreen'
 import { SavesScreen } from './screens/SavesScreen'
 import { TransferScreen } from './screens/TransferScreen'
 import { useAppState, type Screen } from './state'
@@ -30,7 +30,6 @@ export default function App() {
   const [sprites, setSprites] = useState(() => localStorage.getItem(SPRITES_KEY) !== '0')
   const [page, setPage] = useState<Page>('transfer')
   const [help, setHelp] = useState(false)
-  const [report, setReport] = useState(false)
   const [settings, setSettings] = useState(() => import.meta.env.DEV && !!import.meta.env.VITE_DEMO_SETTINGS)
 
   const current = STEPS.findIndex((s) => s.id === screen)
@@ -91,7 +90,6 @@ export default function App() {
         <Rail
           page={page}
           onPage={setPage}
-          onReport={() => setReport(true)}
           onHelp={() => setHelp(true)}
           onSettings={() => setSettings(true)}
         />
@@ -101,9 +99,9 @@ export default function App() {
           <div data-tauri-drag-region className="h-8 shrink-0" />
           {/* Étapes du transfert */}
           <header data-tauri-drag-region className="flex shrink-0 items-start justify-center gap-3 pb-3">
-            {page === 'plugins' ? (
+            {page !== 'transfer' ? (
               <div className="flex min-h-[46px] items-center text-[15px] font-semibold text-ink-100">
-                Plugins
+                {page === 'plugins' ? 'Plugins' : 'Rapport'}
               </div>
             ) : (
               <nav className="flex items-center gap-0.5 rounded-2xl border border-ink-700 bg-ink-900/85 p-1">
@@ -165,6 +163,7 @@ export default function App() {
 
           <main className="@container min-h-0 flex-1 overflow-hidden rounded-2xl border border-ink-700 bg-ink-950/60">
             {page === 'plugins' && <PluginsScreen app={app} />}
+            {page === 'report' && <ReportScreen />}
             {page === 'transfer' && screen === 'saves' && (
               <SavesScreen app={app} onNext={() => setScreen('pokemon')} />
             )}
@@ -178,8 +177,6 @@ export default function App() {
           </main>
         </div>
       </div>
-
-      {report && <ReportModal onClose={() => setReport(false)} />}
 
       {help && (
         <Modal
