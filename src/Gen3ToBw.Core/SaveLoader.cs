@@ -5,30 +5,31 @@ namespace Gen3ToBw.Core;
 
 public sealed class SaveLoadException(string message) : Exception(message);
 
-/// <summary>Une save chargée, avec son résumé.</summary>
+/// <summary>A loaded save, with its summary.</summary>
 public sealed record LoadedSave(SaveFile Sav, SaveSummary Summary, byte[] OriginalBytes);
 
 public static class SaveLoader
 {
-    public const int Gen3SaveSize = 0x20000; // 128 Ko
+    public const int Gen3SaveSize = 0x20000; // 128 KB
 
-    /// <summary>Identifiant d'une save : nom du fichier sans extension.</summary>
+    /// <summary>Identifier of a save: file name without extension.</summary>
     public static string GetSaveId(string path) => System.IO.Path.GetFileNameWithoutExtension(path);
 
     /// <summary>
-    /// Charge une save 3G (Rubis, Saphir, Émeraude, Rouge Feu, Vert Feuille).
-    /// <paramref name="gameOverride"/> précise le jeu si la détection est ambiguë (FR, LG, R, S).
+    /// Loads a Gen 3 save (Ruby, Sapphire, Emerald, FireRed, LeafGreen).
+    /// <paramref name="gameOverride"/> gives the game if the detection is ambiguous (FR, LG, R, S).
     /// </summary>
     public static LoadedSave LoadGen3(string path, string? gameOverride = null)
     {
         var (sav, bytes) = Load(path);
         if (sav is not SAV3 s3 || sav is not (SAV3RS or SAV3E or SAV3FRLG))
-            throw new SaveLoadException($"{path} : ce n'est pas une save Rubis, Saphir, Émeraude, Rouge Feu ou Vert Feuille (détecté : {Describe(sav)}).");
+            throw new SaveLoadException(Texts.T("error.notGen3", path, Describe(sav)));
         if (bytes.Length < Gen3SaveSize)
-            throw new SaveLoadException($"{path} : taille inattendue ({bytes.Length} octets, 128 Ko attendus).");
+            throw new SaveLoadException(Texts.T("error.gen3Size", path, bytes.Length));
 
-        // Détection de la version : PKHeX la déduit du nom du fichier (SaveLanguage.TryRevise).
-        // S'il échoue, il retombe sur RS ou FRLG (et l'anglais) : on le considère comme ambigu.
+        // Version detection: PKHeX infers it from the file name (SaveLanguage.InferFrom3), which knows the titles in
+        // English, French, German, Italian, Spanish and Japanese ("Rouge Feu.sav", "Blattgrün.sav"…).
+        // If it fails, it falls back to RS or FRLG (and English): we treat that as ambiguous.
         bool ambiguous = s3.Version is GameVersion.RS or GameVersion.FRLG;
         bool languageDetected = !ambiguous;
 
@@ -44,7 +45,7 @@ public static class SaveLoader
                     rs.Version = ver;
                     break;
                 default:
-                    throw new SaveLoadException($"{path} : --game {gameOverride} ne correspond pas au format de la save ({Describe(sav)}).");
+                    throw new SaveLoadException(Texts.T("error.gameMismatch", path, gameOverride, Describe(sav)));
             }
             ambiguous = false;
         }
@@ -56,14 +57,14 @@ public static class SaveLoader
         return new LoadedSave(s3, summary, bytes);
     }
 
-    /// <summary>Charge la save Noir/Blanc ou Noir 2/Blanc 2.</summary>
+    /// <summary>Loads the Black/White or Black 2/White 2 save.</summary>
     public static LoadedSave LoadBw(string path)
     {
         var (sav, bytes) = Load(path);
         if (sav is not (SAV5BW or SAV5B2W2))
-            throw new SaveLoadException($"{path} : ce n'est pas une save Noir/Blanc ou Noir 2/Blanc 2 (détecté : {Describe(sav)}).");
+            throw new SaveLoadException(Texts.T("error.notBw", path, Describe(sav)));
         if (!sav.ChecksumsValid)
-            throw new SaveLoadException($"{path} : checksums invalides, la save semble corrompue.\n{sav.ChecksumInfo}");
+            throw new SaveLoadException(Texts.T("error.bwChecksums", path) + "\n" + sav.ChecksumInfo);
 
         int count = 0;
         for (int b = 0; b < sav.BoxCount; b++)
@@ -77,11 +78,11 @@ public static class SaveLoader
     }
 
     /// <summary>
-    /// Les 14 secteurs principaux (équipe, boîtes, progression) doivent être valides : sinon, la save est refusée.
-    /// Les secteurs annexes (Temple de la Renommée, e-Reader, combat enregistré) ne contiennent aucun Pokémon
-    /// transférable : un checksum invalide y donne seulement un avertissement.
-    /// PKHeX garde le détail par secteur en privé ; ChecksumInfo liste les secteurs principaux invalides
-    /// sous la forme « Sector N @ … invalid. ».
+    /// The 14 main sectors (party, boxes, progress) must be valid, otherwise the save is refused.
+    /// The extra sectors (Hall of Fame, e-Reader, recorded battle) contain no transferable Pokémon:
+    /// an invalid checksum there only gives a warning.
+    /// PKHeX keeps the per-sector details private; ChecksumInfo lists the invalid main sectors
+    /// as "Sector N @ … invalid." (always in English).
     /// </summary>
     public static List<string> CheckGen3Checksums(SAV3 sav, string path)
     {
@@ -92,19 +93,19 @@ public static class SaveLoader
         var lines = sav.ChecksumInfo.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var main = lines.Where(l => l.StartsWith("Sector ", StringComparison.Ordinal)).ToList();
         if (main.Count > 0)
-            throw new SaveLoadException($"{path} : checksums invalides dans les données principales, la save semble corrompue.\n{string.Join("\n", main)}");
+            throw new SaveLoadException(Texts.T("error.gen3Checksums", path) + "\n" + string.Join("\n", main));
 
         foreach (var line in lines)
         {
             var what = line switch
             {
-                "HoF first sector invalid." => "Temple de la Renommée, 1er secteur",
-                "HoF second sector invalid." => "Temple de la Renommée, 2e secteur",
-                "e-Reader data invalid." => "e-Reader",
-                "Final extra data invalid." => "combat enregistré d'Émeraude",
+                "HoF first sector invalid." => Texts.T("sector.hallOfFame1"),
+                "HoF second sector invalid." => Texts.T("sector.hallOfFame2"),
+                "e-Reader data invalid." => Texts.T("sector.eReader"),
+                "Final extra data invalid." => Texts.T("sector.recordedBattle"),
                 _ => line,
             };
-            warnings.Add($"{GetSaveId(path)} : checksum invalide dans un secteur annexe ({what}). Il ne contient aucun Pokémon transférable : on continue, et ce secteur n'est jamais modifié.");
+            warnings.Add(Texts.T("warning.extraSector", GetSaveId(path), what));
         }
         return warnings;
     }
@@ -112,11 +113,11 @@ public static class SaveLoader
     private static (SaveFile Sav, byte[] Bytes) Load(string path)
     {
         if (!File.Exists(path))
-            throw new SaveLoadException($"{path} : fichier introuvable.");
+            throw new SaveLoadException(Texts.T("error.fileNotFound", path));
         var bytes = File.ReadAllBytes(path);
-        // TryGetSaveFile(path) lit le fichier et, pour la 3G, déduit langue et version du nom du fichier.
+        // TryGetSaveFile(path) reads the file and, for Gen 3, infers language and version from the file name.
         if (!SaveUtil.TryGetSaveFile(path, out var sav))
-            throw new SaveLoadException($"{path} : save non reconnue ou corrompue.");
+            throw new SaveLoadException(Texts.T("error.saveNotRecognised", path));
         return (sav, bytes);
     }
 
@@ -130,14 +131,24 @@ public static class SaveLoader
         return count;
     }
 
-    private static GameVersion ParseGen3Game(string value, string path) => value.Trim().ToUpperInvariant() switch
-    {
-        "FR" or "ROUGEFEU" or "ROUGE-FEU" => GameVersion.FR,
-        "LG" or "VF" or "VERTFEUILLE" or "VERT-FEUILLE" => GameVersion.LG,
-        "R" or "RUBIS" => GameVersion.R,
-        "S" or "SAPHIR" => GameVersion.S,
-        _ => throw new SaveLoadException($"{path} : --game {value} inconnu (valeurs : FR, LG, R, S)."),
-    };
+    /// <summary>Value of --game: code, or title in any of the supported languages (spaces and hyphens ignored).</summary>
+    private static GameVersion ParseGen3Game(string value, string path)
+        => value.Trim().Replace(" ", "").Replace("-", "").ToUpperInvariant() switch
+        {
+            "FR" or "FIRERED" or "ROUGEFEU" or "ROJOFUEGO" or "FEUERROT" or "ROSSOFUOCO" or "ファイアレッド" => GameVersion.FR,
+            "LG" or "VF" or "LEAFGREEN" or "VERTFEUILLE" or "VERDEHOJA" or "BLATTGRÜN" or "VERDEFOGLIA" or "リーフグリーン" => GameVersion.LG,
+            "R" or "RUBY" or "RUBIS" or "RUBÍ" or "RUBI" or "RUBIN" or "RUBINO" or "ルビー" => GameVersion.R,
+            "S" or "SAPPHIRE" or "SAPHIR" or "ZAFIRO" or "ZAFFIRO" or "サファイア" => GameVersion.S,
+            _ => throw new SaveLoadException(Texts.T("error.unknownGame", path, value)),
+        };
+
+    /// <summary>
+    /// Save language, for display. PKHeX matches "feu" (French) before "feuer", so it takes "Feuerrot" for a French save.
+    /// </summary>
+    private static int DetectedLanguage(string path, SaveFile sav)
+        => sav is SAV3FRLG { Language: (int)LanguageID.French } && System.IO.Path.GetFileName(path).Contains("feuer", StringComparison.OrdinalIgnoreCase)
+            ? (int)LanguageID.German
+            : sav.Language;
 
     private static SaveSummary BuildSummary(string path, string kind, SaveFile sav, bool ambiguous, bool languageDetected, int count, byte[] bytes) => new()
     {
@@ -150,7 +161,7 @@ public static class SaveLoader
         TrainerName = sav.OT,
         Tid = sav.TID16,
         Sid = sav.SID16,
-        Language = languageDetected ? Languages.Name(sav.Language) : "non détectée (nommer le fichier, ex. « Rouge Feu.sav »)",
+        Language = languageDetected ? Languages.Name(DetectedLanguage(path, sav)) : Texts.T("language.notDetected"),
         LanguageDetected = languageDetected,
         PlayTime = $"{sav.PlayedHours}h{sav.PlayedMinutes:00}",
         PokemonCount = count,
@@ -183,14 +194,14 @@ public static class SaveLoader
     internal static string BoxName(SaveFile sav, int box)
     {
         var name = sav is IBoxDetailNameRead n ? n.GetBoxName(box).Trim() : "";
-        return name.Length > 0 ? name : $"Boîte {box + 1}";
+        return name.Length > 0 ? name : Texts.T("place.box", box + 1);
     }
 
-    /// <summary>Espèces présentes dans la save (boîtes et équipe), triées, sans doublon.</summary>
+    /// <summary>Species present in the save (boxes and party), sorted, without duplicates.</summary>
     public static List<int> GetSpecies(SaveFile sav)
         => sav.BoxData.Concat(sav.PartyData).Select(p => (int)p.Species).Where(s => s != 0).Distinct().Order().ToList();
 
-    /// <summary>Contenu des boîtes Noir/Blanc (emplacements occupés uniquement).</summary>
+    /// <summary>Content of the Black/White boxes (occupied slots only).</summary>
     public static List<BwBox> GetBwBoxes(SaveFile sav)
     {
         var boxes = new List<BwBox>();
@@ -217,18 +228,18 @@ public static class GameNames
 {
     public static string Get(GameVersion v) => v switch
     {
-        GameVersion.R => "Rubis",
-        GameVersion.S => "Saphir",
-        GameVersion.RS => "Rubis/Saphir (à préciser)",
-        GameVersion.E => "Émeraude",
-        GameVersion.FR => "Rouge Feu",
-        GameVersion.LG => "Vert Feuille",
-        GameVersion.FRLG => "Rouge Feu/Vert Feuille (à préciser)",
-        GameVersion.CXD => "Colosseum/XD",
-        GameVersion.B => "Noir",
-        GameVersion.W => "Blanc",
-        GameVersion.B2 => "Noir 2",
-        GameVersion.W2 => "Blanc 2",
+        GameVersion.R => Texts.T("game.ruby"),
+        GameVersion.S => Texts.T("game.sapphire"),
+        GameVersion.RS => Texts.T("game.rubySapphire"),
+        GameVersion.E => Texts.T("game.emerald"),
+        GameVersion.FR => Texts.T("game.fireRed"),
+        GameVersion.LG => Texts.T("game.leafGreen"),
+        GameVersion.FRLG => Texts.T("game.fireRedLeafGreen"),
+        GameVersion.CXD => Texts.T("game.colosseumXd"),
+        GameVersion.B => Texts.T("game.black"),
+        GameVersion.W => Texts.T("game.white"),
+        GameVersion.B2 => Texts.T("game.black2"),
+        GameVersion.W2 => Texts.T("game.white2"),
         _ => v.ToString(),
     };
 }
@@ -237,13 +248,13 @@ public static class Languages
 {
     public static string Name(int id) => (LanguageID)id switch
     {
-        LanguageID.Japanese => "japonais",
-        LanguageID.English => "anglais",
-        LanguageID.French => "français",
-        LanguageID.Italian => "italien",
-        LanguageID.German => "allemand",
-        LanguageID.Spanish => "espagnol",
-        LanguageID.Korean => "coréen",
-        _ => $"inconnue ({id})",
+        LanguageID.Japanese => Texts.T("language.japanese"),
+        LanguageID.English => Texts.T("language.english"),
+        LanguageID.French => Texts.T("language.french"),
+        LanguageID.Italian => Texts.T("language.italian"),
+        LanguageID.German => Texts.T("language.german"),
+        LanguageID.Spanish => Texts.T("language.spanish"),
+        LanguageID.Korean => Texts.T("language.korean"),
+        _ => Texts.T("language.unknown", id),
     };
 }

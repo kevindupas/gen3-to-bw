@@ -10,7 +10,7 @@ public class EngineTests : IDisposable
 
     private SAV3E _e = Fixtures.NewEmerald();
 
-    private string WriteEmerald(string name = "Pokemon Emeraude.sav")
+    private string WriteEmerald(string name = "Pokemon Emerald.sav")
     {
         var path = Path.Combine(_ws.Gen3Dir, name);
         Fixtures.Save(_e, path);
@@ -26,7 +26,7 @@ public class EngineTests : IDisposable
     }
 
     [Fact]
-    public void Save_emeraude_reconnue_avec_dresseur_et_pokemon()
+    public void Emerald_save_is_recognised_with_trainer_and_pokemon()
     {
         _e.SetBoxSlotAtIndex(Fixtures.LegalMon(_e), 0, 0);
         var path = WriteEmerald();
@@ -41,7 +41,7 @@ public class EngineTests : IDisposable
     }
 
     [Fact]
-    public void Pokemon_legal_converti_et_place_en_boite_2_la_boite_1_reste_libre()
+    public void Legal_pokemon_is_converted_and_placed_in_box_2_box_1_stays_free()
     {
         var mon = Fixtures.LegalMon(_e);
         _e.SetBoxSlotAtIndex(mon, 2, 4);
@@ -52,14 +52,14 @@ public class EngineTests : IDisposable
 
         var r = Assert.Single(plan.Mons);
         Assert.Equal(MonStatus.Ok, r.Status);
-        Assert.Equal("Pokemon Emeraude:3:5", r.Id);
+        Assert.Equal("Pokemon Emerald:3:5", r.Id);
         Assert.Equal(new TargetSlot(2, 1), r.Target);
         Assert.True(plan.CanApply);
         Assert.Empty(plan.Warnings);
     }
 
     [Fact]
-    public void Donnees_d_origine_conservees_apres_conversion()
+    public void Original_data_is_kept_after_conversion()
     {
         var mon = Fixtures.LegalMon(_e);
         var outcome = Conversion.Convert(mon);
@@ -71,7 +71,7 @@ public class EngineTests : IDisposable
     }
 
     [Fact]
-    public void Pokemon_avec_CS_refuse_avant_conversion()
+    public void Pokemon_with_an_HM_move_is_refused_before_conversion()
     {
         var mon = Fixtures.LegalMon(_e);
         mon.Move4 = (ushort)Move.Surf;
@@ -88,10 +88,10 @@ public class EngineTests : IDisposable
     }
 
     [Fact]
-    public void Pokemon_tenant_une_lettre_refuse()
+    public void Pokemon_holding_mail_is_refused()
     {
         var mon = Fixtures.LegalMon(_e);
-        mon.HeldItem = 121; // Lettre Orange
+        mon.HeldItem = 121; // Orange Mail
         mon.RefreshChecksum();
         _e.SetBoxSlotAtIndex(mon, 0, 0);
         WriteEmerald();
@@ -101,23 +101,23 @@ public class EngineTests : IDisposable
 
         Assert.Equal(MonStatus.Refused, r.Status);
         Assert.Contains(r.Reasons, x => x.Code == ReasonCode.Mail);
-        Assert.Contains("Lettre", r.Info.HeldItem); // nom lu dans la liste d'objets 3G
+        Assert.Equal("Orange Mail", r.Info.HeldItem); // name read from the Gen 3 item list
     }
 
     [Fact]
-    public void Les_12_lettres_3G_sont_bien_des_lettres()
+    public void The_12_Gen3_mail_items_really_are_mail()
     {
         var names = PkhexSetup.Strings.GetItemStrings(EntityContext.Gen3, GameVersion.E);
         for (int id = TransferRules.FirstMail3; id <= TransferRules.LastMail3; id++)
-            Assert.Contains("Lettre", names[id], StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Lettre", names[TransferRules.FirstMail3 - 1], StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Lettre", names[TransferRules.LastMail3 + 1], StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("Mail", names[id], StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Mail", names[TransferRules.FirstMail3 - 1], StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Mail", names[TransferRules.LastMail3 + 1], StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]
-    [InlineData(true, "dresseur d'origine, « AMO »")]
-    [InlineData(false, "surnom, « AMO »")]
-    public void Nom_filtre_refuse_avec_une_explication_claire(bool trainer, string expected)
+    [InlineData(true, "Original Trainer’s name, “AMO”")]
+    [InlineData(false, "nickname, “AMO”")]
+    public void Filtered_name_is_refused_with_a_clear_explanation(bool trainer, string expected)
     {
         var mon = Fixtures.LegalMon(Fixtures.NewEmerald());
         if (trainer)
@@ -136,7 +136,7 @@ public class EngineTests : IDisposable
     }
 
     [Fact]
-    public void Oeuf_refuse()
+    public void Egg_is_refused()
     {
         var mon = Fixtures.LegalMon(_e);
         mon.IsEgg = true;
@@ -152,7 +152,7 @@ public class EngineTests : IDisposable
     }
 
     [Fact]
-    public void Doublon_entre_deux_saves_transfere_une_seule_fois()
+    public void Duplicate_between_two_saves_is_transferred_only_once()
     {
         var mon = Fixtures.LegalMon(_e);
         _e.SetBoxSlotAtIndex(mon, 0, 0);
@@ -170,7 +170,7 @@ public class EngineTests : IDisposable
     }
 
     [Fact]
-    public void Pokemon_deja_present_dans_noir_blanc_ignore()
+    public void Pokemon_already_in_black_white_is_ignored()
     {
         var mon = Fixtures.LegalMon(_e);
         _e.SetBoxSlotAtIndex(mon, 0, 0);
@@ -185,7 +185,7 @@ public class EngineTests : IDisposable
     }
 
     [Fact]
-    public void Boite_deja_occupee_sautee_en_entier_et_start_box_respecte()
+    public void Occupied_box_is_skipped_entirely_and_start_box_is_respected()
     {
         _e.SetBoxSlotAtIndex(Fixtures.LegalMon(_e, Species.Zigzagoon), 0, 0);
         _e.SetBoxSlotAtIndex(Fixtures.LegalMon(_e, Species.Wurmple), 0, 1);
@@ -195,14 +195,14 @@ public class EngineTests : IDisposable
 
         var plan = Engine.Plan(_ws.Options(startBox: 3));
 
-        // La boîte 3 contient déjà un Pokémon : jamais de mélange, on passe à la boîte 4.
+        // Box 3 already contains a Pokémon: never mix, go on to box 4.
         Assert.Equal(new TargetSlot(4, 1), plan.Mons[0].Target);
         Assert.Equal(new TargetSlot(4, 2), plan.Mons[1].Target);
         Assert.Equal([3], plan.Transporter.SkippedBoxes);
     }
 
     [Fact]
-    public void Save_pleine_rien_n_est_ecrit()
+    public void Full_save_nothing_is_written()
     {
         _e.SetBoxSlotAtIndex(Fixtures.LegalMon(_e), 0, 0);
         WriteEmerald();
@@ -223,7 +223,7 @@ public class EngineTests : IDisposable
     }
 
     [Fact]
-    public void Pokedex_national_non_debloque_signale()
+    public void Locked_national_pokedex_is_reported()
     {
         _e.SetBoxSlotAtIndex(Fixtures.LegalMon(_e), 0, 0);
         WriteEmerald();
@@ -232,26 +232,26 @@ public class EngineTests : IDisposable
         var plan = Engine.Plan(_ws.Options());
 
         Assert.False(plan.NationalDexUnlocked);
-        Assert.Contains(plan.Warnings, w => w.Contains("Pokédex National"));
+        Assert.Contains(plan.Warnings, w => w.Contains("National Pokédex"));
     }
 
     [Fact]
-    public void Save_non_reconnue_erreur_claire()
+    public void Unrecognised_save_gives_a_clear_error()
     {
-        var path = Path.Combine(_ws.Gen3Dir, "nimporte.sav");
+        var path = Path.Combine(_ws.Gen3Dir, "whatever.sav");
         File.WriteAllBytes(path, new byte[1234]);
         Assert.Throws<SaveLoadException>(() => SaveLoader.LoadGen3(path));
     }
 
     [Fact]
-    public void Save_noir_blanc_donnee_comme_save_3G_refusee()
+    public void Black_white_save_given_as_a_Gen3_save_is_refused()
     {
         WriteBlack();
         Assert.Throws<SaveLoadException>(() => SaveLoader.LoadGen3(_ws.BwPath));
     }
 
     [Fact]
-    public void Only_ne_traite_que_la_selection()
+    public void Only_processes_just_the_selection()
     {
         _e.SetBoxSlotAtIndex(Fixtures.LegalMon(_e, Species.Zigzagoon), 0, 0);
         _e.SetBoxSlotAtIndex(Fixtures.LegalMon(_e, Species.Wurmple), 0, 1);
@@ -264,13 +264,14 @@ public class EngineTests : IDisposable
         Assert.Equal(MonStatus.Ok, plan.Mons[1].Status);
         Assert.Equal(1, plan.Needed);
     }
+
     [Fact]
-    public void Secteur_annexe_invalide_avertissement_mais_save_acceptee()
+    public void Invalid_extra_sector_gives_a_warning_but_the_save_is_accepted()
     {
         _e.SetBoxSlotAtIndex(Fixtures.LegalMon(_e), 0, 0);
         var path = WriteEmerald();
         var raw = File.ReadAllBytes(path);
-        // Comme sur une vraie save trouvée en ligne : données sans en-tête dans le secteur 0x1F000.
+        // As in a real save found online: data without a header in sector 0x1F000.
         for (int i = 0; i < 0x200; i++)
             raw[0x1F000 + i] = (byte)(i * 7 + 3);
         File.WriteAllBytes(path, raw);
@@ -278,24 +279,24 @@ public class EngineTests : IDisposable
 
         var save = SaveLoader.LoadGen3(path);
         Assert.Single(save.Summary.Warnings);
-        Assert.Contains("secteur annexe (combat enregistré d'Émeraude)", save.Summary.Warnings[0]);
+        Assert.Contains("extra sector (Emerald’s recorded battle)", save.Summary.Warnings[0]);
 
         var plan = Engine.Plan(_ws.Options());
         Assert.Equal(MonStatus.Ok, Assert.Single(plan.Mons).Status);
-        Assert.Contains(plan.Warnings, w => w.Contains("secteur annexe"));
+        Assert.Contains(plan.Warnings, w => w.Contains("extra sector"));
     }
 
     [Fact]
-    public void Secteur_principal_invalide_save_refusee()
+    public void Invalid_main_sector_save_is_refused()
     {
         _e.SetBoxSlotAtIndex(Fixtures.LegalMon(_e), 0, 0);
         var path = WriteEmerald();
         var raw = File.ReadAllBytes(path);
-        raw[0x0100] ^= 0xFF; // secteur principal, bloc 1
-        raw[0xE100] ^= 0xFF; // secteur principal, bloc 2
+        raw[0x0100] ^= 0xFF; // main sector, block 1
+        raw[0xE100] ^= 0xFF; // main sector, block 2
         File.WriteAllBytes(path, raw);
 
         var ex = Assert.Throws<SaveLoadException>(() => SaveLoader.LoadGen3(path));
-        Assert.Contains("données principales", ex.Message);
+        Assert.Contains("main data", ex.Message);
     }
 }

@@ -1,167 +1,182 @@
-# Sortie JSON du CLI (`--json`)
+# CLI JSON output (`--json`)
 
-Contrat stable entre le CLI .NET et l'appli Tauri. **Version du schéma : `1`** (champ `schemaVersion`).
-Toute modification incompatible incrémente ce numéro.
+Stable contract between the .NET CLI and the Tauri app. **Schema version: `2`** (`schemaVersion` field).
+Any incompatible change increments this number.
 
-Règles :
-- avec `--json`, **stdout ne contient qu'un seul document JSON** (UTF-8, propriétés en camelCase). Les messages de suivi partent sur stderr ;
-- en cas d'erreur, stdout contient un `ErrorDocument` et le code de sortie est non nul ;
-- un document de rapport peut accompagner un code de sortie `3` (plan bloqué : pas assez de place, ou vérification échouée) : il faut donc toujours lire stdout, quel que soit le code.
+Rules:
+- with `--json`, **stdout contains a single JSON document** (UTF-8, camelCase properties). Progress messages go to stderr;
+- on error, stdout contains an `ErrorDocument` and the exit code is non-zero;
+- a report document can come with exit code `3` (plan blocked: not enough room, or failed verification), so always read stdout, whatever the exit code;
+- **codes never depend on the language** (`status`, `code`, `location`, `error`, `mode`, `kind`, `game`). Every other text is ready to display, in the language given by `--lang`. Never compare or parse these texts.
 
-## Codes de sortie
+## Language
 
-| Code | Sens | stdout |
+`--lang <en|fr|es|de|it|ja>`, default `en`. An unknown value is a usage error. The option is read before all the others, so argument errors are localised too.
+
+It applies to: messages, warnings, reasons, fixes applied, procedure, game and language names, species, moves, items, natures, PKHeX legality messages, `report.md`, and the names given to the batch boxes ("Send 1", « Envoi 1 »…). It changes nothing in the conversion, the legality verdicts, the Pokémon data or the placement: with `--keep-box-names`, the written save is byte-identical in every language.
+
+A few technical details stay in English in every language: .NET error messages quoted in parentheses (invalid JSON, for example), PKHeX sector details for a corrupted save, and PKHeX conversion result codes.
+
+## Exit codes
+
+| Code | Meaning | stdout |
 |---|---|---|
 | `0` | OK | `ReportDocument` |
-| `1` | Erreur (save introuvable, non reconnue, corrompue, refus d'écrire…) | `ErrorDocument` |
-| `2` | Mauvais arguments | `ErrorDocument` |
-| `3` | Bloqué : pas assez de place, ou vérification aller-retour échouée | `ReportDocument` |
+| `1` | Error (save not found, not recognised, corrupted, refusal to write…) | `ErrorDocument` |
+| `2` | Bad arguments | `ErrorDocument` |
+| `3` | Blocked: not enough room, or failed round-trip check | `ReportDocument` |
 
-## Appels
+## Calls
 
 ```bash
-# Chargement des saves (écran « Saves ») : inventaire 3G + boîtes Noir/Blanc
-gen3-to-bw list --json --gen3 A.sav --gen3 B.sav --bw bw.sav --out <dossier> --backups <dossier> [--game A.sav=FR]
+# Loading the saves ("Saves" screen): Gen 3 inventory + Black/White boxes
+gen3-to-bw list --json --lang en --gen3 A.sav --gen3 B.sav --bw bw.sav --out <folder> --backups <folder> [--game A.sav=FR]
 
 # Simulation
-gen3-to-bw plan --json --gen3 … --bw … --selection selection.json --start-box 2 --journal journal.json --out … --backups …
+gen3-to-bw plan --json --lang en --gen3 … --bw … --selection selection.json --start-box 2 --journal journal.json --out … --backups …
 
-# Écriture
-gen3-to-bw apply --json --yes --gen3 … --bw … --selection selection.json --start-box 2 --journal journal.json --output <bw_modified.sav> --out … --backups …
+# Writing
+gen3-to-bw apply --json --lang en --yes --gen3 … --bw … --selection selection.json --start-box 2 --journal journal.json --output <bw_modified.sav> --out … --backups …
 ```
 
-`--journal` : journal local des Pokémon déjà transférés. Ceux qu'il contient sont des doublons (code `deja_transfere`) ; après un `apply` vérifié, les Pokémon écrits y sont ajoutés. L'interface utilise `~/Documents/gen3-to-bw/journal.json`.
+`--journal`: local journal of the Pokémon already transferred. The ones it contains are duplicates (code `already_transferred`); after a verified `apply`, the written Pokémon are added to it. The app uses `~/Documents/gen3-to-bw/journal.json`. The key is PID + TID + SID; `sourceId` and `speciesName` are informational, so journals written by schema version 1 still work.
 
-`selection.json` : `["A:1:1", "A:equipe:2"]` ou `{ "only": [...], "fixes": { ... } }`. Sans sélection, tout est traité (`"only": null` aussi).
+`selection.json`: `["A:1:1", "A:party:2"]` or `{ "only": [...], "fixes": { ... } }`. Without a selection, everything is processed (same with `"only": null`). The old `A:equipe:2` spelling is still accepted as input, here and in `--only`.
 
-`fixes` : corrections par identifiant, appliquées sur une copie du Pokémon avant les contrôles (la save 3G n'est pas modifiée) :
+`fixes`: fixes per identifier, applied to a copy of the Pokémon before the checks (the Gen 3 save is not modified):
 
 ```json
 { "fixes": { "A:1:3": { "forgetHms": true, "replacement": 33, "removeMail": false } } }
 ```
 
-- `forgetHms` : oublie toutes ses CS (Effaceur de capacités). Les autres attaques remontent, avec leurs PP.
-- `replacement` : identifiant d'une attaque de niveau réapprenable à son niveau dans le jeu de la save (Maître des capacités), prise dans `fixable.replacements`. Obligatoire si `fixable.replacementRequired`.
-- `removeMail` : reprend la Lettre.
+- `forgetHms`: forgets all its HM moves (Move Deleter). The other moves shift up, keeping their PP.
+- `replacement`: identifier of a level-up move it can relearn at its level in the save's game (Move Reminder), taken from `fixable.replacements`. Required if `fixable.replacementRequired`.
+- `removeMail`: takes the Mail back.
 
-Toute autre demande (champ inconnu, attaque hors liste, rien à corriger) refuse le Pokémon avec le code `correction_invalide`. Le Pokémon corrigé est ensuite converti et vérifié par `LegalityAnalysis` comme les autres.
+An impossible fix (move outside the list, nothing to fix) refuses the Pokémon with the code `invalid_fix`. An unknown field is a usage error. The fixed Pokémon is then converted and checked by `LegalityAnalysis` like the others.
 
 ## `ErrorDocument`
 
 ```json
-{ "error": "erreur", "message": "saves/bw.sav : save Noir/Blanc introuvable (option --bw).", "schemaVersion": 1 }
+{ "error": "error", "message": "saves/bw.sav: Black/White save not found (--bw option).", "schemaVersion": 2 }
 ```
 
-`error` vaut `"erreur"` (code 1) ou `"usage"` (code 2). `message` est en français, prêt à afficher.
+`error` is `"error"` (exit code 1) or `"usage"` (exit code 2). `message` is localised, ready to display.
 
 ## `ReportDocument`
 
-| Champ | Type | Présent | Description |
+| Field | Type | Present | Description |
 |---|---|---|---|
-| `schemaVersion` | `number` | toujours | `1` |
-| `mode` | `"list" \| "plan" \| "apply"` | toujours | `"plan"` aussi pour un `apply` bloqué (rien écrit) |
-| `generatedAt` | `string` (date ISO locale) | toujours | |
-| `gen3Saves` | `SaveSummary[]` | toujours | triées par identifiant |
-| `bwSave` | `SaveSummary \| null` | plan/apply, list avec `--bw` | |
-| `bwBoxes` | `BwBox[] \| null` | plan/apply, list avec `--bw` | contenu de Noir/Blanc **avant** transfert |
-| `bwSpecies` | `number[] \| null` | plan/apply, list avec `--bw` | espèces présentes dans Noir/Blanc avant transfert (boîtes et équipe) |
-| `mons` | `MonResult[]` | toujours | ordre : save → équipe → boîte → emplacement |
+| `schemaVersion` | `number` | always | `2` |
+| `mode` | `"list" \| "plan" \| "apply"` | always | also `"plan"` for a blocked `apply` (nothing written) |
+| `generatedAt` | `string` (local ISO date) | always | |
+| `gen3Saves` | `SaveSummary[]` | always | sorted by identifier |
+| `bwSave` | `SaveSummary \| null` | plan/apply, list with `--bw` | |
+| `bwBoxes` | `BwBox[] \| null` | plan/apply, list with `--bw` | content of Black/White **before** the transfer |
+| `bwSpecies` | `number[] \| null` | plan/apply, list with `--bw` | species present in Black/White before the transfer (boxes and party) |
+| `mons` | `MonResult[]` | always | order: save → party → box → slot |
 | `summary` | `ReportSummary \| null` | plan/apply | |
-| `startBox` | `number \| null` | plan/apply | 1-indexé, `2` par défaut (boîte 1 laissée libre pour Poké Transporter) |
-| `transporterPlan` | `TransporterPlan \| null` | plan/apply | passages Poké Transporter |
+| `startBox` | `number \| null` | plan/apply | 1-based, `2` by default (box 1 left free for Poké Transporter) |
+| `transporterPlan` | `TransporterPlan \| null` | plan/apply | Poké Transporter trips |
 | `nationalDexUnlocked` | `boolean \| null` | plan/apply | |
-| `warnings` | `string[]` | toujours | messages en français |
-| `backupDir` | `string \| null` | toujours | copie horodatée des saves d'entrée |
+| `warnings` | `string[]` | always | localised messages |
+| `backupDir` | `string \| null` | always | timestamped copy of the input saves |
 | `apply` | `ApplyInfo \| null` | apply | |
-| `reportPath` | `string \| null` | toujours | chemin absolu de `report.md` |
+| `reportPath` | `string \| null` | always | absolute path of `report.md` |
 
 ### `SaveSummary`
 
-| Champ | Type | Description |
+| Field | Type | Description |
 |---|---|---|
-| `id` | `string` | nom du fichier sans extension ; préfixe des identifiants de Pokémon |
-| `path` | `string` | chemin absolu |
+| `id` | `string` | file name without extension; prefix of the Pokémon identifiers |
+| `path` | `string` | absolute path |
 | `kind` | `"gen3" \| "gen5"` | |
 | `game` | `string` | `R`, `S`, `RS`, `E`, `FR`, `LG`, `FRLG`, `B`, `W`, `B2`, `W2` |
-| `gameName` | `string` | nom français (« Rouge Feu/Vert Feuille (à préciser) » si ambigu) |
-| `gameAmbiguous` | `boolean` | `true` : à préciser avec `--game <fichier>=FR\|LG\|R\|S` |
+| `gameName` | `string` | localised name ("FireRed/LeafGreen (to be specified)" if ambiguous) |
+| `gameAmbiguous` | `boolean` | `true`: to be specified with `--game <file>=FR\|LG\|R\|S` |
 | `trainerName`, `tid`, `sid` | `string`, `number`, `number` | |
-| `language` | `string` | en français (« français », « italien »…) |
-| `languageDetected` | `boolean` | `false` si déduite par défaut (3G, nom de fichier non reconnu) |
+| `language` | `string` | localised name of the save's language ("French", "Italian"…) |
+| `languageDetected` | `boolean` | `false` if it is only a default (Gen 3, file name not recognised) |
 | `playTime` | `string` | `"262h26"` |
-| `pokemonCount` | `number` | équipe + boîtes |
-| `checksumsValid` | `boolean` | tous les secteurs ; une save 3G peut être acceptée avec `false` (secteur annexe, voir `warnings`) |
-| `sha256` | `string` | du fichier lu |
-| `boxCount`, `boxSlotCount` | `number` | 14×30 en 3G, 24×30 en 5G |
-| `boxNames` | `string[]` | noms des boîtes dans la save |
-| `warnings` | `string[]` | problèmes non bloquants de cette save |
+| `pokemonCount` | `number` | party + boxes |
+| `checksumsValid` | `boolean` | all sectors; a Gen 3 save can be accepted with `false` (extra sector, see `warnings`) |
+| `sha256` | `string` | of the file read |
+| `boxCount`, `boxSlotCount` | `number` | 14×30 in Gen 3, 24×30 in Gen 5 |
+| `boxNames` | `string[]` | box names in the save |
+| `trainerGender` | `number` | `0` = boy, `1` = girl |
+| `money`, `badges` | `number` | `badges`: number of badges, out of 8 |
+| `dexSeen`, `dexCaught`, `dexMax` | `number` | `dexMax`: size of the game's National Pokédex |
+| `nationalDex` | `boolean \| null` | National Pokédex unlocked |
+| `warnings` | `string[]` | non-blocking problems of this save |
 
 ### `MonResult`
 
-| Champ | Type | Description |
+| Field | Type | Description |
 |---|---|---|
-| `id` | `string` | **identifiant stable** : `save:boîte:emplacement` ou `save:equipe:n` (1-indexés) |
-| `source` | `{ saveId, location: "equipe" \| "boite", box: number \| null, slot }` | |
-| `info` | `MonInfo` | données du Pokémon 3G |
-| `status` | `MonStatus` | voir plus bas |
-| `reasons` | `Reason[]` | vide si `ok` |
-| `hmMoves` | `string[]` | CS connues (à faire oublier) |
-| `item` | `ItemChange \| null` | objet tenu et son sort |
-| `duplicateOf` | `string \| null` | id du Pokémon gardé, pour un doublon entre saves |
-| `target` | `{ box, slot } \| null` | emplacement Noir/Blanc (1-indexé), pour `ok` en plan/apply |
-| `fixable` | `FixOptions \| null` | corrections possibles (CS, Lettre), calculées sur le Pokémon d'origine |
-| `fixesApplied` | `string[]` | corrections appliquées (ex. « CS oubliée : Surf ») ; `info` décrit alors le Pokémon corrigé |
+| `id` | `string` | **stable identifier**: `save:box:slot` or `save:party:slot` (1-based) |
+| `source` | `{ id, saveId, location: "party" \| "box", box: number \| null, slot }` | |
+| `info` | `MonInfo` | data of the Gen 3 Pokémon |
+| `status` | `MonStatus` | see below |
+| `reasons` | `Reason[]` | empty if `ok` |
+| `hmMoves` | `string[]` | HM moves it knows (to be forgotten) |
+| `item` | `ItemChange \| null` | held item and what becomes of it |
+| `duplicateOf` | `string \| null` | id of the Pokémon that is kept, for a duplicate between saves |
+| `target` | `{ box, slot } \| null` | Black/White slot (1-based), for `ok` in plan/apply |
+| `fixable` | `FixOptions \| null` | possible fixes (HM moves, Mail), computed on the original Pokémon |
+| `fixesApplied` | `string[]` | fixes applied (e.g. "HM move forgotten: Surf"); `info` then describes the fixed Pokémon |
 
-`MonStatus` :
+`MonStatus`:
 
-| Valeur | Sens |
+| Value | Meaning |
 |---|---|
-| `ok` | transférable (plan) ou transféré (apply) |
-| `refuse` | refusé, raisons dans `reasons` |
-| `doublon` | doublon exact, transféré une seule fois (ou déjà dans Noir/Blanc) |
-| `inventaire` | mode `list` : pas d'obstacle connu avant conversion (pas encore converti ni analysé) |
-| `non_selectionne` | hors de la sélection `--only` / `--selection` |
+| `ok` | transferable (plan) or transferred (apply) |
+| `refused` | refused, reasons in `reasons` |
+| `duplicate` | exact duplicate, transferred only once (or already in Black/White, or already transferred) |
+| `listed` | `list` mode: no known obstacle before conversion (not converted or analysed yet) |
+| `not_selected` | outside the `--only` / `--selection` selection |
 
 ### `MonInfo`
 
-`species` (n° national), `speciesName`, `nickname`, `isNicknamed`, `isEgg`, `level`, `nature`, `isShiny`, `heldItemId` (identifiant 3G), `heldItem` (`string | null`), `moves` (`{ id, name }[]`), `otName`, `tid`, `sid`, `pid` (`number`, 32 bits non signé), `originGame`, `language`.
+`species` (National Pokédex number), `speciesName`, `nickname`, `isNicknamed`, `isEgg`, `level`, `nature`, `isShiny`, `heldItemId` (Gen 3 identifier), `heldItem` (`string | null`), `moves` (`{ id, name }[]`), `otName`, `tid`, `sid`, `pid` (`number`, unsigned 32-bit), `originGame`, `language`.
+
+`speciesName`, `nature`, `heldItem`, `moves[].name`, `originGame` and `language` are localised. `nickname` and `otName` are the Pokémon's own data, never translated.
 
 ### `Reason`
 
-`{ code, message, details }`. `message` en français ; `details` (`string[] | null`) : messages de légalité ligne par ligne, CS en cause, différences de données.
+`{ code, message, details }`. `message` is localised; `details` (`string[] | null`): legality messages line by line, HM moves involved, data differences.
 
-| `code` | Sens |
+| `code` | Meaning |
 |---|---|
-| `oeuf` | œuf |
-| `bad_egg` | « Bad Egg » |
-| `checksum_invalide` | données du Pokémon corrompues |
-| `cs` | connaît une CS (`details` = noms des CS) |
-| `lettre` | tient une Lettre |
-| `conversion_impossible` | PKHeX.Core refuse la conversion |
-| `illegal` | `LegalityAnalysis` invalide après conversion (`details` = messages) |
-| `nom_filtre` | Surnom ou nom du dresseur d’origine bloqué par le filtre de mots du contrôle de légalité |
-| `anomalie_conversion` | une donnée d'origine n'est pas conservée (`details` = différences) |
-| `doublon` | doublon exact d'un autre Pokémon 3G |
-| `deja_dans_noir_blanc` | déjà présent dans la save Noir/Blanc |
-| `deja_transfere` | déjà transféré lors d'un transfert précédent (journal `--journal`) |
-| `correction_invalide` | correction demandée non permise |
+| `egg` | Egg |
+| `bad_egg` | "Bad Egg" |
+| `invalid_checksum` | corrupted Pokémon data |
+| `hm` | knows an HM move (`details` = names of the HM moves) |
+| `mail` | is holding Mail |
+| `conversion_failed` | PKHeX.Core refuses the conversion |
+| `illegal` | `LegalityAnalysis` invalid after conversion (`details` = messages) |
+| `filtered_name` | nickname or Original Trainer name blocked by the word filter of the legality check |
+| `conversion_anomaly` | some original data is not kept (`details` = differences) |
+| `duplicate` | exact duplicate of another Gen 3 Pokémon |
+| `already_in_bw` | already in the Black/White save |
+| `already_transferred` | already transferred by a previous run (`--journal` journal) |
+| `invalid_fix` | requested fix not allowed |
 
 ### `FixOptions`
 
-| Champ | Type | Sens |
+| Field | Type | Meaning |
 |---|---|---|
-| `hms` | `{ id, name }[]` | CS à oublier |
-| `mail` | `string \| null` | Lettre tenue |
-| `replacementRequired` | `bool` | ne connaît que des CS : une attaque de remplacement est obligatoire |
-| `replacements` | `{ id, name }[]` | attaques de niveau réapprenables (hors CS et attaques gardées) |
+| `hms` | `{ id, name }[]` | HM moves to forget |
+| `mail` | `string \| null` | held Mail |
+| `replacementRequired` | `boolean` | only knows HM moves: a replacement move is required |
+| `replacements` | `{ id, name }[]` | level-up moves it can relearn (except HM moves and the moves it keeps), sorted by localised name: the order depends on the language |
 
 ### `ItemChange`
 
-`{ fromId, from, toId, to, kept }` : objet 3G d'origine et objet 5G obtenu ; `kept: false` si retiré.
+`{ fromId, from, toId, to, kept }`: original Gen 3 item and resulting Gen 5 item; `kept: false` if removed.
 
 ### `BwBox`
 
-`{ box, name, occupied: BwSlotInfo[] }`, avec `BwSlotInfo` = `{ box, slot, species, speciesName, nickname, level, isShiny, isEgg }`. Seuls les emplacements occupés sont listés.
+`{ box, name, occupied: BwSlotInfo[] }`, with `BwSlotInfo` = `{ box, slot, species, speciesName, nickname, level, isShiny, isEgg }`. Only occupied slots are listed.
 
 ### `ReportSummary`
 
@@ -169,18 +184,18 @@ Toute autre demande (champ inconnu, attaque hors liste, rien à corriger) refuse
 
 ### `TransporterPlan`
 
-Poké Transporter n'envoie que la boîte 1 de Noir/Blanc (30 Pokémon). Les Pokémon sont donc placés par fournées de 30 dans des boîtes **entièrement vides et débloquées**, à partir de `startBox` ; chacune est renommée « Envoi 1 », « Envoi 2 »… à l'écriture.
+Poké Transporter only sends box 1 of Black/White (30 Pokémon). The Pokémon are therefore placed in batches of 30 in **completely empty, unlocked** boxes, from `startBox` on; each box is renamed "Send 1", "Send 2"… when writing (name in the `--lang` language, 8 characters at most).
 
-| Champ | Type | Sens |
+| Field | Type | Meaning |
 |---|---|---|
-| `passCount` | `number` | nombre de passages |
-| `passes` | `{ pass, box, boxName, mons }[]` | un passage par boîte ; `mons` = `{ id, saveId, species, speciesName, nickname, isNicknamed, level, isShiny }[]` |
-| `box1Occupied` | `number` | Pokémon déjà dans la boîte 1 (à vider en jeu avant le premier passage, sauf si `box1MovedTo`) |
-| `box1MovedTo` | `number \| null` | Avec `--free-box1` : boîte où le contenu de la boîte 1 est déplacé, inchangé, à l'écriture |
-| `keepBoxNames` | `boolean` | Avec `--keep-box-names` : aucune boîte renommée, `boxName` est alors le nom actuel |
-| `unlockedBoxes` | `number` | boîtes débloquées (les autres ne sont jamais utilisées) |
-| `skippedBoxes` | `number[]` | boîtes sautées car déjà occupées |
-| `procedure` | `string[]` | étapes en jeu, en français |
+| `passCount` | `number` | number of trips |
+| `passes` | `{ pass, box, boxName, mons }[]` | one trip per box; `mons` = `{ id, saveId, species, speciesName, nickname, isNicknamed, level, isShiny }[]` |
+| `box1Occupied` | `number` | Pokémon already in box 1 (to be emptied in the game before the first trip, unless `box1MovedTo`) |
+| `box1MovedTo` | `number \| null` | with `--free-box1`: box that receives the content of box 1, unchanged, when writing |
+| `keepBoxNames` | `boolean` | with `--keep-box-names`: no box renamed, `boxName` is then the current name |
+| `unlockedBoxes` | `number` | unlocked boxes (the others are never used) |
+| `skippedBoxes` | `number[]` | boxes skipped because they are already occupied |
+| `procedure` | `string[]` | steps in the game, localised |
 
 ### `ApplyInfo`
 

@@ -10,10 +10,10 @@ public sealed record ApplyResult(string OutputPath, string Sha256, int Written, 
 public static class Applier
 {
     /// <summary>
-    /// Seuls réglages actifs à l'écriture : mise à jour du Pokédex (vu + capturé, comme la vraie voie)
-    /// et checksum du Pokémon. Pas d'adaptation au dresseur, pas de soins, pas de records.
-    /// En plus des Pokémon et du Pokédex, seuls les noms des boîtes de fournée changent (« Envoi 1 »…).
-    /// Sur demande, le contenu de la boîte 1 est échangé tel quel avec une boîte vide.
+    /// Only settings active when writing: Pokédex update (seen + caught, like the real route)
+    /// and Pokémon checksum. No adaptation to the trainer, no healing, no records.
+    /// Besides the Pokémon and the Pokédex, only the names of the batch boxes change ("Send 1"…).
+    /// On request, the content of box 1 is swapped as is with an empty box.
     /// </summary>
     public static readonly EntityImportSettings WriteSettings =
         EntityImportSettings.FromFlags(EntityImportFlags.Dex | EntityImportFlags.Checksum);
@@ -21,35 +21,35 @@ public static class Applier
     public static ApplyResult Apply(PlanResult plan, string outputPath)
     {
         if (!plan.CanApply)
-            throw new InvalidOperationException($"Pas assez de place dans Noir/Blanc : il manque {plan.Missing} emplacement(s). Rien n'a été écrit.");
+            throw new InvalidOperationException(Texts.N("error.notEnoughRoom", plan.Missing));
 
         var full = Path.GetFullPath(outputPath);
         var inputs = plan.Gen3Saves.Select(s => s.Path).Append(plan.BwSave.Path);
         if (inputs.Any(p => PathsEqual(p, full)))
-            throw new InvalidOperationException($"{full} est un fichier d'entrée : refus de l'écraser.");
+            throw new InvalidOperationException(Texts.T("error.outputIsInput", full));
 
-        // Copie de travail : la save chargée n'est jamais modifiée.
+        // Working copy: the loaded save is never modified.
         var sav = plan.Bw.Sav.Clone();
         if (plan.Transporter.Box1MovedTo is { } movedTo)
             SwapBox1(sav, movedTo - 1, plan.Transporter.KeepBoxNames);
         int written = 0;
         foreach (var mon in plan.ToTransfer)
         {
-            var t = mon.Target ?? throw new InvalidOperationException($"{mon.Id} : aucun emplacement cible.");
+            var t = mon.Target ?? throw new InvalidOperationException(Texts.T("error.noTarget", mon.Id));
             int box = t.Box - 1, slot = t.Slot - 1;
             if (sav.GetBoxSlotAtIndex(box, slot).Species != 0 || sav.IsBoxSlotOverwriteProtected(box, slot))
-                throw new InvalidOperationException($"{t} n'est pas libre : refus d'écraser un Pokémon. Rien n'a été écrit.");
+                throw new InvalidOperationException(Texts.T("error.targetNotFree", t));
             sav.SetBoxSlotAtIndex(plan.Converted[mon.Id].Clone(), box, slot, WriteSettings);
             written++;
         }
 
-        // Boîtes de fournée renommées « Envoi 1 », « Envoi 2 »… pour les passages de Poké Transporter.
+        // Batch boxes renamed "Send 1", "Send 2"… for the Poké Transporter trips.
         if (!plan.Transporter.KeepBoxNames && sav is IBoxDetailName names)
         {
             foreach (var pass in plan.Transporter.Passes)
             {
                 if (pass.BoxName.Length > Transporter.MaxBoxNameLength)
-                    throw new InvalidOperationException($"Nom de boîte trop long : {pass.BoxName}.");
+                    throw new InvalidOperationException(Texts.T("error.boxNameTooLong", pass.BoxName));
                 names.SetBoxName(pass.Box - 1, pass.BoxName);
             }
         }
@@ -65,8 +65,8 @@ public static class Applier
     }
 
     /// <summary>
-    /// Échange la boîte 1 avec une boîte vide, emplacement par emplacement, sans modifier les Pokémon.
-    /// Le nom de la boîte 1 suit son contenu, sauf si aucune boîte ne doit être renommée.
+    /// Swaps box 1 with an empty box, slot by slot, without modifying the Pokémon.
+    /// The name of box 1 follows its content, unless no box may be renamed.
     /// </summary>
     private static void SwapBox1(SaveFile sav, int dest, bool keepNames)
     {
@@ -74,7 +74,7 @@ public static class Applier
         {
             var empty = sav.GetBoxSlotAtIndex(dest, s);
             if (empty.Species != 0 || sav.IsBoxSlotOverwriteProtected(dest, s) || sav.IsBoxSlotOverwriteProtected(0, s))
-                throw new InvalidOperationException($"Boîte {dest + 1}, emplacement {s + 1} : pas libre, refus d'y déplacer la boîte 1. Rien n'a été écrit.");
+                throw new InvalidOperationException(Texts.T("error.box1DestinationNotFree", new TargetSlot(dest + 1, s + 1)));
             var mon = sav.GetBoxSlotAtIndex(0, s);
             sav.SetBoxSlotAtIndex(mon, dest, s, EntityImportSettings.None);
             sav.SetBoxSlotAtIndex(empty, 0, s, EntityImportSettings.None);
@@ -87,7 +87,7 @@ public static class Applier
         => string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
 }
 
-/// <summary>Vérification aller-retour de la save écrite.</summary>
+/// <summary>Round-trip check of the written save.</summary>
 public static class Verifier
 {
     public static List<string> Verify(PlanResult plan, string outputPath)
@@ -100,17 +100,17 @@ public static class Verifier
         }
         catch (SaveLoadException e)
         {
-            errors.Add($"La save écrite ne se recharge pas : {e.Message}");
+            errors.Add(Texts.T("verify.cannotReload", e.Message));
             return errors;
         }
 
         var before = plan.Bw.Sav;
         var sav = after.Sav;
         if (sav.GetType() != before.GetType())
-            errors.Add($"Type de save changé : {before.GetType().Name} → {sav.GetType().Name}.");
+            errors.Add(Texts.T("verify.typeChanged", before.GetType().Name, sav.GetType().Name));
 
         var targets = plan.ToTransfer.ToDictionary(m => (m.Target!.Box - 1, m.Target.Slot - 1));
-        // Boîte 1 échangée avec une boîte vide : chaque Pokémon est attendu, identique, à sa nouvelle place.
+        // Box 1 swapped with an empty box: each Pokémon is expected, identical, at its new place.
         int? moved = plan.Transporter.Box1MovedTo - 1;
         int Origin(int b) => moved is not { } d ? b : b == 0 ? d : b == d ? 0 : b;
         for (int b = 0; b < before.BoxCount; b++)
@@ -123,18 +123,18 @@ public static class Verifier
                 {
                     var expected = plan.Converted[mon.Id];
                     if (now.Species != expected.Species || now.PID != expected.PID || now.TID16 != expected.TID16 || now.SID16 != expected.SID16)
-                        errors.Add($"Boîte {b + 1}, emplacement {s + 1} : {mon.Id} absent ou différent.");
+                        errors.Add(Texts.T("verify.missing", new TargetSlot(b + 1, s + 1), mon.Id));
                     else if (!new LegalityAnalysis(now).Valid)
-                        errors.Add($"Boîte {b + 1}, emplacement {s + 1} : {mon.Id} n'est plus légal après rechargement.");
+                        errors.Add(Texts.T("verify.notLegal", new TargetSlot(b + 1, s + 1), mon.Id));
                 }
                 else if (!old.Data.SequenceEqual(now.Data))
                 {
-                    errors.Add($"Boîte {b + 1}, emplacement {s + 1} : un Pokémon existant a été modifié.");
+                    errors.Add(Texts.T("verify.existingModified", new TargetSlot(b + 1, s + 1)));
                 }
             }
         }
 
-        // Noms des boîtes (tous inchangés avec KeepBoxNames) : « Envoi N » pour les boîtes de fournée, celui de la boîte 1 pour sa remplaçante, inchangés ailleurs.
+        // Box names (all unchanged with KeepBoxNames): the planned name for batch boxes, the name of box 1 for the box that received its content, unchanged elsewhere.
         if (before is IBoxDetailNameRead nb && sav is IBoxDetailNameRead na)
         {
             bool keep = plan.Transporter.KeepBoxNames;
@@ -143,20 +143,20 @@ public static class Verifier
             {
                 var expected = renamed.TryGetValue(b, out var n) ? n : nb.GetBoxName(!keep && b == moved ? 0 : b);
                 if (na.GetBoxName(b) != expected)
-                    errors.Add($"Boîte {b + 1} : nom « {na.GetBoxName(b)} », attendu « {expected} ».");
+                    errors.Add(Texts.T("verify.boxName", b + 1, na.GetBoxName(b), expected));
             }
         }
         if (sav.BoxesUnlocked != before.BoxesUnlocked)
-            errors.Add("Le nombre de boîtes débloquées a changé.");
+            errors.Add(Texts.T("verify.unlockedChanged"));
 
         var partyBefore = before.PartyData;
         var partyAfter = sav.PartyData;
         if (partyBefore.Count != partyAfter.Count)
-            errors.Add("L'équipe a changé.");
+            errors.Add(Texts.T("verify.partyChanged"));
         else
             for (int i = 0; i < partyBefore.Count; i++)
                 if (!partyBefore[i].Data.SequenceEqual(partyAfter[i].Data))
-                    errors.Add($"Équipe, emplacement {i + 1} : modifié.");
+                    errors.Add(Texts.T("verify.partySlotModified", i + 1));
 
         return errors;
     }
@@ -172,7 +172,7 @@ public static class Hashing
 
 public static class Backup
 {
-    /// <summary>Copie toutes les saves d'entrée dans <c>backupRoot/&lt;horodatage&gt;/</c>. Renvoie le dossier.</summary>
+    /// <summary>Copies all input saves to <c>backupRoot/&lt;timestamp&gt;/</c>. Returns the folder.</summary>
     public static string CopyInputs(string backupRoot, IEnumerable<string> inputs, DateTime? now = null)
     {
         var stamp = (now ?? DateTime.Now).ToString("yyyyMMdd-HHmmss");
@@ -188,7 +188,7 @@ public static class Backup
                 dest = Path.Combine(dir, $"{Path.GetFileNameWithoutExtension(path)}-{Guid.NewGuid():N}{Path.GetExtension(path)}");
             File.Copy(path, dest);
             if (Hashing.Sha256File(path) != Hashing.Sha256File(dest))
-                throw new IOException($"Copie de sauvegarde incorrecte : {path}");
+                throw new IOException(Texts.T("error.badBackup", path));
         }
         return dir;
     }

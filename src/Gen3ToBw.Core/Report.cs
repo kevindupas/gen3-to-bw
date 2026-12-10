@@ -17,10 +17,12 @@ public sealed record ReportSummary(
     int Missing,
     int ItemsRemoved);
 
-/// <summary>Document stable écrit dans report.json et sur stdout avec --json.</summary>
+/// <summary>Stable document written to report.json, and to stdout with --json.</summary>
 public sealed record ReportDocument
 {
-    public int SchemaVersion { get; init; } = 1;
+    public const int CurrentSchemaVersion = 2;
+
+    public int SchemaVersion { get; init; } = CurrentSchemaVersion;
     public required string Mode { get; init; } // list | plan | apply
     public required DateTime GeneratedAt { get; init; }
     public required IReadOnlyList<SaveSummary> Gen3Saves { get; init; }
@@ -32,19 +34,19 @@ public sealed record ReportDocument
     public required IReadOnlyList<string> Warnings { get; init; }
     public string? BackupDir { get; init; }
     public ApplyInfo? Apply { get; init; }
-    /// <summary>Boîtes Noir/Blanc avant transfert (emplacements occupés).</summary>
+    /// <summary>Black/White boxes before the transfer (occupied slots).</summary>
     public IReadOnlyList<BwBox>? BwBoxes { get; init; }
-    /// <summary>Espèces présentes dans Noir/Blanc avant transfert (boîtes et équipe).</summary>
+    /// <summary>Species present in Black/White before the transfer (boxes and party).</summary>
     public IReadOnlyList<int>? BwSpecies { get; init; }
-    /// <summary>Chemin absolu de report.md.</summary>
+    /// <summary>Absolute path of report.md.</summary>
     public string? ReportPath { get; init; }
-    /// <summary>Passages de Poké Transporter (plan et apply).</summary>
+    /// <summary>Poké Transporter trips (plan and apply).</summary>
     public TransporterPlan? TransporterPlan { get; init; }
 }
 
 public sealed record ApplyInfo(string OutputPath, string Sha256, int Written, bool Verified, IReadOnlyList<string> VerificationErrors);
 
-public sealed record ErrorDocument(string Error, string Message, int SchemaVersion = 1);
+public sealed record ErrorDocument(string Error, string Message, int SchemaVersion = ReportDocument.CurrentSchemaVersion);
 
 public static class Report
 {
@@ -99,7 +101,7 @@ public static class Report
 
     public static string ToJson(object doc) => JsonSerializer.Serialize(doc, doc.GetType(), Json);
 
-    /// <summary>Écrit report.json et report.md ; renvoie le document complété du chemin du rapport.</summary>
+    /// <summary>Writes report.json and report.md; returns the document completed with the report path.</summary>
     public static ReportDocument Write(ReportDocument doc, string outDir)
     {
         Directory.CreateDirectory(outDir);
@@ -112,64 +114,66 @@ public static class Report
     public static string ToMarkdown(ReportDocument d)
     {
         var sb = new StringBuilder();
-        var title = d.Mode switch { "apply" => "Transfert", "plan" => "Simulation", _ => "Inventaire" };
-        sb.AppendLine($"# gen3-to-bw : {title}");
+        var title = d.Mode switch
+        {
+            "apply" => Texts.T("report.titleApply"),
+            "plan" => Texts.T("report.titlePlan"),
+            _ => Texts.T("report.titleList"),
+        };
+        sb.AppendLine($"# {Texts.Pair("gen3-to-bw", title)}");
         sb.AppendLine();
-        sb.AppendLine($"Généré le {d.GeneratedAt:dd/MM/yyyy à HH:mm:ss}.");
+        sb.AppendLine(Texts.T("report.generated", Texts.Date(d.GeneratedAt), Texts.Time(d.GeneratedAt)));
         sb.AppendLine();
 
         if (d.Warnings.Count > 0)
         {
-            sb.AppendLine("## ⚠️ Avertissements");
+            sb.AppendLine($"## ⚠️ {Texts.T("report.warnings")}");
             sb.AppendLine();
             foreach (var w in d.Warnings)
                 sb.AppendLine($"- {w}");
             sb.AppendLine();
         }
 
-        sb.AppendLine("## Saves");
+        sb.AppendLine($"## {Texts.T("report.saves")}");
         sb.AppendLine();
-        sb.AppendLine("| Save | Jeu | Dresseur | TID/SID | Langue | Temps de jeu | Pokémon |");
-        sb.AppendLine("|---|---|---|---|---|---|---|");
+        Header(sb, Texts.T("col.save"), Texts.T("col.game"), Texts.T("col.trainer"), "TID/SID", Texts.T("col.language"), Texts.T("col.playTime"), Texts.T("col.pokemon"));
         foreach (var s in d.Gen3Saves.Append(d.BwSave).OfType<SaveSummary>())
             sb.AppendLine($"| {Esc(s.Id)} | {s.GameName} | {Esc(s.TrainerName)} | {s.Tid:00000}/{s.Sid:00000} | {s.Language} | {s.PlayTime} | {s.PokemonCount} |");
         sb.AppendLine();
 
         if (d.Summary is { } sum)
         {
-            sb.AppendLine("## Récapitulatif");
+            sb.AppendLine($"## {Texts.T("report.summary")}");
             sb.AppendLine();
-            sb.AppendLine("| Save | Pokémon | Transférables | Refusés | Doublons |");
-            sb.AppendLine("|---|---|---|---|---|");
+            Header(sb, Texts.T("col.save"), Texts.T("col.pokemon"), Texts.T("report.transferable"), Texts.T("report.refused"), Texts.T("col.duplicates"));
             foreach (var c in sum.PerSave)
                 sb.AppendLine($"| {Esc(c.SaveId)} | {c.Total} | {c.Ok} | {c.Refused} | {c.Duplicates} |");
             sb.AppendLine();
-            var verb = d.Mode == "apply" ? "transférés" : "à transférer";
-            sb.AppendLine($"- **Total {verb} : {sum.Transferred}**");
-            sb.AppendLine($"- Refusés : {sum.Refused}, doublons ignorés : {sum.Duplicates}");
-            sb.AppendLine($"- Places libres dans Noir/Blanc (à partir de la boîte {d.StartBox}) : {sum.FreeSlotsBefore} avant, {sum.FreeSlotsAfter} après");
+            sb.AppendLine($"- **{(d.Mode == "apply" ? Texts.T("report.totalApply", sum.Transferred) : Texts.T("report.totalPlan", sum.Transferred))}**");
+            sb.AppendLine($"- {Texts.T("report.refusedAndDuplicates", sum.Refused, sum.Duplicates)}");
+            sb.AppendLine($"- {Texts.T("report.freeSlots", d.StartBox, sum.FreeSlotsBefore, sum.FreeSlotsAfter)}");
             if (sum.Missing > 0)
-                sb.AppendLine($"- ❌ **Il manque {sum.Missing} emplacement(s)** : rien ne sera écrit.");
+                sb.AppendLine($"- ❌ {Texts.N("report.missing", sum.Missing)}");
             if (d.NationalDexUnlocked == false)
-                sb.AppendLine("- ❌ **Pokédex National non débloqué** dans Noir/Blanc.");
+                sb.AppendLine($"- ❌ {Texts.T("report.nationalDexLocked")}");
             sb.AppendLine();
         }
 
         if (d.Apply is { } a)
         {
-            sb.AppendLine("## Écriture");
+            sb.AppendLine($"## {Texts.T("report.write")}");
             sb.AppendLine();
-            sb.AppendLine($"- Fichier : `{a.OutputPath}`");
-            sb.AppendLine($"- SHA-256 : `{a.Sha256}`");
-            sb.AppendLine($"- Pokémon écrits : {a.Written}");
-            sb.AppendLine(a.Verified ? "- Vérification aller-retour : ✅ OK" : "- Vérification aller-retour : ❌ ÉCHEC");
+            sb.AppendLine($"- {Texts.Pair(Texts.T("report.file"), $"`{a.OutputPath}`")}");
+            sb.AppendLine($"- {Texts.Pair("SHA-256", $"`{a.Sha256}`")}");
+            sb.AppendLine($"- {Texts.Pair(Texts.T("report.written"), a.Written)}");
+            sb.AppendLine($"- {VerificationLine(a)}");
             foreach (var e in a.VerificationErrors)
                 sb.AppendLine($"  - {e}");
             sb.AppendLine();
         }
         if (d.BackupDir is not null)
         {
-            sb.AppendLine($"Copie des saves d'entrée : `{d.BackupDir}`");
+            sb.AppendLine(Texts.Pair(Texts.T("report.backup"), $"`{d.BackupDir}`"));
             sb.AppendLine();
         }
 
@@ -184,28 +188,27 @@ public static class Report
 
             if (d.Mode == "list")
             {
-                MonTable(sb, mons, withTarget: false);
+                MonTable(sb, mons);
                 continue;
             }
 
             var ok = mons.Where(m => m.Status == MonStatus.Ok).ToList();
-            sb.AppendLine($"### ✅ {(d.Mode == "apply" ? "Transférés" : "Transférables")} ({ok.Count})");
+            sb.AppendLine($"### ✅ {(d.Mode == "apply" ? Texts.T("report.transferred") : Texts.T("report.transferable"))} ({ok.Count})");
             sb.AppendLine();
             if (ok.Count > 0)
             {
-                sb.AppendLine("| Origine | Pokémon | Niv. | Destination | Objet |");
-                sb.AppendLine("|---|---|---|---|---|");
+                Header(sb, Texts.T("col.origin"), Texts.T("col.pokemon"), Texts.T("col.level"), Texts.T("col.destination"), Texts.T("col.item"));
                 foreach (var m in ok)
                     sb.AppendLine($"| {Where(m.Source)} | {Label(m.Info)} | {m.Info.Level} | {(m.Target is { } t ? t.ToString() : "—")} | {ItemText(m.Item)} |");
                 sb.AppendLine();
             }
 
             var refused = mons.Where(m => m.Status == MonStatus.Refused).ToList();
-            sb.AppendLine($"### ❌ Refusés ({refused.Count})");
+            sb.AppendLine($"### ❌ {Texts.T("report.refused")} ({refused.Count})");
             sb.AppendLine();
             foreach (var m in refused)
             {
-                sb.AppendLine($"- **{Where(m.Source)}** : {Label(m.Info)}, niv. {m.Info.Level}");
+                sb.AppendLine($"- {Texts.Pair($"**{Where(m.Source)}**", Texts.Join([Label(m.Info), Texts.T("common.level", m.Info.Level)]))}");
                 foreach (var r in m.Reasons)
                 {
                     sb.AppendLine($"  - {r.Message}");
@@ -219,42 +222,42 @@ public static class Report
             var hms = refused.Where(m => m.HmMoves.Count > 0).ToList();
             if (hms.Count > 0)
             {
-                sb.AppendLine("#### CS à faire oublier");
+                sb.AppendLine($"#### {Texts.T("report.hmsToForget")}");
                 sb.AppendLine();
                 foreach (var m in hms)
-                    sb.AppendLine($"- {Where(m.Source)} : {Label(m.Info)} → {string.Join(", ", m.HmMoves)}");
+                    sb.AppendLine($"- {Texts.Pair(Where(m.Source), $"{Label(m.Info)} → {Texts.Join(m.HmMoves)}")}");
                 sb.AppendLine();
             }
 
             var fixedMons = mons.Where(m => m.FixesApplied.Count > 0).ToList();
             if (fixedMons.Count > 0)
             {
-                sb.AppendLine($"### 🛠️ Corrigés avant transfert ({fixedMons.Count})");
+                sb.AppendLine($"### 🛠️ {Texts.T("report.fixed")} ({fixedMons.Count})");
                 sb.AppendLine();
-                sb.AppendLine("Ce que le jeu 3G permet (Effaceur et Maître des capacités, retrait de la Lettre), appliqué à la copie transférée. La save 3G n'est pas modifiée.");
+                sb.AppendLine(Texts.T("report.fixedIntro"));
                 sb.AppendLine();
                 foreach (var m in fixedMons)
-                    sb.AppendLine($"- {Where(m.Source)} : {Label(m.Info)} → {string.Join(" ; ", m.FixesApplied)}");
+                    sb.AppendLine($"- {Texts.Pair(Where(m.Source), $"{Label(m.Info)} → {string.Join(Texts.T("common.clauseSeparator"), m.FixesApplied)}")}");
                 sb.AppendLine();
             }
 
             var dups = mons.Where(m => m.Status == MonStatus.Duplicate).ToList();
             if (dups.Count > 0)
             {
-                sb.AppendLine($"### 🔁 Doublons ignorés ({dups.Count})");
+                sb.AppendLine($"### 🔁 {Texts.T("report.duplicatesIgnored")} ({dups.Count})");
                 sb.AppendLine();
                 foreach (var m in dups)
-                    sb.AppendLine($"- {Where(m.Source)} : {Label(m.Info)} : {m.Reasons.FirstOrDefault()?.Message}");
+                    sb.AppendLine($"- {Texts.Pair(Where(m.Source), Texts.Pair(Label(m.Info), m.Reasons.FirstOrDefault()?.Message))}");
                 sb.AppendLine();
             }
 
             var items = ok.Where(m => m.Item is not null).ToList();
             if (items.Count > 0)
             {
-                sb.AppendLine("### 🎒 Objets tenus");
+                sb.AppendLine($"### 🎒 {Texts.T("report.heldItems")}");
                 sb.AppendLine();
                 foreach (var m in items)
-                    sb.AppendLine($"- {Label(m.Info)} : {ItemText(m.Item)}");
+                    sb.AppendLine($"- {Texts.Pair(Label(m.Info), ItemText(m.Item))}");
                 sb.AppendLine();
             }
         }
@@ -262,23 +265,26 @@ public static class Report
         return sb.ToString();
     }
 
+    /// <summary>Result of the round-trip check, also used by the console output.</summary>
+    public static string VerificationLine(ApplyInfo a) => a.Verified ? Texts.T("report.verifyOk") : Texts.T("report.verifyFailed");
+
     private static void TransporterSection(StringBuilder sb, TransporterPlan tp, IReadOnlyList<SaveSummary> saves)
     {
-        sb.AppendLine("## 📦 Plan Poké Transporter");
+        sb.AppendLine($"## 📦 {Texts.T("report.transporterTitle")}");
         sb.AppendLine();
-        sb.AppendLine($"Poké Transporter n'envoie que la **boîte 1** (30 Pokémon maximum). **{tp.PassCount} passage{(tp.PassCount > 1 ? "s" : "")}** nécessaire{(tp.PassCount > 1 ? "s" : "")}.");
+        sb.AppendLine(Texts.N("report.transporterIntro", tp.PassCount));
         sb.AppendLine();
         if (tp.Box1MovedTo is { } moved)
         {
-            sb.AppendLine($"> Les {tp.Box1Occupied} Pokémon de la boîte 1 sont déplacés, inchangés, dans la boîte {moved}.");
+            sb.AppendLine($"> {Texts.N("report.box1Moved", tp.Box1Occupied, moved)}");
             sb.AppendLine();
         }
         else if (tp.Box1Occupied > 0)
         {
-            sb.AppendLine($"> ⚠️ La boîte 1 contient déjà {tp.Box1Occupied} Pokémon : vide-la en jeu avant le premier passage, sinon Transporter les enverra aussi.");
+            sb.AppendLine($"> ⚠️ {Texts.N("report.box1Occupied", tp.Box1Occupied)}");
             sb.AppendLine();
         }
-        sb.AppendLine("### Procédure");
+        sb.AppendLine($"### {Texts.T("report.procedure")}");
         sb.AppendLine();
         for (int i = 0; i < tp.Procedure.Count; i++)
             sb.AppendLine($"{i + 1}. {tp.Procedure[i]}");
@@ -286,41 +292,46 @@ public static class Report
         var names = saves.ToDictionary(s => s.Id, s => s.GameName);
         foreach (var p in tp.Passes)
         {
-            sb.AppendLine($"### Passage {p.Pass}/{tp.PassCount} : boîte {p.Box} « {p.BoxName} » ({p.Mons.Count} Pokémon)");
+            sb.AppendLine($"### {Texts.T("report.pass", p.Pass, tp.PassCount, p.Box, p.BoxName, p.Mons.Count)}");
             sb.AppendLine();
-            sb.AppendLine("| Pokémon | Surnom | Niv. | Save d'origine |");
-            sb.AppendLine("|---|---|---|---|");
+            Header(sb, Texts.T("col.pokemon"), Texts.T("field.nickname"), Texts.T("col.level"), Texts.T("col.originSave"));
             foreach (var m in p.Mons)
                 sb.AppendLine($"| {m.SpeciesName}{(m.IsShiny ? " ✨" : "")} | {(m.IsNicknamed ? Esc(m.Nickname) : "")} | {m.Level} | {(names.TryGetValue(m.SaveId, out var g) ? $"{Esc(m.SaveId)} ({g})" : Esc(m.SaveId))} |");
             sb.AppendLine();
         }
     }
 
-    private static void MonTable(StringBuilder sb, List<MonResult> mons, bool withTarget)
+    private static void MonTable(StringBuilder sb, List<MonResult> mons)
     {
-        sb.AppendLine("| Emplacement | Pokémon | N° | Niv. | Nature | ✨ | Objet | Capacités | Dresseur | PID |");
-        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|");
+        Header(sb, Texts.T("col.slot"), Texts.T("col.pokemon"), Texts.T("col.number"), Texts.T("col.level"), Texts.T("field.nature"), "✨",
+            Texts.T("col.item"), Texts.T("col.moves"), Texts.T("col.trainer"), "PID");
         foreach (var m in mons)
         {
             var i = m.Info;
-            sb.AppendLine($"| {Where(m.Source)} | {Label(i)} | {i.Species:000} | {i.Level} | {i.Nature} | {(i.IsShiny ? "✨" : "")} | {i.HeldItem ?? ""} | {string.Join(", ", i.Moves.Select(x => x.Name))} | {Esc(i.OtName)} ({i.Tid:00000}/{i.Sid:00000}) | {i.Pid:X8} |");
+            sb.AppendLine($"| {Where(m.Source)} | {Label(i)} | {i.Species:000} | {i.Level} | {i.Nature} | {(i.IsShiny ? "✨" : "")} | {i.HeldItem ?? ""} | {Texts.Join(i.Moves.Select(x => x.Name))} | {Esc(i.OtName)} ({i.Tid:00000}/{i.Sid:00000}) | {i.Pid:X8} |");
         }
         sb.AppendLine();
     }
 
-    private static string Where(SlotRef s) => s.Box is { } b ? $"Boîte {b}, empl. {s.Slot}" : $"Équipe {s.Slot}";
+    private static void Header(StringBuilder sb, params string[] columns)
+    {
+        sb.AppendLine($"| {string.Join(" | ", columns)} |");
+        sb.AppendLine("|" + string.Concat(columns.Select(_ => "---|")));
+    }
+
+    private static string Where(SlotRef s) => s.Box is { } b ? Texts.T("place.boxSlotShort", b, s.Slot) : Texts.T("place.party", s.Slot);
 
     private static string Label(MonInfo i)
     {
-        var name = i.IsEgg ? $"Œuf ({i.SpeciesName})" : i.IsNicknamed ? $"{Esc(i.Nickname)} ({i.SpeciesName})" : i.SpeciesName;
+        var name = i.IsEgg ? Texts.T("common.egg", i.SpeciesName) : i.IsNicknamed ? $"{Esc(i.Nickname)} ({i.SpeciesName})" : i.SpeciesName;
         return i.IsShiny ? $"{name} ✨" : name;
     }
 
     private static string ItemText(ItemChange? c) => c switch
     {
         null => "",
-        { Kept: true } => $"{c.From} (conservé)",
-        _ => $"{c.From} (retiré)",
+        { Kept: true } => Texts.T("report.itemKept", c.From),
+        _ => Texts.T("report.itemRemoved", c.From),
     };
 
     private static string Esc(string s) => s.Replace("|", "\\|");

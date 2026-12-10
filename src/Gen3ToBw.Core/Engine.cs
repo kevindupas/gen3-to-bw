@@ -4,30 +4,30 @@ namespace Gen3ToBw.Core;
 
 public sealed record EngineOptions
 {
-    /// <summary>Saves 3G à traiter (déjà filtrées par --from).</summary>
+    /// <summary>Gen 3 saves to process (already filtered by --from).</summary>
     public required IReadOnlyList<string> Gen3Paths { get; init; }
-    /// <summary>Save Noir/Blanc. Facultative en mode list.</summary>
+    /// <summary>Black/White save. Optional in list mode.</summary>
     public string? BwPath { get; init; }
-    /// <summary>Jeu forcé par fichier (nom de fichier ou id de save → FR/LG/R/S).</summary>
+    /// <summary>Game forced per file (file name or save id → FR/LG/R/S).</summary>
     public IReadOnlyDictionary<string, string> GameOverrides { get; init; } = new Dictionary<string, string>();
-    /// <summary>Sélection (--only) : identifiants <c>save:boîte:emplacement</c>. Null = tout.</summary>
+    /// <summary>Selection (--only): <c>save:box:slot</c> identifiers. Null = everything.</summary>
     public IReadOnlySet<string>? Only { get; init; }
     /// <summary>
-    /// Boîte de départ dans Noir/Blanc (1-indexée). 2 par défaut : la boîte 1 reste libre pour Poké Transporter.
+    /// First box to use in Black/White (1-based). Default 2: box 1 stays free for Poké Transporter.
     /// </summary>
     public int StartBox { get; init; } = DefaultStartBox;
     public const int DefaultStartBox = 2;
     /// <summary>
-    /// Commence dans la boîte 1. Si elle est occupée, son contenu est d'abord échangé, tel quel, avec la
-    /// dernière boîte vide et débloquée. Prioritaire sur <see cref="StartBox"/>.
+    /// Starts in box 1. If it is occupied, its content is first swapped, as is, with the
+    /// last empty unlocked box. Takes precedence over <see cref="StartBox"/>.
     /// </summary>
     public bool FreeBox1 { get; init; }
-    /// <summary>Aucune boîte renommée : les boîtes de fournée gardent leur nom au lieu de devenir « Envoi N ».</summary>
+    /// <summary>No box renamed: batch boxes keep their name instead of becoming "Send N".</summary>
     public bool KeepBoxNames { get; init; }
-    /// <summary>Journal des Pokémon déjà transférés (clé PID + TID/SID).</summary>
+    /// <summary>Journal of the Pokémon already transferred (key PID + TID/SID).</summary>
     public IReadOnlyDictionary<(uint, ushort, ushort), JournalEntry> AlreadyTransferred { get; init; } =
         new Dictionary<(uint, ushort, ushort), JournalEntry>();
-    /// <summary>Corrections demandées par Pokémon (identifiant → correction).</summary>
+    /// <summary>Fixes requested per Pokémon (identifier → fix).</summary>
     public IReadOnlyDictionary<string, MonFix> Fixes { get; init; } = new Dictionary<string, MonFix>();
 }
 
@@ -56,10 +56,10 @@ public sealed record PlanResult
 
 public static class Engine
 {
-    public const string NationalDexWarning =
-        "Le Pokédex National n'est pas débloqué dans ta save Noir/Blanc : le Labo de Poké Transfert n'est donc pas encore accessible. Par la voie officielle, ce transfert serait impossible. Débloque-le dans le jeu avant de continuer.";
+    private static string AmbiguousGame(SaveSummary s)
+        => Texts.T("warning.ambiguousGame", s.Id, s.GameName, Path.GetFileName(s.Path));
 
-    /// <summary>Chargement + inventaire, sans conversion.</summary>
+    /// <summary>Loading + inventory, without conversion.</summary>
     public static (IReadOnlyList<LoadedSave> Saves, IReadOnlyList<(SlotRef Ref, PK3 Pk)> Mons, int Empty) Inventory(EngineOptions o)
     {
         PkhexSetup.ApplyStrict();
@@ -71,7 +71,7 @@ public static class Engine
         return (saves, mons, empty);
     }
 
-    /// <summary>Mode list : inventaire + contrôles qui ne demandent pas de conversion (œufs, CS, Lettres).</summary>
+    /// <summary>List mode: inventory + the checks that need no conversion (Eggs, HM moves, Mail).</summary>
     public static ReportDocument List(EngineOptions o)
     {
         var (saves, mons, _) = Inventory(o);
@@ -100,10 +100,10 @@ public static class Engine
         }
         var warnings = saves.SelectMany(s => s.Summary.Warnings).ToList();
         warnings.AddRange(saves.Where(s => s.Summary.GameAmbiguous)
-            .Select(s => $"{s.Summary.Id} : jeu ambigu ({s.Summary.GameName}). Précise-le avec --game {Path.GetFileName(s.Summary.Path)}=FR|LG|R|S, ou renomme le fichier (ex. « Rouge Feu.sav »)."));
+            .Select(s => AmbiguousGame(s.Summary)));
         LoadedSave? bw = o.BwPath is null ? null : SaveLoader.LoadBw(o.BwPath);
         if (bw is not null && !(bw.Sav is SAV5 s5 && s5.Zukan.IsNationalDexUnlocked))
-            warnings.Add(NationalDexWarning);
+            warnings.Add(Texts.T("warning.nationalDex"));
         return new ReportDocument
         {
             Mode = "list",
@@ -120,16 +120,16 @@ public static class Engine
     public static PlanResult Plan(EngineOptions o)
     {
         PkhexSetup.ApplyStrict();
-        var bw = SaveLoader.LoadBw(o.BwPath ?? throw new SaveLoadException("Save Noir/Blanc manquante (--bw)."));
+        var bw = SaveLoader.LoadBw(o.BwPath ?? throw new SaveLoadException(Texts.T("error.bwMissing")));
         ParseSettings.InitFromSaveFileData(bw.Sav);
         var (saves, mons, empty) = Inventory(o);
-        ParseSettings.InitFromSaveFileData(bw.Sav); // Inventory() ne le touche pas, mais on reste explicite.
+        ParseSettings.InitFromSaveFileData(bw.Sav); // Inventory() does not touch it, but be explicit.
 
         int startBox = o.FreeBox1 ? 1 : o.StartBox;
         if (startBox < 1 || startBox > bw.Sav.BoxCount)
-            throw new SaveLoadException($"--start-box {startBox} : la save Noir/Blanc a des boîtes de 1 à {bw.Sav.BoxCount}.");
+            throw new SaveLoadException(Texts.T("error.startBoxRange", startBox, bw.Sav.BoxCount));
 
-        // Pokémon déjà présents dans Noir/Blanc (boîtes + équipe), pour ne pas les transférer deux fois.
+        // Pokémon already in Black/White (boxes + party), so as not to transfer them twice.
         var existing = new HashSet<(uint, ushort, ushort)>();
         for (int b = 0; b < bw.Sav.BoxCount; b++)
             for (int s = 0; s < bw.Sav.BoxSlotCount; s++)
@@ -177,7 +177,7 @@ public static class Engine
                 results.Add(new MonResult
                 {
                     Id = slot.Id, Source = slot, Info = info, Status = MonStatus.Duplicate, Item = outcome.Item, Fixable = fixable, FixesApplied = applied,
-                    Reasons = [new Reason(ReasonCode.AlreadyTransferred, $"Déjà transféré le {done.TransferredAt:dd/MM/yyyy} (journal des transferts).")],
+                    Reasons = [new Reason(ReasonCode.AlreadyTransferred, Texts.T("reason.alreadyTransferred", Texts.Date(done.TransferredAt)))],
                 });
                 continue;
             }
@@ -186,7 +186,7 @@ public static class Engine
                 results.Add(new MonResult
                 {
                     Id = slot.Id, Source = slot, Info = info, Status = MonStatus.Duplicate, Item = outcome.Item, Fixable = fixable, FixesApplied = applied,
-                    Reasons = [new Reason(ReasonCode.AlreadyInBw, "Déjà présent dans la save Noir/Blanc (même PID et même dresseur d'origine).")],
+                    Reasons = [new Reason(ReasonCode.AlreadyInBw, Texts.T("reason.alreadyInBw"))],
                 });
                 continue;
             }
@@ -195,7 +195,7 @@ public static class Engine
                 results.Add(new MonResult
                 {
                     Id = slot.Id, Source = slot, Info = info, Status = MonStatus.Duplicate, Item = outcome.Item, DuplicateOf = firstId, Fixable = fixable, FixesApplied = applied,
-                    Reasons = [new Reason(ReasonCode.Duplicate, $"Doublon exact de {firstId} (même PID et même dresseur d'origine) : transféré une seule fois.")],
+                    Reasons = [new Reason(ReasonCode.Duplicate, Texts.T("reason.duplicate", firstId))],
                 });
                 continue;
             }
@@ -205,16 +205,15 @@ public static class Engine
             results.Add(new MonResult { Id = slot.Id, Source = slot, Info = info, Status = MonStatus.Ok, Reasons = [], Item = outcome.Item, Fixable = fixable, FixesApplied = applied });
         }
 
-        // Placement par fournées de 30 pour Poké Transporter : uniquement dans des boîtes entièrement vides
-        // et débloquées, à partir de la boîte de départ, chaque boîte remplie avant la suivante,
-        // dans l'ordre save → boîte → emplacement.
+        // Placement in batches of 30 for Poké Transporter: only in completely empty, unlocked boxes,
+        // from the start box on, each box filled before the next one, in save → box → slot order.
         var (batchBoxes, skipped) = Transporter.BatchBoxes(bw.Sav, startBox);
         int box1 = Transporter.Box1Occupied(bw.Sav);
         int? box1MovedTo = null;
         if (o.FreeBox1 && box1 > 0 && results.Any(r => r.Status == MonStatus.Ok)
             && batchBoxes.Count > 0 && Transporter.CanMoveBox1(bw.Sav))
         {
-            // Une boîte vide prise, la boîte 1 libérée : même capacité.
+            // One empty box used, box 1 freed: same capacity.
             box1MovedTo = batchBoxes[^1];
             batchBoxes.RemoveAt(batchBoxes.Count - 1);
             batchBoxes.Insert(0, 1);
@@ -242,15 +241,16 @@ public static class Engine
         var warnings = saves.SelectMany(s => s.Summary.Warnings).ToList();
         bool national = bw.Sav is SAV5 s5 && s5.Zukan.IsNationalDexUnlocked;
         if (!national)
-            warnings.Add(NationalDexWarning);
+            warnings.Add(Texts.T("warning.nationalDex"));
         foreach (var s in saves.Where(s => s.Summary.GameAmbiguous))
-            warnings.Add($"{s.Summary.Id} : jeu ambigu ({s.Summary.GameName}). Précise-le avec --game {Path.GetFileName(s.Summary.Path)}=FR|LG|R|S, ou renomme le fichier (ex. « Rouge Feu.sav »).");
+            warnings.Add(AmbiguousGame(s.Summary));
         if (box1 > 0 && transporter.Box1MovedTo is null)
-            warnings.Add($"La boîte 1 de ta save Noir/Blanc contient déjà {box1} Pokémon : Poké Transporter les enverrait aussi au premier passage. Vide-la en jeu avant de commencer.");
+            warnings.Add(Texts.N("warning.box1Occupied", box1));
         if (unlocked < bw.Sav.BoxCount)
-            warnings.Add($"Seules les {unlocked} premières boîtes sont débloquées dans ta save Noir/Blanc : les boîtes {unlocked + 1} à {bw.Sav.BoxCount} ne sont pas utilisées.");
+            warnings.Add(Texts.N("warning.lockedBoxes", unlocked, unlocked + 1, bw.Sav.BoxCount));
         if (missing > 0)
-            warnings.Add($"Pas assez de place dans Noir/Blanc : {needed} Pokémon à placer, soit {(needed + slots - 1) / slots} boîte(s) vide(s), mais seulement {batchBoxes.Count} boîte(s) entièrement vide(s) et débloquée(s) à partir de la boîte {startBox}. Il manque {missing} place(s) : décoche des Pokémon, ou fais le transfert en plusieurs fois.");
+            warnings.Add(Texts.N("warning.notEnoughRoom", missing, needed,
+                Texts.N("count.emptyBoxes", (needed + slots - 1) / slots), Texts.N("count.usableBoxes", batchBoxes.Count), startBox));
 
         return new PlanResult
         {
@@ -273,8 +273,8 @@ public static class Engine
     }
 
     /// <summary>
-    /// Applique la correction demandée pour ce Pokémon, sur une copie. Faux si elle n'est pas permise
-    /// (le Pokémon est alors refusé, avec la raison).
+    /// Applies the fix requested for this Pokémon, on a copy. False if it is not allowed
+    /// (the Pokémon is then refused, with the reason).
     /// </summary>
     private static bool TryFix(EngineOptions o, SlotRef slot, PK3 original, GameVersion version,
         out PK3 pk3, out FixOptions? fixable, out IReadOnlyList<string> applied, out MonResult invalid)
@@ -324,7 +324,7 @@ public static class Engine
         {
             var id = SaveLoader.GetSaveId(path);
             if (!ids.Add(id))
-                throw new SaveLoadException($"Deux saves 3G ont le même nom ({id}) : renomme-en une.");
+                throw new SaveLoadException(Texts.T("error.sameSaveName", id));
             string? game = null;
             if (o.GameOverrides.TryGetValue(Path.GetFileName(path), out var g) || o.GameOverrides.TryGetValue(id, out g))
                 game = g;
@@ -333,7 +333,7 @@ public static class Engine
         return list;
     }
 
-    /// <summary>Équipe puis boîtes. Renvoie le nombre d'emplacements vides.</summary>
+    /// <summary>Party, then boxes. Returns the number of empty slots.</summary>
     private static int Enumerate(LoadedSave save, List<(SlotRef, PK3)> into)
     {
         var sav = save.Sav;
@@ -342,7 +342,7 @@ public static class Engine
         for (int i = 0; i < party.Count; i++)
         {
             if (party[i] is PK3 pk && pk.Species != 0)
-                into.Add((new SlotRef(save.Summary.Id, "equipe", null, i + 1), pk));
+                into.Add((new SlotRef(save.Summary.Id, SlotRef.Party, null, i + 1), pk));
         }
         for (int b = 0; b < sav.BoxCount; b++)
         {
@@ -354,7 +354,7 @@ public static class Engine
                     empty++;
                     continue;
                 }
-                into.Add((new SlotRef(save.Summary.Id, "boite", b + 1, s + 1), pk));
+                into.Add((new SlotRef(save.Summary.Id, SlotRef.InBox, b + 1, s + 1), pk));
             }
         }
         return empty;

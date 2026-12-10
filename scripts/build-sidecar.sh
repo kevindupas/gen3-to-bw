@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publie le CLI .NET en binaire autonome single-file et le copie là où Tauri l'attend :
+# Publishes the .NET CLI as a self-contained single-file binary and copies it where Tauri expects it:
 # app/src-tauri/binaries/gen3-to-bw-cli-<target triple>
 set -euo pipefail
 
@@ -12,7 +12,7 @@ TRIPLE="$(rustc --print host-tuple)"
 case "$TRIPLE" in
   aarch64-apple-darwin) RID="osx-arm64" ;;
   x86_64-apple-darwin)  RID="osx-x64" ;;
-  *) echo "Cible non prise en charge : $TRIPLE" >&2; exit 1 ;;
+  *) echo "Unsupported target: $TRIPLE" >&2; exit 1 ;;
 esac
 
 OUT="$ROOT/dist/$RID"
@@ -24,4 +24,4 @@ dotnet publish "$ROOT/src/Gen3ToBw.Cli" -c Release -r "$RID" --self-contained \
 mkdir -p "$DEST"
 cp "$OUT/gen3-to-bw" "$DEST/gen3-to-bw-cli-$TRIPLE"
 chmod +x "$DEST/gen3-to-bw-cli-$TRIPLE"
-echo "Sidecar prêt : $DEST/gen3-to-bw-cli-$TRIPLE"
+echo "Sidecar ready: $DEST/gen3-to-bw-cli-$TRIPLE"

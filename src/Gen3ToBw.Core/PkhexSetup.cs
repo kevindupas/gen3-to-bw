@@ -3,40 +3,42 @@ using PKHeX.Core;
 namespace Gen3ToBw.Core;
 
 /// <summary>
-/// Réglages globaux de PKHeX.Core, fixés explicitement au mode le plus strict.
+/// Global PKHeX.Core settings, explicitly set to the strictest mode.
 /// </summary>
 public static class PkhexSetup
 {
     private static readonly object Gate = new();
-    private static bool _done;
 
-    /// <summary>Langue des textes (noms d'espèces, capacités, objets, messages de légalité).</summary>
-    public const string Language = "fr";
+    /// <summary>
+    /// Language of all texts: our own (<see cref="Texts"/>), PKHeX names (species, moves, items, natures) and legality messages.
+    /// Text only: PKHeX's global language (GameInfo.CurrentLanguage) is left alone, and neither the conversion
+    /// nor the legality checks read it. They use the language stored in each Pokémon.
+    /// </summary>
+    public static string Language
+    {
+        get => Texts.Language;
+        set => Texts.Use(value);
+    }
 
-    public static GameStrings Strings { get; private set; } = null!;
+    /// <summary>PKHeX names in the current language (PKHeX caches them per language).</summary>
+    public static GameStrings Strings => GameInfo.GetStrings(Language);
 
     public static void ApplyStrict()
     {
         lock (Gate)
         {
-            // Aucune conversion « incompatible » : seule la voie officielle simulée est autorisée.
+            // No "incompatible" conversion: only the simulated official route is allowed.
             EntityConverter.AllowIncompatibleConversion = EntityCompatibilitySetting.DisallowIncompatible;
-            // Aucune reconstitution de données après conversion (défaut PKHeX : MissingDataHOME).
+            // No data made up after conversion (PKHeX default: MissingDataHOME).
             EntityConverter.RejuvenateHOME = EntityRejuvenationSetting.None;
-            // Pas de raccourci par la console virtuelle Switch : on passe par la 4G comme le Parc des Amis.
+            // No shortcut through the Switch Virtual Console: go through Gen 4, like Pal Park.
             EntityConverter.IsPreferredTransferVirtualHOME = false;
-            // Poké Transfert : la date de rencontre devient celle du transfert (comportement officiel).
+            // Poké Transfer: the met date becomes the transfer date (official behaviour).
             EntityConverter.RetainMetDateTransfer45 = false;
 
-            // Contexte de légalité : cartouches GBA d'époque, pas la console virtuelle Switch.
+            // Legality context: original GBA cartridges, not the Switch Virtual Console.
             ParseSettings.AllowEraCartGBA = true;
             ParseSettings.AllowEraSwitchGBA = false;
-
-            if (!_done)
-            {
-                Strings = GameInfo.GetStrings(Language);
-                _done = true;
-            }
         }
     }
 }

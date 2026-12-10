@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Gen3ToBw.Core;
 
-/// <summary>Pokémon déjà transféré (écrit dans une save Noir/Blanc vérifiée).</summary>
+/// <summary>Pokémon already transferred (written to a verified Black/White save).</summary>
 public sealed record JournalEntry(
     uint Pid,
     int Tid,
@@ -16,9 +16,10 @@ public sealed record JournalEntry(
     string OutputSha256);
 
 /// <summary>
-/// Journal local des transferts. Les saves 3G n'étant jamais modifiées, c'est lui qui évite de
-/// retransférer un Pokémon déjà parti vers Pokémon Bank lors d'un transfert suivant.
-/// Clé : PID + dresseur d'origine (TID/SID), comme pour les doublons.
+/// Local transfer journal. Gen 3 saves are never modified, so the journal is what prevents a later run
+/// from transferring again a Pokémon that has already left for Pokémon Bank.
+/// Key: PID + Original Trainer (TID/SID), as for duplicates. The other fields are informational: entries written
+/// by older versions keep their old source identifiers and their species names in another language.
 /// </summary>
 public static class Journal
 {
@@ -34,7 +35,7 @@ public static class Journal
         }
         catch (JsonException e)
         {
-            throw new SaveLoadException($"{path} : journal des transferts illisible ({e.Message}).");
+            throw new SaveLoadException(Texts.T("error.journalUnreadable", path, e.Message));
         }
     }
 
@@ -46,7 +47,7 @@ public static class Journal
         return map;
     }
 
-    /// <summary>Ajoute les Pokémon d'une écriture vérifiée (écriture atomique).</summary>
+    /// <summary>Adds the Pokémon of a verified write (atomic write).</summary>
     public static void Append(string path, IEnumerable<JournalEntry> added)
     {
         var all = Load(path);

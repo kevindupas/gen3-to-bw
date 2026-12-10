@@ -2,30 +2,30 @@ using PKHeX.Core;
 
 namespace Gen3ToBw.Core;
 
-/// <summary>Pokémon d'un passage de Poké Transporter.</summary>
+/// <summary>Pokémon of a Poké Transporter trip.</summary>
 public sealed record TransporterMon(string Id, string SaveId, int Species, string SpeciesName, string Nickname, bool IsNicknamed, int Level, bool IsShiny);
 
-/// <summary>Un passage : la boîte « Envoi N » à déplacer vers la boîte 1, puis Poké Transporter.</summary>
+/// <summary>One trip: the "Send N" box to move into box 1, then Poké Transporter.</summary>
 public sealed record TransporterPass(int Pass, int Box, string BoxName, IReadOnlyList<TransporterMon> Mons);
 
 /// <summary>
-/// Plan Poké Transporter. Transporter n'envoie que la boîte 1 de Noir/Blanc (30 Pokémon par passage) :
-/// chaque boîte de fournée (« Envoi 1 », « Envoi 2 »…) ne contient que des Pokémon transférés,
-/// et se déplace en entier vers la boîte 1 en jeu.
+/// Poké Transporter plan. Transporter only sends box 1 of Black/White (30 Pokémon per trip):
+/// each batch box ("Send 1", "Send 2"…) only contains transferred Pokémon,
+/// and is moved as a whole into box 1 in the game.
 /// </summary>
 public sealed record TransporterPlan
 {
     public required int PassCount { get; init; }
     public required IReadOnlyList<TransporterPass> Passes { get; init; }
-    /// <summary>Pokémon déjà présents dans la boîte 1 : Transporter les enverrait aussi au premier passage.</summary>
+    /// <summary>Pokémon already in box 1: Transporter would send them too on the first trip.</summary>
     public required int Box1Occupied { get; init; }
-    /// <summary>Boîte (1-indexée) où le contenu de la boîte 1 est déplacé à l'écriture. Null : la boîte 1 ne bouge pas.</summary>
+    /// <summary>Box (1-based) that receives the content of box 1 when writing. Null: box 1 does not move.</summary>
     public int? Box1MovedTo { get; init; }
-    /// <summary>Vrai : aucune boîte n'est renommée à l'écriture.</summary>
+    /// <summary>True: no box is renamed when writing.</summary>
     public bool KeepBoxNames { get; init; }
-    /// <summary>Boîtes débloquées dans la save (les suivantes sont invisibles en jeu, donc jamais utilisées).</summary>
+    /// <summary>Boxes unlocked in the save (the next ones are invisible in the game, so never used).</summary>
     public required int UnlockedBoxes { get; init; }
-    /// <summary>Boîtes sautées parce qu'elles contiennent déjà des Pokémon (numéros 1-indexés).</summary>
+    /// <summary>Boxes skipped because they already contain Pokémon (1-based numbers).</summary>
     public required IReadOnlyList<int> SkippedBoxes { get; init; }
     public required IReadOnlyList<string> Procedure { get; init; }
 }
@@ -33,27 +33,25 @@ public sealed record TransporterPlan
 public static class Transporter
 {
     public const int MaxPerPass = 30;
-    /// <summary>Longueur maximale d'un nom de boîte saisi en jeu (5G).</summary>
+    /// <summary>Maximum length of a box name typed in the game (Gen 5).</summary>
     public const int MaxBoxNameLength = 8;
 
-    /// <summary>Nom de la boîte de la fournée n (1-indexée) : « Envoi 1 » … « Envoi 24 ».</summary>
-    public static string BoxName(int pass) => $"Envoi {pass}";
+    /// <summary>Name of the box of batch n (1-based), in the current language: "Send 1" … "Send 24". Only written, never parsed.</summary>
+    public static string BoxName(int pass) => Texts.T("transporter.boxName", pass);
 
     /// <summary>
-    /// Étapes en jeu. <paramref name="firstInBox1"/> : la première fournée est déjà dans la boîte 1.
+    /// Steps in the game. <paramref name="firstInBox1"/>: the first batch is already in box 1.
     /// </summary>
     public static IReadOnlyList<string> Procedure(bool firstInBox1, bool keepNames) =>
     [
-        firstInBox1
-            ? "Premier passage : les Pokémon sont déjà dans la boîte 1, lance directement Poké Transporter. Pour les suivants :"
-            : "Avant le premier passage : vide la boîte 1 en jeu (Poké Transporter envoie tout son contenu).",
-        "En jeu, ouvre le PC et déplace tout le contenu de la boîte " + (keepNames ? "du passage" : "« Envoi N »") + " vers la boîte 1.",
-        "Sauvegarde, puis quitte le jeu.",
-        "Lance Poké Transporter : il envoie la boîte 1 vers Pokémon Bank.",
-        "Recommence avec la boîte suivante jusqu'à la dernière.",
+        firstInBox1 ? Texts.T("transporter.stepFirstInBox1") : Texts.T("transporter.stepEmptyBox1"),
+        keepNames ? Texts.T("transporter.stepMoveKept") : Texts.T("transporter.stepMoveNamed", Texts.T("transporter.boxName", "N")),
+        Texts.T("transporter.stepSave"),
+        Texts.T("transporter.stepLaunch"),
+        Texts.T("transporter.stepRepeat"),
     ];
 
-    /// <summary>Nombre de boîtes débloquées. Si la valeur lue est incohérente, toutes les boîtes.</summary>
+    /// <summary>Number of unlocked boxes. If the stored value makes no sense, all boxes.</summary>
     public static int UnlockedBoxes(SaveFile sav)
     {
         int u = sav.BoxesUnlocked;
@@ -61,8 +59,8 @@ public static class Transporter
     }
 
     /// <summary>
-    /// Boîtes de fournée possibles (1-indexées) : à partir de <paramref name="startBox"/>, débloquées,
-    /// et entièrement vides (aucun Pokémon, aucun emplacement protégé). Les autres sont sautées.
+    /// Possible batch boxes (1-based): from <paramref name="startBox"/> on, unlocked,
+    /// and completely empty (no Pokémon, no protected slot). The others are skipped.
     /// </summary>
     public static (List<int> Boxes, List<int> Skipped) BatchBoxes(SaveFile sav, int startBox)
     {
@@ -82,7 +80,7 @@ public static class Transporter
         return (boxes, skipped);
     }
 
-    /// <summary>Faux si un emplacement de la boîte 1 est protégé.</summary>
+    /// <summary>False if a slot of box 1 is protected.</summary>
     public static bool CanMoveBox1(SaveFile sav)
         => Enumerable.Range(0, sav.BoxSlotCount).All(s => !sav.IsBoxSlotOverwriteProtected(0, s));
 
@@ -96,8 +94,8 @@ public static class Transporter
     }
 
     /// <summary>
-    /// Plan des passages, d'après les emplacements cibles déjà attribués.
-    /// <paramref name="keptName"/> : nom actuel d'une boîte (1-indexée) si les boîtes ne sont pas renommées.
+    /// Trips, from the target slots already assigned.
+    /// <paramref name="keptName"/>: current name of a box (1-based) if boxes are not renamed.
     /// </summary>
     public static TransporterPlan Build(IEnumerable<MonResult> placed, int box1Occupied, int? box1MovedTo, int unlocked, IReadOnlyList<int> skipped,
         Func<int, string>? keptName = null)

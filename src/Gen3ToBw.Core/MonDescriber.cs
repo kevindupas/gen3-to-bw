@@ -2,7 +2,7 @@ using PKHeX.Core;
 
 namespace Gen3ToBw.Core;
 
-/// <summary>Transforme un PKM en informations lisibles (en français).</summary>
+/// <summary>Turns a PKM into readable information, in the current language.</summary>
 public static class MonDescriber
 {
     public static MonInfo Describe(PKM pk)
@@ -18,7 +18,7 @@ public static class MonDescriber
             IsNicknamed = pk.IsNicknamed,
             IsEgg = pk.IsEgg,
             Level = pk.CurrentLevel,
-            Nature = Name(s.natures, (int)pk.Nature),
+            Nature = NatureName(pk.Nature),
             IsShiny = pk.IsShiny,
             HeldItemId = itemId,
             HeldItem = itemName,
@@ -33,8 +33,8 @@ public static class MonDescriber
     }
 
     /// <summary>
-    /// Objet tenu : identifiant propre au format du Pokémon (3G pour un PK3) et son nom,
-    /// lu dans la liste d'objets de cette génération (les identifiants et les noms de Lettres diffèrent entre 3G, 4G et 5G).
+    /// Held item: identifier in the Pokémon's own format (Gen 3 for a PK3) and its name, read from the item list
+    /// of that generation (identifiers and Mail names differ between Gen 3, Gen 4 and Gen 5).
     /// </summary>
     public static (int Id, string? Name) GetHeldItem(PKM pk)
     {
@@ -45,6 +45,10 @@ public static class MonDescriber
     }
 
     public static string MoveName(int move) => Name(PkhexSetup.Strings.movelist, move);
+
+    public static string SpeciesName(int species) => Name(PkhexSetup.Strings.specieslist, species);
+
+    public static string NatureName(Nature nature) => Name(PkhexSetup.Strings.natures, (int)nature);
 
     private static string Name(string[] list, int index)
         => (uint)index < (uint)list.Length && !string.IsNullOrWhiteSpace(list[index]) ? list[index] : $"#{index}";

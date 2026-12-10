@@ -4,9 +4,9 @@ using PKHeX.Core;
 namespace Gen3ToBw.Tests;
 
 /// <summary>
-/// Tests sur les vraies saves de ./saves : ignorés automatiquement si les fichiers sont absents
-/// (le dépôt n'en contient aucune). Optionnel : ./saves/expected-counts.txt avec une ligne
-/// « nom_du_fichier.sav=nombre » par save 3G pour vérifier le nombre de Pokémon lus.
+/// Tests on the real saves in ./saves: skipped automatically if the files are missing
+/// (the repository contains none). Optional: ./saves/expected-counts.txt with one
+/// "file_name.sav=count" line per Gen 3 save, to check the number of Pokémon read.
 /// </summary>
 public class RealSavesTests : IDisposable
 {
@@ -16,7 +16,7 @@ public class RealSavesTests : IDisposable
         try { Directory.Delete(_tmp, recursive: true); } catch (IOException) { }
     }
 
-    private static string? RepoRoot()
+    internal static string? RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Gen3ToBw.sln")))
@@ -30,12 +30,12 @@ public class RealSavesTests : IDisposable
         var gen3Dir = root is null ? "" : Path.Combine(root, "saves", "gen3");
         var bw = root is null ? "" : Path.Combine(root, "saves", "bw.sav");
         var gen3 = Directory.Exists(gen3Dir) ? Directory.GetFiles(gen3Dir, "*.sav") : [];
-        Assert.SkipWhen(gen3.Length == 0 || !File.Exists(bw), "Vraies saves absentes de ./saves : test ignoré.");
+        Assert.SkipWhen(gen3.Length == 0 || !File.Exists(bw), "No real saves in ./saves: test skipped.");
         return (gen3, bw);
     }
 
     [Fact]
-    public void Saves_reelles_lues_avec_donnees_principales_valides()
+    public void Real_saves_are_read_with_valid_main_data()
     {
         var (gen3, bw) = RequireSaves();
         PkhexSetup.ApplyStrict();
@@ -43,7 +43,7 @@ public class RealSavesTests : IDisposable
         var expected = ReadExpectedCounts();
         foreach (var path in gen3)
         {
-            // LoadGen3 lève une exception si un secteur principal est invalide.
+            // LoadGen3 throws if a main sector is invalid.
             var save = SaveLoader.LoadGen3(path);
             if (expected.TryGetValue(Path.GetFileName(path), out var count))
                 Assert.Equal(count, save.Summary.PokemonCount);
@@ -52,13 +52,13 @@ public class RealSavesTests : IDisposable
     }
 
     [Fact]
-    public void Saves_reelles_aller_retour_et_entrees_intactes()
+    public void Real_saves_round_trip_and_inputs_untouched()
     {
         var (gen3, bw) = RequireSaves();
         var hashes = gen3.Append(bw).ToDictionary(p => p, Hashing.Sha256File);
 
         var plan = Engine.Plan(new EngineOptions { Gen3Paths = gen3, BwPath = bw });
-        Assert.SkipUnless(plan.CanApply, "Pas assez de place dans la save Noir/Blanc pour l'aller-retour.");
+        Assert.SkipUnless(plan.CanApply, "Not enough room in the Black/White save for the round trip.");
 
         var result = Applier.Apply(plan, Path.Combine(_tmp, "bw_modified.sav"));
         Assert.True(result.Verified, string.Join("\n", result.VerificationErrors));

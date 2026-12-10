@@ -4,27 +4,27 @@ using PKHeX.Core;
 
 namespace Gen3ToBw.Tests;
 
-/// <summary>Corrections depuis l'interface : oublier les CS, réapprendre une attaque de niveau, retirer la Lettre.</summary>
+/// <summary>Fixes requested from the app: forget the HM moves, relearn a level-up move, take the Mail.</summary>
 public class FixesTests : IDisposable
 {
     private readonly Workspace _ws = new();
     public void Dispose() => _ws.Dispose();
 
     private readonly SAV3E _e = Fixtures.NewEmerald();
-    private const string Id = "Pokemon Emeraude:1:1";
+    private const string Id = "Pokemon Emerald:1:1";
 
     private MonResult PlanOne(PK3 mon, MonFix? fix = null)
     {
         mon.RefreshChecksum();
         _e.SetBoxSlotAtIndex(mon, 0, 0);
-        Fixtures.Save(_e, Path.Combine(_ws.Gen3Dir, "Pokemon Emeraude.sav"));
+        Fixtures.Save(_e, Path.Combine(_ws.Gen3Dir, "Pokemon Emerald.sav"));
         Fixtures.Save(Fixtures.NewBlack(), _ws.BwPath);
         var fixes = fix is null ? new Dictionary<string, MonFix>() : new Dictionary<string, MonFix> { [Id] = fix };
         return Assert.Single(Engine.Plan(_ws.Options() with { Fixes = fixes }).Mons);
     }
 
     [Fact]
-    public void CS_oubliee_le_pokemon_passe_et_garde_ses_autres_attaques()
+    public void Forgotten_HM_the_pokemon_passes_and_keeps_its_other_moves()
     {
         var mon = Fixtures.LegalMon(_e);
         var before = mon.Moves.Where(m => m != 0).ToList();
@@ -43,7 +43,7 @@ public class FixesTests : IDisposable
     }
 
     [Fact]
-    public void Seulement_des_CS_il_faut_une_attaque_de_remplacement()
+    public void Only_HM_moves_a_replacement_move_is_required()
     {
         var mon = Fixtures.LegalMon(_e);
         mon.SetMoves([(ushort)Move.Cut]);
@@ -53,16 +53,16 @@ public class FixesTests : IDisposable
         Assert.Contains(opts.Replacements, m => m.Id == (ushort)Move.Tackle);
         Assert.DoesNotContain(opts.Replacements, m => m.Id == (ushort)Move.Cut);
 
-        var sans = PlanOne(mon.Clone(), new MonFix { ForgetHms = true });
-        Assert.Equal(ReasonCode.InvalidFix, Assert.Single(sans.Reasons).Code);
+        var notReplaced = PlanOne(mon.Clone(), new MonFix { ForgetHms = true });
+        Assert.Equal(ReasonCode.InvalidFix, Assert.Single(notReplaced.Reasons).Code);
 
-        var avec = PlanOne(mon, new MonFix { ForgetHms = true, Replacement = (ushort)Move.Tackle });
-        Assert.Equal(MonStatus.Ok, avec.Status);
-        Assert.Equal([(int)Move.Tackle], avec.Info.Moves.Select(m => m.Id));
+        var replaced = PlanOne(mon, new MonFix { ForgetHms = true, Replacement = (ushort)Move.Tackle });
+        Assert.Equal(MonStatus.Ok, replaced.Status);
+        Assert.Equal([(int)Move.Tackle], replaced.Info.Moves.Select(m => m.Id));
     }
 
     [Fact]
-    public void Attaque_de_remplacement_hors_liste_refusee()
+    public void Replacement_move_outside_the_list_is_refused()
     {
         var mon = Fixtures.LegalMon(_e);
         mon.Move4 = (ushort)Move.Surf;
@@ -74,20 +74,20 @@ public class FixesTests : IDisposable
     }
 
     [Fact]
-    public void Lettre_retiree_le_pokemon_passe_sans_objet()
+    public void Mail_taken_the_pokemon_passes_without_item()
     {
         var mon = Fixtures.LegalMon(_e);
-        mon.HeldItem = 121; // Lettre Orange
+        mon.HeldItem = 121; // Orange Mail
 
         var r = PlanOne(mon, new MonFix { RemoveMail = true });
 
         Assert.Equal(MonStatus.Ok, r.Status);
         Assert.Null(r.Info.HeldItem);
-        Assert.Contains(r.FixesApplied, c => c.Contains("Lettre"));
+        Assert.Contains(r.FixesApplied, c => c.Contains("Orange Mail"));
     }
 
     [Fact]
-    public void Correction_sans_objet_refusee()
+    public void Pointless_fix_is_refused()
     {
         var mon = Fixtures.LegalMon(_e);
 
@@ -98,7 +98,7 @@ public class FixesTests : IDisposable
     }
 
     [Fact]
-    public void La_correction_ne_touche_pas_au_pokemon_d_origine()
+    public void The_fix_does_not_touch_the_original_pokemon()
     {
         var mon = Fixtures.LegalMon(_e);
         mon.Move4 = (ushort)Move.Surf;
@@ -113,7 +113,7 @@ public class FixesTests : IDisposable
     }
 
     [Fact]
-    public void Fichier_de_selection_avec_corrections()
+    public void Selection_file_with_fixes()
     {
         var path = Path.Combine(_ws.Root, "sel.json");
         File.WriteAllText(path, """{ "only": ["a:1:1"], "fixes": { "a:1:1": { "forgetHms": true, "replacement": 33, "removeMail": false } } }""");
@@ -125,7 +125,7 @@ public class FixesTests : IDisposable
     }
 
     [Fact]
-    public void Fichier_de_selection_champ_inconnu_refuse()
+    public void Selection_file_with_an_unknown_field_is_refused()
     {
         var path = Path.Combine(_ws.Root, "sel.json");
         File.WriteAllText(path, """{ "fixes": { "a:1:1": { "setLevel": 100 } } }""");

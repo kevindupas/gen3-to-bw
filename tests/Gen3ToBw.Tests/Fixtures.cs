@@ -1,10 +1,13 @@
 using Gen3ToBw.Core;
 using PKHeX.Core;
 
+// The language (Texts) and the PKHeX.Core settings are global: tests run one at a time.
+[assembly: Xunit.v3.Parallelization(Mode = Xunit.Sdk.ParallelMode.None)]
+
 namespace Gen3ToBw.Tests;
 
 /// <summary>
-/// Saves synthétiques générées avec PKHeX.Core : le dépôt ne contient aucune vraie save.
+/// Synthetic saves generated with PKHeX.Core: the repository contains no real save.
 /// </summary>
 public sealed class Workspace : IDisposable
 {
@@ -18,13 +21,14 @@ public sealed class Workspace : IDisposable
     public Workspace()
     {
         PkhexSetup.ApplyStrict();
+        PkhexSetup.Language = Texts.DefaultLanguage;
         Root = Path.Combine(Path.GetTempPath(), "gen3-to-bw-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Gen3Dir);
     }
 
     public void Dispose()
     {
-        // Dossier temporaire créé par le test lui-même.
+        // Temporary folder created by the test itself.
         try { Directory.Delete(Root, recursive: true); } catch (IOException) { }
     }
 
@@ -42,10 +46,10 @@ public static class Fixtures
     public const ushort Tid = 12345;
     public const ushort Sid = 54321;
 
-    /// <summary>Save Émeraude vierge, dresseur « KEVIN », française.</summary>
+    /// <summary>Blank Emerald save, trainer "KEVIN", French.</summary>
     public static SAV3E NewEmerald()
     {
-        var sav = new SAV3E(RawGen3Emerald())
+        var sav = new SAV3E(RawGen3(emerald: true))
         {
             OT = "KEVIN",
             TID16 = Tid,
@@ -56,12 +60,12 @@ public static class Fixtures
     }
 
     /// <summary>
-    /// Save 3G brute de 128 Ko : deux blocs de 14 secteurs avec leurs en-têtes
-    /// (identifiant 0xFF4, signature 0x08012025 en 0xFF8, compteur 0xFFC).
-    /// Le nom du dresseur rempli de 0xFF marque une save internationale.
-    /// Une clé de sécurité non nulle en 0xAC et des données après 0x890 la font reconnaître comme Émeraude.
+    /// Raw 128 KB Gen 3 save: two blocks of 14 sectors with their footers
+    /// (identifier at 0xFF4, signature 0x08012025 at 0xFF8, counter at 0xFFC).
+    /// A trainer name filled with 0xFF marks an international save.
+    /// A non-zero security key at 0xAC and data after 0x890 make it recognised as Emerald.
     /// </summary>
-    private static byte[] RawGen3Emerald()
+    internal static byte[] RawGen3(bool emerald)
     {
         var raw = new byte[SaveLoader.Gen3SaveSize];
         for (int slot = 0; slot < 2; slot++)
@@ -74,16 +78,17 @@ public static class Fixtures
                 System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(sector[0xFFC..], (uint)slot);
                 if (i == 0)
                 {
-                    System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(sector[0xAC..], 0x5EC0_2E7A);
-                    sector[0x900] = 1;
-                    sector[..8].Fill(0xFF); // nom du dresseur vide (0xFF) : save internationale, pas japonaise
+                    // 0xAC: 1 = FireRed/LeafGreen, 0 = Ruby/Sapphire, anything else = Emerald security key.
+                    System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(sector[0xAC..], emerald ? 0x5EC0_2E7A : 1u);
+                    sector[0x900] = (byte)(emerald ? 1 : 0);
+                    sector[..8].Fill(0xFF); // empty trainer name (0xFF): international save, not Japanese
                 }
             }
         }
         return raw;
     }
 
-    /// <summary>Save Noir vierge. Pokédex National débloqué par défaut.</summary>
+    /// <summary>Blank Black save. National Pokédex unlocked by default.</summary>
     public static SAV5BW NewBlack(bool nationalDex = true)
     {
         var sav = new SAV5BW
@@ -98,7 +103,7 @@ public static class Fixtures
         return sav;
     }
 
-    /// <summary>Pokémon 3G légal, généré depuis une vraie rencontre d'Émeraude.</summary>
+    /// <summary>Legal Gen 3 Pokémon, generated from a real Emerald encounter.</summary>
     public static PK3 LegalMon(SAV3E trainer, Species species = Species.Zigzagoon, ushort[]? moves = null)
     {
         var template = new PK3 { Species = (ushort)species };
@@ -113,7 +118,7 @@ public static class Fixtures
             if (new LegalityAnalysis(pk).Valid)
                 return pk;
         }
-        throw new InvalidOperationException($"Aucune rencontre légale trouvée pour {species}.");
+        throw new InvalidOperationException($"No legal encounter found for {species}.");
     }
 
     public static void Save(SaveFile sav, string path)

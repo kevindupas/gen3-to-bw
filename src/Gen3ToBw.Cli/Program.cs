@@ -8,14 +8,17 @@ public static class Program
     public const int ExitOk = 0;
     public const int ExitError = 1;
     public const int ExitUsage = 2;
-    public const int ExitBlocked = 3; // pas assez de place, ou vérification échouée
+    public const int ExitBlocked = 3; // not enough room, or failed verification
 
     public static int Main(string[] args)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         CliOptions o;
+        PkhexSetup.Language = Texts.DefaultLanguage;
         try
         {
+            // Before anything else, so that every other argument error is already in the right language.
+            PkhexSetup.Language = CliOptions.ResolveLanguage(args);
             o = CliOptions.Parse(args);
         }
         catch (UsageException e)
@@ -25,7 +28,7 @@ public static class Program
 
         if (o.Help)
         {
-            Console.WriteLine(CliOptions.HelpText);
+            Console.WriteLine(CliOptions.HelpText());
             return ExitOk;
         }
 
@@ -35,7 +38,7 @@ public static class Program
         }
         catch (Exception e) when (e is SaveLoadException or InvalidOperationException or IOException or UsageException)
         {
-            return Fail(o.Json, e is UsageException ? "usage" : "erreur", e.Message, e is UsageException ? ExitUsage : ExitError);
+            return Fail(o.Json, e is UsageException ? "usage" : "error", e.Message, e is UsageException ? ExitUsage : ExitError);
         }
     }
 
@@ -44,12 +47,12 @@ public static class Program
         var gen3 = o.ResolveGen3Paths();
         bool needsBw = o.Mode != "list" || o.BwExplicit;
         if (needsBw && !File.Exists(o.BwPath))
-            throw new SaveLoadException($"{o.BwPath} : save Noir/Blanc introuvable (option --bw).");
+            throw new SaveLoadException(Texts.T("error.bwNotFound", o.BwPath));
 
-        // Avant tout traitement : copie horodatée de toutes les saves d'entrée.
+        // Before any processing: timestamped copy of all input saves.
         var inputs = needsBw ? gen3.Append(o.BwPath) : gen3;
         var backupDir = Backup.CopyInputs(o.BackupsDir, inputs);
-        Log(o, $"Copie de sauvegarde : {backupDir}");
+        Log(o, Texts.T("cli.backup", backupDir));
 
         var engine = new EngineOptions
         {
@@ -84,7 +87,7 @@ public static class Program
         {
             var doc = Report.Write(Report.FromPlan("plan", plan, backupDir, null), o.OutDir);
             Emit(o, doc);
-            Log(o, $"Il manque {plan.Missing} emplacement(s) dans Noir/Blanc : rien n'a été écrit.");
+            Log(o, Texts.N("cli.missingSlots", plan.Missing));
             return ExitBlocked;
         }
 
@@ -92,23 +95,23 @@ public static class Program
         if (!o.Yes)
         {
             if (o.Json)
-                throw new UsageException("apply avec --json demande --yes (pas de question interactive en mode JSON).");
+                throw new UsageException(Texts.T("usage.jsonNeedsYes"));
             PrintSummary(Report.FromPlan("plan", plan, backupDir, null));
-            Console.Write($"\nÉcrire {count} Pokémon dans {Path.GetFullPath(o.OutputPath)} ? Tape « oui » pour confirmer : ");
+            Console.Write("\n" + Texts.T("cli.confirm", count, Path.GetFullPath(o.OutputPath)));
             var answer = Console.ReadLine()?.Trim().ToLowerInvariant();
-            if (answer is not ("oui" or "o"))
+            if (answer is null || !Texts.T("cli.confirmAnswers").Split('|').Contains(answer))
             {
-                Console.WriteLine("Annulé : rien n'a été écrit.");
+                Console.WriteLine(Texts.T("cli.cancelled"));
                 return ExitOk;
             }
         }
 
         var result = Applier.Apply(plan, o.OutputPath);
-        // Journal : seulement après une écriture vérifiée.
+        // Journal: only after a verified write.
         if (result.Verified && o.JournalPath is not null)
         {
             Journal.Append(o.JournalPath, Journal.FromApply(plan, result));
-            Log(o, $"Journal des transferts mis à jour : {Path.GetFullPath(o.JournalPath)}");
+            Log(o, Texts.T("cli.journalUpdated", Path.GetFullPath(o.JournalPath)));
         }
         var final = Report.Write(Report.FromPlan("apply", plan, backupDir, result), o.OutDir);
         Emit(o, final);
@@ -123,36 +126,36 @@ public static class Program
             return;
         }
         PrintSummary(doc);
-        Console.WriteLine($"\nRapport : {Path.GetFullPath(Path.Combine(o.OutDir, "report.md"))}");
+        Console.WriteLine("\n" + Texts.T("cli.report", Path.GetFullPath(Path.Combine(o.OutDir, "report.md"))));
     }
 
     private static void PrintSummary(ReportDocument d)
     {
         foreach (var s in d.Gen3Saves.Append(d.BwSave).OfType<SaveSummary>())
-            Console.WriteLine($"• {s.Id} : {s.GameName}, {s.TrainerName} ({s.Tid:00000}/{s.Sid:00000}), {s.Language}, {s.PlayTime}, {s.PokemonCount} Pokémon");
+            Console.WriteLine("• " + Texts.Pair(s.Id, Texts.Join([s.GameName, $"{s.TrainerName} ({s.Tid:00000}/{s.Sid:00000})", s.Language, s.PlayTime, Texts.T("count.pokemon", s.PokemonCount)])));
         Console.WriteLine();
 
         if (d.Mode == "list")
         {
             foreach (var g in d.Mons.Where(m => m.Status != MonStatus.NotSelected).GroupBy(m => m.Source.SaveId))
             {
-                Console.WriteLine($"{g.Key} :");
+                Console.WriteLine(Texts.Pair(g.Key, "").TrimEnd());
                 foreach (var m in g)
                 {
                     var badge = m.Status == MonStatus.Refused ? (m.HmMoves.Count > 0 ? "⚠️ " : "❌") : "  ";
-                    Console.WriteLine($"  {badge} {m.Id,-22} {m.Info.SpeciesName,-12} niv. {m.Info.Level,3}{(m.Info.IsShiny ? " ✨" : "")}{(m.Reasons.Count > 0 ? "  → " + m.Reasons[0].Message : "")}");
+                    Console.WriteLine($"  {badge} {Pad(m.Id, 22)} {Pad(m.Info.SpeciesName, 12)} {Texts.T("common.level", $"{m.Info.Level,3}")}{(m.Info.IsShiny ? " ✨" : "")}{(m.Reasons.Count > 0 ? "  → " + m.Reasons[0].Message : "")}");
                 }
             }
         }
         else if (d.Summary is { } sum)
         {
             foreach (var c in sum.PerSave)
-                Console.WriteLine($"{c.SaveId} : {c.Ok} transférables, {c.Refused} refusés, {c.Duplicates} doublons");
-            Console.WriteLine($"\nTotal : {sum.Transferred} Pokémon, {sum.FreeSlotsBefore} places libres → {sum.FreeSlotsAfter} après.");
+                Console.WriteLine(Texts.Pair(c.SaveId, Texts.Join([Texts.N("count.transferable", c.Ok), Texts.N("count.refused", c.Refused), Texts.N("count.duplicates", c.Duplicates)])));
+            Console.WriteLine("\n" + Texts.N("cli.total", sum.FreeSlotsBefore, sum.Transferred, sum.FreeSlotsAfter));
             foreach (var m in d.Mons.Where(m => m.Status == MonStatus.Refused))
-                Console.WriteLine($"  ❌ {m.Id} {m.Info.SpeciesName} : {string.Join(" / ", m.Reasons.Select(r => r.Message))}");
+                Console.WriteLine("  ❌ " + Texts.Pair($"{m.Id} {m.Info.SpeciesName}", string.Join(" / ", m.Reasons.Select(r => r.Message))));
             if (d.TransporterPlan is { PassCount: > 0 } tp)
-                Console.WriteLine($"\nPoké Transporter : {tp.PassCount} passage(s), boîtes {string.Join(", ", tp.Passes.Select(p => $"{p.Box} « {p.BoxName} »"))}.");
+                Console.WriteLine("\n" + Texts.N("cli.transporter", tp.PassCount, Texts.Join(tp.Passes.Select(p => Texts.T("cli.transporterBox", p.Box, p.BoxName)))));
         }
 
         foreach (var w in d.Warnings)
@@ -160,12 +163,15 @@ public static class Program
 
         if (d.Apply is { } a)
         {
-            Console.WriteLine($"\nSave écrite : {a.OutputPath}");
-            Console.WriteLine(a.Verified ? "Vérification aller-retour : ✅ OK" : "Vérification aller-retour : ❌ ÉCHEC");
+            Console.WriteLine("\n" + Texts.T("cli.saveWritten", a.OutputPath));
+            Console.WriteLine(Report.VerificationLine(a));
             foreach (var e in a.VerificationErrors)
                 Console.WriteLine($"  - {e}");
         }
     }
+
+    /// <summary>Pads to a number of terminal columns: Japanese characters take two.</summary>
+    internal static string Pad(string s, int width) => s + new string(' ', Math.Max(0, width - s.Sum(c => c >= 'ᄀ' ? 2 : 1)));
 
     private static void Log(CliOptions o, string message)
     {
@@ -183,9 +189,9 @@ public static class Program
         }
         else
         {
-            Console.Error.WriteLine($"Erreur : {message}");
+            Console.Error.WriteLine(Texts.T("cli.error", message));
             if (showHelp)
-                Console.Error.WriteLine("\n" + CliOptions.HelpText);
+                Console.Error.WriteLine("\n" + CliOptions.HelpText());
         }
         return exit;
     }
@@ -217,39 +223,69 @@ public sealed class CliOptions
 
     public string OutputPath => Output ?? Path.Combine(OutDir, "bw_modified.sav");
 
-    public const string HelpText = """
-        gen3-to-bw : transfert des Pokémon 3G (RSE, RFVF) vers Noir/Blanc (1 ou 2)
+    private const int HelpColumn = 28;
 
-        Usage : gen3-to-bw [list|plan|apply] [options]
+    /// <summary>Help text in the current language. Continuation lines are aligned with the descriptions.</summary>
+    public static string HelpText()
+    {
+        string file = $"<{Texts.T("help.metaFile")}>", folder = $"<{Texts.T("help.metaFolder")}>", list = $"<{Texts.T("help.metaList")}>";
+        (string Syntax, string Description)[] modes =
+        [
+            ("list", Texts.T("help.list")),
+            ("plan", Texts.T("help.plan")),
+            ("apply", Texts.T("help.apply")),
+        ];
+        (string Syntax, string Description)[] options =
+        [
+            ($"--gen3-dir {folder}", Texts.T("help.gen3Dir")),
+            ($"--gen3 {file}", Texts.T("help.gen3")),
+            ($"--from {file}", Texts.T("help.from")),
+            ($"--bw {file}", Texts.T("help.bw")),
+            ($"--out {folder}", Texts.T("help.out")),
+            ($"--output {file}", Texts.T("help.output")),
+            ($"--backups {folder}", Texts.T("help.backups")),
+            ($"--only {list}", Texts.T("help.only")),
+            ("--selection <json>", Texts.T("help.selection")),
+            ("--start-box <N>", Texts.T("help.startBox")),
+            ("--free-box1", Texts.T("help.freeBox1")),
+            ("--keep-box-names", Texts.T("help.keepBoxNames", Texts.T("transporter.boxName", 1), Texts.T("transporter.boxName", 2))),
+            ($"--journal {file}", Texts.T("help.journal")),
+            ($"--game {file}=<{Texts.T("help.metaGame")}>", Texts.T("help.game")),
+            ($"--lang <{Texts.T("help.metaLanguage")}>", Texts.T("help.lang", string.Join(", ", Texts.Languages))),
+            ("--json", Texts.T("help.json")),
+            ("--yes", Texts.T("help.yes")),
+            ("-h, --help", Texts.T("help.help")),
+        ];
 
-        Modes :
-          list                 Inventaire des saves 3G, sans conversion
-          plan                 (défaut, ou --dry-run) Conversion + légalité + placement simulé, aucune écriture de save
-          apply                (ou --apply) Comme plan, puis écrit la save modifiée (confirmation, sauf --yes)
+        var lines = new List<string> { Texts.T("help.title"), "", Texts.T("help.usage"), "", Texts.T("help.modes") };
+        lines.AddRange(modes.Select(Line));
+        lines.AddRange(["", Texts.T("help.options")]);
+        lines.AddRange(options.Select(Line));
+        return string.Join("\n", lines);
 
-        Options :
-          --gen3-dir <dossier> Saves 3G (défaut : ./saves/gen3)
-          --gen3 <fichier>     Save 3G à traiter (répétable ; remplace --gen3-dir)
-          --from <fichier>     Ne traiter qu'une seule save 3G
-          --bw <fichier>       Save Noir/Blanc (défaut : ./saves/bw.sav), jamais modifiée ; facultative pour list
-          --out <dossier>      Dossier de sortie (défaut : ./out)
-          --output <fichier>   Save écrite (défaut : ./out/bw_modified.sav)
-          --backups <dossier>  Copies de sauvegarde (défaut : ./backups)
-          --only <liste>       Sélection : save:boîte:emplacement ou save:equipe:n, séparés par des virgules
-          --selection <json>   Sélection depuis un fichier JSON : tableau d'identifiants, ou
-                               { "only": [...], "fixes": { "<id>": { "forgetHms": true, "replacement": 33, "removeMail": true } } }
-                               (corrections : oublier les CS, réapprendre une attaque de niveau, retirer la Lettre)
-          --start-box <N>      Boîte de départ dans Noir/Blanc (défaut : 2, la boîte 1 reste libre pour Poké Transporter)
-          --free-box1          Commencer dans la boîte 1 ; si elle est occupée, son contenu est déplacé tel quel
-                               dans la dernière boîte vide (prioritaire sur --start-box)
-          --keep-box-names     Ne renommer aucune boîte (sinon : « Envoi 1 », « Envoi 2 »…)
-          --journal <fichier>  Journal des transferts : les Pokémon déjà transférés sont ignorés,
-                               et ceux écrits par apply (vérifiés) y sont ajoutés
-          --game <fich>=<jeu>  Préciser le jeu d'une save ambiguë : FR, LG, R ou S (répétable)
-          --json               Sortie JSON sur stdout (pour l'interface)
-          --yes                Pas de confirmation pour apply
-          -h, --help           Cette aide
-        """;
+        static string Line((string Syntax, string Description) o)
+            => $"  {Program.Pad(o.Syntax, HelpColumn - 1)} {o.Description.Replace("\n", "\n" + new string(' ', HelpColumn + 2))}";
+    }
+
+    /// <summary>
+    /// Language given by --lang (the last one if repeated), English by default.
+    /// Read on its own, before <see cref="Parse"/>: it decides the language of the other argument errors.
+    /// </summary>
+    public static string ResolveLanguage(string[] args)
+    {
+        var language = Texts.DefaultLanguage;
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (args[i] != "--lang")
+                continue;
+            if (i + 1 >= args.Length || args[i + 1].StartsWith("--"))
+                throw new UsageException(Texts.T("usage.needsValue", "--lang"));
+            var value = args[++i];
+            language = Texts.Languages.FirstOrDefault(l => l.Equals(value, StringComparison.OrdinalIgnoreCase))
+                ?? throw new UsageException(Texts.T("usage.unknownLanguage", value, string.Join(", ", Texts.Languages)));
+        }
+        return language;
+    }
 
     public static CliOptions Parse(string[] args)
     {
@@ -258,7 +294,7 @@ public sealed class CliOptions
         void SetMode(string m)
         {
             if (modeSet && o.Mode != m)
-                throw new UsageException($"Modes incompatibles : {o.Mode} et {m}.");
+                throw new UsageException(Texts.T("usage.modes", o.Mode, m));
             o.Mode = m;
             modeSet = true;
         }
@@ -269,7 +305,7 @@ public sealed class CliOptions
             string Next()
             {
                 if (i + 1 >= args.Length || args[i + 1].StartsWith("--"))
-                    throw new UsageException($"{a} attend une valeur.");
+                    throw new UsageException(Texts.T("usage.needsValue", a));
                 return args[++i];
             }
 
@@ -279,6 +315,7 @@ public sealed class CliOptions
                 case "--dry-run": SetMode("plan"); break;
                 case "--apply": SetMode("apply"); break;
                 case "-h" or "--help": o.Help = true; break;
+                case "--lang": Next(); break; // already handled by ResolveLanguage
                 case "--json": o.Json = true; break;
                 case "--yes" or "-y": o.Yes = true; break;
                 case "--gen3-dir": o.Gen3Dir = Next(); break;
@@ -295,17 +332,17 @@ public sealed class CliOptions
                 case "--keep-box-names": o.KeepBoxNames = true; break;
                 case "--start-box":
                     if (!int.TryParse(Next(), out var box) || box < 1)
-                        throw new UsageException("--start-box attend un numéro de boîte (1 ou plus).");
+                        throw new UsageException(Texts.T("usage.startBox"));
                     o.StartBox = box;
                     break;
                 case "--game":
                     var kv = Next().Split('=', 2);
                     if (kv.Length != 2 || kv[0].Length == 0 || kv[1].Length == 0)
-                        throw new UsageException("--game attend <fichier>=<jeu>, par exemple --game rouge.sav=FR.");
+                        throw new UsageException(Texts.T("usage.game"));
                     o.GameOverrides[kv[0]] = kv[1];
                     break;
                 default:
-                    throw new UsageException($"Argument inconnu : {a}");
+                    throw new UsageException(Texts.T("usage.unknownArgument", a));
             }
         }
         return o;
@@ -315,13 +352,13 @@ public sealed class CliOptions
     {
         Only ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var id in ids)
-            Only.Add(id);
+            Only.Add(SlotRef.NormalizeId(id));
     }
 
     private void ReadSelection(string path)
     {
         if (!File.Exists(path))
-            throw new UsageException($"{path} : fichier de sélection introuvable.");
+            throw new UsageException(Texts.T("usage.selectionNotFound", path));
         try
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(path));
@@ -337,39 +374,39 @@ public sealed class CliOptions
                     return;
             }
             if (only.ValueKind != JsonValueKind.Array)
-                throw new UsageException($"{path} : un tableau d'identifiants est attendu.");
-            AddOnly(only.EnumerateArray().Select(e => e.GetString() ?? throw new UsageException($"{path} : identifiant invalide.")).ToList());
+                throw new UsageException(Texts.T("usage.selectionArray", path));
+            AddOnly(only.EnumerateArray().Select(e => e.GetString() ?? throw new UsageException(Texts.T("usage.selectionInvalidId", path))).ToList());
         }
         catch (JsonException e)
         {
-            throw new UsageException($"{path} : JSON invalide ({e.Message}).");
+            throw new UsageException(Texts.T("usage.selectionInvalidJson", path, e.Message));
         }
         catch (InvalidOperationException e)
         {
-            throw new UsageException($"{path} : JSON inattendu ({e.Message}).");
+            throw new UsageException(Texts.T("usage.selectionUnexpectedJson", path, e.Message));
         }
     }
 
     private void ReadFixes(string path, JsonElement fixes)
     {
         if (fixes.ValueKind != JsonValueKind.Object)
-            throw new UsageException(path + " : « fixes » doit être un objet (identifiant → correction).");
+            throw new UsageException(Texts.T("usage.fixesObject", path));
         foreach (var p in fixes.EnumerateObject())
         {
             var f = p.Value;
             if (f.ValueKind != JsonValueKind.Object)
-                throw new UsageException($"{path} : correction de {p.Name} invalide.");
+                throw new UsageException(Texts.T("usage.fixInvalid", path, p.Name));
             foreach (var key in f.EnumerateObject().Select(x => x.Name))
                 if (key is not ("forgetHms" or "replacement" or "removeMail"))
-                    throw new UsageException($"{path} : correction de {p.Name} : champ inconnu « {key} ».");
+                    throw new UsageException(Texts.T("usage.fixUnknownField", path, p.Name, key));
             ushort? replacement = null;
             if (f.TryGetProperty("replacement", out var r) && r.ValueKind != JsonValueKind.Null)
             {
                 if (!r.TryGetUInt16(out var move) || move == 0)
-                    throw new UsageException($"{path} : correction de {p.Name} : « replacement » doit être un identifiant d'attaque.");
+                    throw new UsageException(Texts.T("usage.fixReplacement", path, p.Name));
                 replacement = move;
             }
-            Fixes[p.Name] = new MonFix
+            Fixes[SlotRef.NormalizeId(p.Name)] = new MonFix
             {
                 ForgetHms = f.TryGetProperty("forgetHms", out var h) && h.GetBoolean(),
                 RemoveMail = f.TryGetProperty("removeMail", out var m) && m.GetBoolean(),
@@ -383,26 +420,26 @@ public sealed class CliOptions
         if (Gen3Files.Count > 0)
         {
             if (From is not null)
-                throw new UsageException("--gen3 et --from ne vont pas ensemble.");
+                throw new UsageException(Texts.T("usage.gen3AndFrom"));
             var missing = Gen3Files.FirstOrDefault(f => !File.Exists(f));
             if (missing is not null)
-                throw new SaveLoadException($"{missing} : save 3G introuvable.");
+                throw new SaveLoadException(Texts.T("error.gen3NotFound", missing));
             return Gen3Files.Distinct().ToList();
         }
         if (From is not null)
         {
             if (!File.Exists(From))
-                throw new SaveLoadException($"{From} : save 3G introuvable.");
+                throw new SaveLoadException(Texts.T("error.gen3NotFound", From));
             return [From];
         }
         if (!Directory.Exists(Gen3Dir))
-            throw new SaveLoadException($"{Gen3Dir} : dossier des saves 3G introuvable.");
+            throw new SaveLoadException(Texts.T("error.gen3DirNotFound", Gen3Dir));
         var files = Directory.EnumerateFiles(Gen3Dir)
             .Where(f => Path.GetExtension(f).Equals(".sav", StringComparison.OrdinalIgnoreCase))
             .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
             .ToList();
         if (files.Count == 0)
-            throw new SaveLoadException($"{Gen3Dir} : aucune save .sav trouvée.");
+            throw new SaveLoadException(Texts.T("error.gen3DirEmpty", Gen3Dir));
         return files;
     }
 }
