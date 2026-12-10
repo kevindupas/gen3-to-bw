@@ -1,114 +1,139 @@
 # gen3-to-bw
 
-Transfert en masse des Pokémon de saves **3G (Rubis, Saphir, Émeraude, Rouge Feu, Vert Feuille)** vers une save **Noir/Blanc (1 ou 2)**, depuis un Mac, avec PKHeX.Core. Les Pokémon partent ensuite par la voie officielle : Poké Transporter → Pokémon Bank → HOME.
+Bulk transfer of Pokémon from **Gen 3 saves (Ruby, Sapphire, Emerald, FireRed, LeafGreen)** to a **Black/White save (1 or 2)**, from a Mac, using PKHeX.Core. From there, your Pokémon follow the official route: Poké Transporter → Pokémon Bank → HOME.
 
-Ça remplace le Parc des Amis (6 Pokémon par jour, DS Lite obligatoire) et le Poké Transfert (deux consoles) : tout passe en une seule fois, avec des Pokémon qui restent légitimes.
+It replaces Pal Park (6 Pokémon a day, DS Lite required) and Poké Transfer (two consoles): everything moves in one go, and the Pokémon stay legitimate.
 
-## Parcours
-1. **Saves 3G** : récupérer les `.sav` de Rubis, Saphir, Émeraude, Rouge Feu et Vert Feuille, et les mettre dans `./saves/gen3/`.
-2. **Save Noir/Blanc** : sur la 3DS (Luma3DS), insérer la cartouche, faire un *Backup* avec Checkpoint, puis copier la save sur le Mac (lecteur SD ou ftpd) dans `./saves/bw.sav`.
-3. **Simulation** : lancer l'outil en mode `plan` et lire le rapport (`./out/report.md`).
-4. **Test** : transférer 1 à 3 Pokémon (`--only`), restaurer, vérifier en jeu.
-5. **Transfert complet** : `apply`, puis copier `bw_modified.sav` dans le dossier Checkpoint de la cartouche et faire *Restore*.
-6. **Envoi** : Poké Transporter → Bank → HOME → Écarlate/Violet.
+There is a **desktop app** and a **command line tool**. Both are available in English, French, Spanish, German, Italian and Japanese.
 
-## Installation
+## How it works
+1. **Gen 3 saves**: get the `.sav` files of your Ruby, Sapphire, Emerald, FireRed or LeafGreen games.
+2. **Black/White save**: on a 3DS with Luma3DS, insert the cartridge and make a *Backup* with Checkpoint, then bring the save to the Mac (SD card reader, or wirelessly with ftpd).
+3. **Simulation**: check what will be transferred, and why some Pokémon are refused. No save is written.
+4. **Test**: transfer 1 to 3 Pokémon, restore the save, check in game.
+5. **Full transfer**: write the new save, put it in the cartridge's Checkpoint folder and *Restore* it.
+6. **Later, if you want**: Poké Transporter → Bank → HOME → Scarlet/Violet.
 
-Prérequis : Mac Apple Silicon et SDK **.NET 10** (LTS).
+Your Gen 3 saves are never modified: the Pokémon stay there, and copies go to Black/White.
+
+## Desktop app
+
+Requires an Apple Silicon Mac, the **.NET 10** SDK (see below), Node.js and Rust.
 
 ```bash
-# SDK .NET 10 sans droits admin, dans ~/.dotnet
+scripts/build-sidecar.sh   # builds the command line tool used by the app
+cd app
+npm install
+npm run tauri dev          # run in development
+npm run tauri build        # build the .app
+```
+
+The app starts in your system language. You can change it in the settings.
+
+The optional **wireless 3DS** plugin (Plugins page) fetches the save from Checkpoint and sends the new one back over Wi-Fi, with ftpd running on the 3DS. It always creates a new backup folder and never overwrites anything.
+
+## Command line tool
+
+### Installation
+
+```bash
+# .NET 10 SDK without admin rights, in ~/.dotnet
 curl -sSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 10.0
 echo 'export DOTNET_ROOT="$HOME/.dotnet"' >> ~/.zshrc
 echo 'export PATH="$HOME/.dotnet:$PATH"' >> ~/.zshrc
 
-# Build + tests
+# Build and test
 dotnet build
 dotnet test
 
-# Binaire autonome (aucun .NET requis pour l'exécuter)
+# Standalone binary (no .NET needed to run it)
 dotnet publish src/Gen3ToBw.Cli -c Release -r osx-arm64 --self-contained -p:PublishSingleFile=true -o dist/osx-arm64
 ```
 
-Le binaire est `dist/osx-arm64/gen3-to-bw`. En développement : `dotnet run --project src/Gen3ToBw.Cli -- <arguments>`.
+The binary is `dist/osx-arm64/gen3-to-bw`. During development: `dotnet run --project src/Gen3ToBw.Cli -- <arguments>`.
 
-## Utilisation
+### Usage
 
-Disposition attendue (à la racine, d'où tu lances l'outil) :
+Expected layout, in the folder you run the tool from:
 
 ```
-saves/gen3/Rouge Feu.sav      une ou plusieurs saves 3G (128 Ko)
-saves/gen3/Emeraude.sav
-saves/bw.sav                  save Noir/Blanc extraite avec Checkpoint
+saves/gen3/FireRed.sav        one or more Gen 3 saves (128 KB)
+saves/gen3/Emerald.sav
+saves/bw.sav                  Black/White save extracted with Checkpoint
 ```
 
-**Nomme les saves 3G avec le nom du jeu** (« Rouge Feu », « Vert Feuille », « Rubis », « Saphir », « Emeraude ») : PKHeX s'en sert pour distinguer Rouge Feu/Vert Feuille et Rubis/Saphir, qui ont le même format, et pour la langue. Sinon, utilise `--game`.
+**Name your Gen 3 saves after the game** ("FireRed", "LeafGreen", "Ruby", "Sapphire", "Emerald"). FireRed/LeafGreen and Ruby/Sapphire share the same format, and the file name helps tell them apart. Otherwise, use `--game`.
 
-| Commande | Effet |
+| Command | Effect |
 |---|---|
-| `gen3-to-bw list` | Inventaire des saves 3G (œufs, CS et Lettres déjà signalés) |
-| `gen3-to-bw plan` | Simulation complète : conversion, légalité, doublons, placement. **Aucune save écrite.** (mode par défaut) |
-| `gen3-to-bw apply` | Comme `plan`, puis écrit `out/bw_modified.sav` après confirmation |
+| `gen3-to-bw list` | Inventory of the Gen 3 saves (eggs, HMs and Mail already flagged) |
+| `gen3-to-bw plan` | Full simulation: conversion, legality, duplicates, placement. **No save written.** (default mode) |
+| `gen3-to-bw apply` | Same as `plan`, then writes `out/bw_modified.sav` after confirmation |
 
-Options :
+Options:
 
-| Option | Rôle |
+| Option | Purpose |
 |---|---|
-| `--from <fichier>` | Ne traiter qu'une save 3G |
-| `--only <ids>` | Ne traiter qu'une sélection : `save:boîte:emplacement` ou `save:equipe:n`, séparés par des virgules (`save` = nom du fichier sans `.sav`) |
-| `--selection <fichier.json>` | Pareil, depuis un fichier JSON (`["Emeraude:1:1", …]`) |
-| `--start-box <N>` | Première boîte de placement (2 par défaut : la boîte 1 reste libre pour Poké Transporter) |
-| `--free-box1` | Commencer dans la boîte 1 ; si elle est occupée, son contenu est déplacé tel quel dans la dernière boîte vide |
-| `--keep-box-names` | Ne renommer aucune boîte (sinon « Envoi 1 », « Envoi 2 »…) |
-| `--journal <fichier>` | Journal des transferts : les Pokémon déjà transférés sont ignorés, ceux écrits par `apply` y sont ajoutés |
-| `--game <fichier>=FR\|LG\|R\|S` | Préciser le jeu d'une save ambiguë |
-| `--gen3-dir`, `--bw`, `--out`, `--output`, `--backups` | Changer les chemins par défaut |
-| `--json` | Sortie JSON pure sur stdout (pour l'interface), erreurs comprises |
-| `--yes` | Pas de confirmation pour `apply` (obligatoire avec `--json`) |
+| `--lang <en\|fr\|es\|de\|it\|ja>` | Output language (default: `en`) |
+| `--gen3 <file>` | Gen 3 save to process (repeatable, replaces `--gen3-dir`) |
+| `--from <file>` | Process a single Gen 3 save |
+| `--only <ids>` | Process a selection: `save:box:slot` or `save:party:n`, separated by commas (`save` = file name without `.sav`) |
+| `--selection <file.json>` | Same, from a JSON file (`["Emerald:1:1", …]`) |
+| `--start-box <N>` | First box to fill (default 2: box 1 stays free for Poké Transporter) |
+| `--free-box1` | Start in box 1; if it is occupied, its contents move unchanged to the last empty box |
+| `--keep-box-names` | Do not rename any box (otherwise "Send 1", "Send 2"…) |
+| `--journal <file>` | Transfer journal: Pokémon already transferred are skipped, and those written by `apply` are added to it |
+| `--game <file>=FR\|LG\|R\|S` | Set the game of an ambiguous save |
+| `--gen3-dir`, `--bw`, `--out`, `--output`, `--backups` | Change the default paths |
+| `--json` | JSON only on stdout, errors included (used by the app, see [docs/json-schema.md](docs/json-schema.md)) |
+| `--yes` | No confirmation for `apply` (required with `--json`) |
 
-Codes de sortie : `0` OK, `1` erreur, `2` mauvais arguments, `3` bloqué (pas assez de place, ou vérification échouée).
+Exit codes: `0` OK, `1` error, `2` bad arguments, `3` blocked (not enough room, or verification failed).
 
-À chaque exécution :
-- les saves d'entrée sont copiées dans `backups/<horodatage>/` **avant** tout traitement ;
-- le rapport est écrit dans `out/report.md` (lisible) et `out/report.json`.
+On every run:
+- the input saves are copied to `backups/<timestamp>/` **before** anything else;
+- the report is written to `out/report.md` (readable) and `out/report.json`.
 
-### Ce que fait l'outil (et ce qu'il refuse)
+### First test with a single Pokémon
 
-- **Conversion officielle simulée** de PKHeX.Core : PK3 → PK4 (Parc des Amis) → PK5 (Poké Transfert). Réglages fixés en dur au plus strict : `AllowIncompatibleConversion = DisallowIncompatible`, `RejuvenateHOME = None`.
-- **Refusés**, avec la raison dans le rapport :
-  - œufs, « Bad Eggs », données au checksum invalide ;
-  - Pokémon qui connaissent une **CS** (Coupe, Vol, Surf, Force, Flash, Éclate-Roc, Cascade, Plongée), comme le Parc des Amis. PKHeX les effacerait en silence, l'outil refuse avant la conversion et liste la CS à faire oublier ;
-  - Pokémon qui tiennent une **Lettre** ;
-  - Pokémon jugés illégaux par `LegalityAnalysis` après conversion (messages complets en français) ;
-  - Pokémon dont une donnée d'origine changerait (espèce, PID, nature, IV, EV, dresseur, langue, surnom, chromatique, rubans).
-- **Corrections** (CS, Lettre), seulement si tu les demandes (interface, ou `fixes` dans `--selection`, voir `docs/json-schema.md`) : l'outil fait sur une copie ce que le jeu 3G permet. Il fait oublier toutes les CS (Effaceur de capacités), réapprend une attaque de niveau si le Pokémon ne connaissait que des CS (Maître des capacités) et reprend la Lettre. La save 3G n'est pas modifiée. Le Pokémon corrigé est converti puis vérifié par `LegalityAnalysis` comme les autres, et le rapport liste les corrections.
-- **Doublons** (même PID + même dresseur d'origine) : transférés une seule fois, y compris s'ils sont déjà dans la save Noir/Blanc.
-- **Placement par fournées de 30** pour Poké Transporter, qui n'envoie que la boîte 1 : les Pokémon remplissent, dans l'ordre save → boîte → emplacement, des boîtes **entièrement vides et débloquées** à partir de la boîte 2. Les boîtes déjà occupées sont sautées, aucun Pokémon existant n'est touché. S'il manque de la place, rien n'est écrit.
-- **Plan Poké Transporter** : les boîtes remplies sont renommées « Envoi 1 », « Envoi 2 »… Le rapport donne la liste des passages ; pour chacun, en jeu, déplace la boîte « Envoi N » vers la boîte 1 (vide), sauvegarde, puis lance Poké Transporter.
-- **Journal** (`--journal`, toujours actif dans l'interface) : les Pokémon écrits dans une save vérifiée y sont notés et ne sont plus proposés ensuite, puisque les saves 3G, elles, ne changent pas.
-- **Écriture** : seuls les Pokémon ajoutés, les noms des boîtes « Envoi N » et le **Pokédex** (vu + capturé, comme la vraie voie) changent. Le reste de la save n'est pas touché, et c'est vérifié par un rechargement aller-retour.
-- **Pokédex National** : si ta save Noir/Blanc ne l'a pas débloqué (donc pas de Labo de Poké Transfert), `plan` te prévient.
+1. Run `gen3-to-bw list` and pick a Pokémon with no HM and no Mail, for example `Emerald:1:1`.
+2. Run `gen3-to-bw plan --only Emerald:1:1` and read `out/report.md` (destination, item, warnings).
+3. Run `gen3-to-bw apply --only Emerald:1:1` and confirm.
+4. In Checkpoint, make a fresh *Backup* of the cartridge. Then copy `out/bw_modified.sav` to the cartridge's Checkpoint folder, named like the original save, and *Restore* it.
+5. In game, check that the Pokémon is in its box with its moves and item.
+6. If all is well, make a new *Backup* (your new `bw.sav`) and run the full transfer with `apply`.
 
-### Premier test avec un seul Pokémon
+## What it does, and what it refuses
 
-1. `gen3-to-bw list`, puis choisis un Pokémon sans CS ni Lettre, par exemple `Emeraude:1:1`.
-2. `gen3-to-bw plan --only Emeraude:1:1` et lis `out/report.md` (destination, objet, avertissements).
-3. `gen3-to-bw apply --only Emeraude:1:1`, puis tape `oui`.
-4. Copie `out/bw_modified.sav` dans le dossier Checkpoint de la cartouche (en le renommant comme la save d'origine), puis *Restore*.
-5. En jeu : vérifie que le Pokémon est bien dans la boîte, avec ses capacités et son objet. Sauvegarde, puis teste Poké Transporter avec lui seul.
-6. Si tout va bien : refais un *Backup* Checkpoint (nouvelle `bw.sav`) et lance le transfert complet avec `apply`.
+- **Simulated official conversion** from PKHeX.Core: PK3 → PK4 (Pal Park) → PK5 (Poké Transfer). Settings are hard-coded to the strictest values: `AllowIncompatibleConversion = DisallowIncompatible`, `RejuvenateHOME = None`.
+- **Refused**, with the reason in the report:
+  - eggs, Bad Eggs and data with an invalid checksum;
+  - Pokémon that know an **HM** (Cut, Fly, Surf, Strength, Flash, Rock Smash, Waterfall, Dive), as in Pal Park. PKHeX would silently delete the move; this tool refuses before conversion and lists the HM to forget;
+  - Pokémon holding **Mail**;
+  - Pokémon found illegal by `LegalityAnalysis` after conversion (full messages included);
+  - Pokémon whose original data would change (species, PID, nature, IVs, EVs, trainer, language, nickname, shininess, ribbons).
+- **Fixes** (HMs, Mail), only if you ask for them (in the app, or with `fixes` in `--selection`). The tool does on a copy what the Gen 3 game allows: forget all HMs (Move Deleter), relearn a level-up move if the Pokémon only knew HMs (Move Reminder), and take the Mail back. The fixed Pokémon is then converted and checked like any other, and the report lists the fixes.
+- **Duplicates** (same PID and same original trainer) are transferred once, including when they are already in the Black/White save.
+- **Placement in batches of 30**: Pokémon fill boxes that are **completely empty and unlocked**, in save → box → slot order, starting from box 2. Occupied boxes are skipped and no existing Pokémon is overwritten. If there is not enough room, nothing is written.
+- **Poké Transporter plan**: Transporter only sends box 1, so the filled boxes are named "Send 1", "Send 2"… and the report lists the trips. For each one, move the "Send N" box to an empty box 1 in game, save, then start Poké Transporter.
+- **Journal** (`--journal`, always on in the app): Pokémon written to a verified save are recorded and not offered again, since the Gen 3 saves themselves do not change.
+- **Writing**: only the added Pokémon, the "Send N" box names and the **Pokédex** (seen and caught, as with the official route) change, plus box 1 if you chose to free it. The rest of the save is untouched, and this is verified by reloading the written file.
+- **National Pokédex**: if it is not unlocked in your Black/White save (so no access to the Poké Transfer Lab), `plan` warns you.
 
-### Tests sur tes vraies saves
+## Tests on your own saves
 
-`dotnet test` lance aussi deux tests sur `./saves` (ignorés si les fichiers sont absents) : lecture avec checksums valides, aller-retour complet et SHA-256 des entrées inchangé. Pour vérifier le nombre de Pokémon lus, crée `saves/expected-counts.txt` :
+`dotnet test` also runs two tests on `./saves`, skipped if the files are missing: valid checksums when reading, a full round trip, and unchanged SHA-256 of the inputs. To check the number of Pokémon read, create `saves/expected-counts.txt`:
 
 ```
-Emeraude.sav=187
-Rouge Feu.sav=94
+Emerald.sav=187
+FireRed.sav=94
 ```
 
-## Précautions
-- Garder une copie des saves d'origine (l'outil en fait aussi une dans `./backups/`).
-- Tester avec 2 ou 3 Pokémon avant de tout transférer.
-- CS : le Parc des Amis les refuse, et l'outil applique la même règle. Fais-les oublier dans le jeu 3G, ou demande la correction à l'outil.
-- Les saves (`*.sav`) ne sont jamais commitées (voir `.gitignore`).
+## Precautions
+- Keep a copy of your original saves (the tool also makes one).
+- Test with 2 or 3 Pokémon before transferring everything.
+- Saves (`*.sav`) are never committed (see `.gitignore`).
+
+---
+
+Pokémon is a trademark of Nintendo, Creatures Inc. and GAME FREAK inc. This project is not affiliated with them.
