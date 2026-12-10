@@ -22,6 +22,8 @@ public sealed record EngineOptions
     /// dernière boîte vide et débloquée. Prioritaire sur <see cref="StartBox"/>.
     /// </summary>
     public bool FreeBox1 { get; init; }
+    /// <summary>Aucune boîte renommée : les boîtes de fournée gardent leur nom au lieu de devenir « Envoi N ».</summary>
+    public bool KeepBoxNames { get; init; }
     /// <summary>Journal des Pokémon déjà transférés (clé PID + TID/SID).</summary>
     public IReadOnlyDictionary<(uint, ushort, ushort), JournalEntry> AlreadyTransferred { get; init; } =
         new Dictionary<(uint, ushort, ushort), JournalEntry>();
@@ -107,6 +109,7 @@ public static class Engine
             Mode = "list",
             BwSave = bw?.Summary,
             BwBoxes = bw is null ? null : SaveLoader.GetBwBoxes(bw.Sav),
+            BwSpecies = bw is null ? null : SaveLoader.GetSpecies(bw.Sav),
             GeneratedAt = DateTime.Now,
             Gen3Saves = saves.Select(s => s.Summary).ToList(),
             Mons = results,
@@ -233,7 +236,8 @@ public static class Engine
             }
         }
         int unlocked = Transporter.UnlockedBoxes(bw.Sav);
-        var transporter = Transporter.Build(results, box1, missing == 0 ? box1MovedTo : null, unlocked, skipped);
+        var transporter = Transporter.Build(results, box1, missing == 0 ? box1MovedTo : null, unlocked, skipped,
+            o.KeepBoxNames ? (int box) => SaveLoader.BoxName(bw.Sav, box - 1) : null);
 
         var warnings = saves.SelectMany(s => s.Summary.Warnings).ToList();
         bool national = bw.Sav is SAV5 s5 && s5.Zukan.IsNationalDexUnlocked;

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { SpritesContext } from './lib/settings'
+import { playSound, setSoundsEnabled, soundsEnabled, unlockSound } from './lib/sound'
 import { Icon, type IconName } from './components/Icon'
 import { JournalSettings } from './components/JournalSettings'
 import { Rail, type Page } from './components/Rail'
+import { TransferShow } from './components/TransferShow'
 import { Alert, Button, Modal, Spinner, Toast, Toggle } from './components/ui'
 import { BwScreen } from './screens/BwScreen'
 import { PokemonScreen } from './screens/PokemonScreen'
@@ -28,6 +30,7 @@ export default function App() {
   )
   // Sprites activés par défaut ; désactivables dans les réglages (seul accès réseau de l'appli).
   const [sprites, setSprites] = useState(() => localStorage.getItem(SPRITES_KEY) !== '0')
+  const [sounds, setSounds] = useState(soundsEnabled)
   const [page, setPage] = useState<Page>('transfer')
   const [help, setHelp] = useState(false)
   const [settings, setSettings] = useState(() => import.meta.env.DEV && !!import.meta.env.VITE_DEMO_SETTINGS)
@@ -83,6 +86,19 @@ export default function App() {
     localStorage.setItem(SPRITES_KEY, on ? '1' : '0')
     app.notify(on ? 'Sprites activés.' : 'Sprites désactivés.')
   }
+
+  const toggleSounds = (on: boolean) => {
+    setSounds(on)
+    setSoundsEnabled(on)
+    if (on) {
+      unlockSound()
+      setTimeout(() => playSound('success'), 60)
+    }
+    app.notify(on ? 'Sons activés.' : 'Sons désactivés.')
+  }
+
+  const show = app.show
+  const leaving = show?.doc.mons.filter((m) => m.status === 'ok') ?? []
 
   return (
     <SpritesContext.Provider value={sprites}>
@@ -179,6 +195,27 @@ export default function App() {
         </div>
       </div>
 
+      {show && (
+        <TransferShow
+          mons={leaving}
+          games={[
+            ...new Set(
+              show.doc.gen3Saves
+                .filter((sv) => leaving.some((m) => m.source.saveId === sv.id))
+                .map((sv) => sv.game),
+            ),
+          ]}
+          bwGame={show.doc.bwSave?.game ?? 'B'}
+          bwName={show.doc.bwSave?.gameName ?? 'Noir/Blanc'}
+          ready={show.message !== null}
+          onArrived={() => playSound('success')}
+          onClose={() => {
+            app.closeShow()
+            if (show.message) app.notify(show.message)
+          }}
+        />
+      )}
+
       <div className="pointer-events-none fixed top-4 right-6 z-60 flex max-w-[460px] flex-col items-end gap-2">
         {app.toasts.map((t) => (
           <Toast key={t.id} message={t.message} ok={t.ok} onDone={() => app.hideToast(t.id)} />
@@ -198,11 +235,14 @@ export default function App() {
           <ol className="list-decimal space-y-2.5 pl-5 text-[14px] leading-relaxed">
             <li>Ajoute tes saves 3G et la save Noir/Blanc extraite avec Checkpoint.</li>
             <li>Coche les Pokémon à transférer ; corrige ceux qui ont une CS ou une Lettre.</li>
-            <li>Vérifie l’aperçu : une boîte « Envoi N » par fournée de 30. Tu peux y libérer la boîte 1.</li>
+            <li>
+              Vérifie l’aperçu : une boîte par fournée de 30. Tu peux y libérer la boîte 1 et garder tes noms
+              de boîtes.
+            </li>
             <li>Simule, puis écris la save. Tes saves d’origine ne sont jamais modifiées.</li>
             <li>Remets la save sur la cartouche avec Checkpoint (Restore).</li>
             <li>
-              En jeu, pour chaque boîte « Envoi N » : déplace-la vers la boîte 1 (sauf si elle y est déjà),
+              En jeu, pour chaque boîte remplie : déplace-la vers la boîte 1 (sauf si elle y est déjà),
               sauvegarde, puis lance Poké Transporter. Ensuite Pokémon Bank → HOME → Écarlate/Violet.
             </li>
           </ol>
@@ -229,6 +269,17 @@ export default function App() {
                 Sprites Noir/Blanc téléchargés à la demande depuis le dépôt GitHub de PokeAPI, puis gardés en
                 cache. C'est le seul accès Internet de l'appli. Hors ligne, le numéro et le nom s'affichent à
                 la place.
+              </span>
+            </span>
+          </label>
+          <label className="mt-5 flex cursor-pointer items-start gap-3 border-t border-ink-700 pt-5">
+            <span className="mt-0.5">
+              <Toggle checked={sounds} onChange={toggleSounds} />
+            </span>
+            <span>
+              <span className="font-medium">Sons</span>
+              <span className="block text-[13px] text-ink-300">
+                Petits sons pendant le transfert, à l’arrivée des Pokémon et à l’envoi sur la 3DS.
               </span>
             </span>
           </label>

@@ -12,7 +12,11 @@ box1Occupied: number,
 /**
  * Boîte où le contenu de la boîte 1 est déplacé à l'écriture ; `None` : elle ne bouge pas.
  */
-box1MovedTo: number | null, unlockedBoxes: number, 
+box1MovedTo: number | null, 
+/**
+ * Aucune boîte renommée à l'écriture.
+ */
+keepBoxNames: boolean, unlockedBoxes: number, 
 /**
  * Boîtes sautées car déjà occupées.
  */

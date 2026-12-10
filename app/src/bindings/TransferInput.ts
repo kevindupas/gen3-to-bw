@@ -8,6 +8,10 @@ export type TransferInput = { saves: SavesInput,
  */
 only: Array<string> | null, startBox: number, 
 /**
+ * Ne renommer aucune boîte (sinon « Envoi 1 », « Envoi 2 »…).
+ */
+keepBoxNames: boolean, 
+/**
  * Corrections par identifiant de Pokémon.
  */
 fixes: { [key in string]: MonFix }, };

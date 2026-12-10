@@ -6,6 +6,7 @@ import type { MonResult } from './bindings/MonResult'
 import type { ReportDocument } from './bindings/ReportDocument'
 import type { SavesInput } from './bindings/SavesInput'
 import type { TransferInput } from './bindings/TransferInput'
+import { playSound, unlockSound } from './lib/sound'
 import type { Filter } from './lib/ui'
 
 export type Screen = 'saves' | 'pokemon' | 'bw' | 'transfer'
@@ -38,6 +39,7 @@ function limit(prev: Set<string>, next: Set<string>, capacity: number | null): S
 }
 
 const PLUGIN_3DS_KEY = 'gen3-to-bw.plugin-3ds'
+const KEEP_NAMES_KEY = 'gen3-to-bw.keep-box-names'
 
 export function useAppState() {
   const [saves, setSaves] = useState<Saves>({ gen3: [], bw: null, games: {} })
@@ -59,6 +61,10 @@ export function useAppState() {
   const hideToast = useCallback((id: number) => setToasts((list) => list.filter((t) => t.id !== id)), [])
   /** Option boîte 1 tout juste activée : la prochaine simulation annonce le résultat. */
   const announceBox1 = useRef(false)
+  /** Garder les noms des boîtes au lieu de les renommer « Envoi N ». */
+  const [keepBoxNames, setKeepBoxNamesRaw] = useState(() => localStorage.getItem(KEEP_NAMES_KEY) === '1')
+  /** Spectacle plein écran pendant l'écriture. `message` : toast affiché à la fermeture, une fois la save vérifiée. */
+  const [show, setShow] = useState<{ doc: ReportDocument; message: string | null } | null>(null)
   const [fixes, setFixesRaw] = useState<Fixes>({})
   /** Save 3G affichée sur l'écran Pokémon (choisie dans la liste de gauche). */
   const [currentSave, setCurrentSave] = useState(0)
@@ -112,7 +118,13 @@ export function useAppState() {
         let places: number | null = null
         if (next.bw) {
           setBusy('Analyse : conversion et légalité de chaque Pokémon…')
-          const all = await api.plan({ saves: toInput(next), only: null, startBox: box, fixes: fx })
+          const all = await api.plan({
+            saves: toInput(next),
+            only: null,
+            startBox: box,
+            keepBoxNames,
+            fixes: fx,
+          })
           if (id !== loadId.current) return
           setAnalysis(all)
           source = all.mons
@@ -137,7 +149,7 @@ export function useAppState() {
         if (id === loadId.current) setBusy(null)
       }
     },
-    [startBox, fixes, notify],
+    [startBox, keepBoxNames, fixes, notify],
   )
 
   const updateSaves = useCallback(
@@ -153,8 +165,8 @@ export function useAppState() {
   )
 
   const transferInput = useCallback(
-    (): TransferInput => ({ saves: toInput(saves), only: [...selected], startBox, fixes }),
-    [saves, selected, startBox, fixes],
+    (): TransferInput => ({ saves: toInput(saves), only: [...selected], startBox, keepBoxNames, fixes }),
+    [saves, selected, startBox, keepBoxNames, fixes],
   )
 
   /**
@@ -176,7 +188,7 @@ export function useAppState() {
       const id = ++loadId.current
       setBusy('Vérification des corrections…')
       try {
-        const all = await api.plan({ saves: toInput(saves), only: null, startBox, fixes: next })
+        const all = await api.plan({ saves: toInput(saves), only: null, startBox, keepBoxNames, fixes: next })
         if (id !== loadId.current) return
         setAnalysis(all)
         setSelected((prev) => {
@@ -204,7 +216,7 @@ export function useAppState() {
         if (id === loadId.current) setBusy(null)
       }
     },
-    [fixes, saves, startBox, capacity, notify],
+    [fixes, saves, startBox, keepBoxNames, capacity, notify],
   )
 
   const simulate = useCallback(async () => {
@@ -240,27 +252,39 @@ export function useAppState() {
 
   const write = useCallback(
     async (output: string) => {
+      unlockSound()
       setBusy('Écriture de la save et vérification…')
       setError(null)
+      if (simulation) setShow({ doc: simulation, message: null })
       try {
         const doc = await api.apply(transferInput(), output)
         setResult(doc)
         if (doc.apply?.verified) {
           const n = doc.apply.written
           const moved = doc.transporterPlan?.box1MovedTo
+          const message = `Save écrite et vérifiée : ${n} Pokémon ajouté${n > 1 ? 's' : ''}${moved ? `, ancienne boîte 1 rangée dans la boîte ${moved}` : ''}.`
+          setShow((s) => s && { ...s, message })
+        } else {
+          setShow(null)
+          playSound('error')
           notify(
-            `Save écrite et vérifiée : ${n} Pokémon ajouté${n > 1 ? 's' : ''}${moved ? `, ancienne boîte 1 rangée dans la boîte ${moved}` : ''}.`,
+            doc.apply
+              ? 'La vérification de la save écrite a échoué : ne l’utilise pas.'
+              : 'Rien n’a été écrit : pas assez de place dans Noir/Blanc.',
+            false,
           )
-        } else if (doc.apply) notify('La vérification de la save écrite a échoué : ne l’utilise pas.', false)
+        }
         return doc
       } catch (e) {
+        setShow(null)
+        playSound('error')
         setError(errorMessage(e))
         return null
       } finally {
         setBusy(null)
       }
     },
-    [transferInput, notify],
+    [transferInput, simulation, notify],
   )
 
   const setSelection = useCallback(
@@ -279,6 +303,21 @@ export function useAppState() {
     setResult(null)
   }, [])
 
+  const setKeepBoxNames = useCallback(
+    (on: boolean) => {
+      setKeepBoxNamesRaw(on)
+      localStorage.setItem(KEEP_NAMES_KEY, on ? '1' : '0')
+      setSimulation(null)
+      setResult(null)
+      notify(
+        on
+          ? 'Tes noms de boîtes seront gardés.'
+          : 'Les boîtes remplies seront renommées « Envoi 1 », « Envoi 2 »…',
+      )
+    },
+    [notify],
+  )
+
   /** Statut de référence de chaque Pokémon : analyse complète si dispo, sinon inventaire. */
   const mons = useMemo(() => analysis?.mons ?? inventory?.mons ?? [], [analysis, inventory])
 
@@ -296,6 +335,10 @@ export function useAppState() {
     capacity,
     startBox,
     setStartBox,
+    keepBoxNames,
+    setKeepBoxNames,
+    show,
+    closeShow: () => setShow(null),
     currentSave,
     setCurrentSave,
     pokemonFilter,

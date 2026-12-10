@@ -21,6 +21,8 @@ public sealed record TransporterPlan
     public required int Box1Occupied { get; init; }
     /// <summary>Boîte (1-indexée) où le contenu de la boîte 1 est déplacé à l'écriture. Null : la boîte 1 ne bouge pas.</summary>
     public int? Box1MovedTo { get; init; }
+    /// <summary>Vrai : aucune boîte n'est renommée à l'écriture.</summary>
+    public bool KeepBoxNames { get; init; }
     /// <summary>Boîtes débloquées dans la save (les suivantes sont invisibles en jeu, donc jamais utilisées).</summary>
     public required int UnlockedBoxes { get; init; }
     /// <summary>Boîtes sautées parce qu'elles contiennent déjà des Pokémon (numéros 1-indexés).</summary>
@@ -37,13 +39,15 @@ public static class Transporter
     /// <summary>Nom de la boîte de la fournée n (1-indexée) : « Envoi 1 » … « Envoi 24 ».</summary>
     public static string BoxName(int pass) => $"Envoi {pass}";
 
-    /// <summary>Étapes en jeu. <paramref name="firstInBox1"/> : la première fournée est déjà dans la boîte 1.</summary>
-    public static IReadOnlyList<string> Procedure(bool firstInBox1) =>
+    /// <summary>
+    /// Étapes en jeu. <paramref name="firstInBox1"/> : la première fournée est déjà dans la boîte 1.
+    /// </summary>
+    public static IReadOnlyList<string> Procedure(bool firstInBox1, bool keepNames) =>
     [
         firstInBox1
-            ? "Premier passage : « Envoi 1 » est déjà dans la boîte 1, lance directement Poké Transporter. Pour les suivants :"
+            ? "Premier passage : les Pokémon sont déjà dans la boîte 1, lance directement Poké Transporter. Pour les suivants :"
             : "Avant le premier passage : vide la boîte 1 en jeu (Poké Transporter envoie tout son contenu).",
-        "En jeu, ouvre le PC et déplace tout le contenu de la boîte « Envoi N » vers la boîte 1.",
+        "En jeu, ouvre le PC et déplace tout le contenu de la boîte " + (keepNames ? "du passage" : "« Envoi N »") + " vers la boîte 1.",
         "Sauvegarde, puis quitte le jeu.",
         "Lance Poké Transporter : il envoie la boîte 1 vers Pokémon Bank.",
         "Recommence avec la boîte suivante jusqu'à la dernière.",
@@ -91,14 +95,18 @@ public static class Transporter
         return n;
     }
 
-    /// <summary>Plan des passages, d'après les emplacements cibles déjà attribués.</summary>
-    public static TransporterPlan Build(IEnumerable<MonResult> placed, int box1Occupied, int? box1MovedTo, int unlocked, IReadOnlyList<int> skipped)
+    /// <summary>
+    /// Plan des passages, d'après les emplacements cibles déjà attribués.
+    /// <paramref name="keptName"/> : nom actuel d'une boîte (1-indexée) si les boîtes ne sont pas renommées.
+    /// </summary>
+    public static TransporterPlan Build(IEnumerable<MonResult> placed, int box1Occupied, int? box1MovedTo, int unlocked, IReadOnlyList<int> skipped,
+        Func<int, string>? keptName = null)
     {
         var passes = placed
             .Where(m => m.Status == MonStatus.Ok && m.Target is not null)
             .GroupBy(m => m.Target!.Box)
             .OrderBy(g => g.Key)
-            .Select((g, i) => new TransporterPass(i + 1, g.Key, BoxName(i + 1),
+            .Select((g, i) => new TransporterPass(i + 1, g.Key, keptName?.Invoke(g.Key) ?? BoxName(i + 1),
                 g.OrderBy(m => m.Target!.Slot)
                  .Select(m => new TransporterMon(m.Id, m.Source.SaveId, m.Info.Species, m.Info.SpeciesName, m.Info.Nickname,
                      m.Info.IsNicknamed, m.Info.Level, m.Info.IsShiny))
@@ -110,9 +118,10 @@ public static class Transporter
             Passes = passes,
             Box1Occupied = box1Occupied,
             Box1MovedTo = box1MovedTo,
+            KeepBoxNames = keptName is not null,
             UnlockedBoxes = unlocked,
             SkippedBoxes = skipped,
-            Procedure = Procedure(passes.Count > 0 && passes[0].Box == 1),
+            Procedure = Procedure(passes.Count > 0 && passes[0].Box == 1, keptName is not null),
         };
     }
 }

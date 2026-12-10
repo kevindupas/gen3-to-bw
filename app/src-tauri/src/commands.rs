@@ -93,7 +93,13 @@ pub async fn plan(app: AppHandle, input: TransferInput) -> Result<ReportDocument
     let sel = selection_file(&app, &input)?;
     run_sidecar(
         &app,
-        cli::plan_args(&input.saves, &dirs, sel.as_deref(), input.start_box)?,
+        cli::plan_args(
+            &input.saves,
+            &dirs,
+            sel.as_deref(),
+            input.start_box,
+            input.keep_box_names,
+        )?,
     )
     .await
 }
@@ -115,6 +121,7 @@ pub async fn apply(
             &dirs,
             sel.as_deref(),
             input.start_box,
+            input.keep_box_names,
             &output,
         )?,
     )
@@ -310,7 +317,10 @@ pub async fn console_upload(
 ) -> Result<console::ConsoleUpload, AppError> {
     let p = PathBuf::from(&path);
     if !p.is_absolute() || p.extension().and_then(|e| e.to_str()) != Some("sav") {
-        return Err(AppError::new("securite", "Seul un fichier .sav peut être envoyé."));
+        return Err(AppError::new(
+            "securite",
+            "Seul un fichier .sav peut être envoyé.",
+        ));
     }
     blocking(move || console::upload(&origin, &p, &stamp())).await
 }

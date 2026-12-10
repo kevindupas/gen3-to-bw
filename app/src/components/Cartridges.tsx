@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 /**
- * Cartouches dessinées des zones de dépôt (écran Saves). Faites maison, en aplats : pas de logos officiels.
+ * Cartouches dessinées : zones de dépôt (écran Saves) et spectacle du transfert. Faites maison, en aplats : pas de logos officiels.
  * Quand un fichier survole la zone (`active`), l'éventail s'ouvre.
  */
 
@@ -31,6 +31,22 @@ const EMERALD: Shell = {
   art: '#3cc07f',
   artLight: '#a6f0cb',
 }
+const FIRE: Shell = {
+  body: '#e2622f',
+  light: '#f79a70',
+  dark: '#99381a',
+  label: '#4f1a08',
+  art: '#f37a45',
+  artLight: '#ffc7ab',
+}
+const LEAF: Shell = {
+  body: '#74b944',
+  light: '#a8dd80',
+  dark: '#467a24',
+  label: '#1d3a0d',
+  art: '#93d363',
+  artLight: '#d6f5bd',
+}
 const BLACK: Shell = {
   body: '#3b4457',
   light: '#5d6981',
@@ -40,6 +56,32 @@ const BLACK: Shell = {
   artLight: '#f2f4f8',
 }
 const WHITE: Shell = { ...BLACK, label: '#f2f4f8', art: '#c5ccd9', artLight: '#14161b' }
+
+const SHELLS: Record<string, Shell> = {
+  R: RUBY,
+  S: SAPPHIRE,
+  RS: RUBY,
+  E: EMERALD,
+  FR: FIRE,
+  LG: LEAF,
+  FRLG: FIRE,
+  B: BLACK,
+  B2: BLACK,
+  W: WHITE,
+  W2: WHITE,
+}
+
+/** Cartouche d'un jeu (GBA ou DS), centrée sur l'origine d'un SVG. */
+export function GameCart({ game }: { game: string }) {
+  const c = SHELLS[game] ?? EMERALD
+  return c === BLACK || c === WHITE ? <DsCard c={c} /> : <GbaCart c={c} />
+}
+
+/** Poké Ball aux couleurs d'un jeu 3G, centrée sur l'origine d'un SVG. */
+export function GameBall({ game }: { game: string }) {
+  const c = SHELLS[game] ?? EMERALD
+  return <Ball c={c} x={0} y={0} r={24} top={c.art} bottom="#f2f4f8" />
+}
 
 /** Place une cartouche centrée en (x, y), tournée, avec une transition douce. */
 function Place({ x, y, angle, children }: { x: number; y: number; angle: number; children: ReactNode }) {

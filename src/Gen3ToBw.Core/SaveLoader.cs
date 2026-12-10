@@ -180,11 +180,15 @@ public static class SaveLoader
         },
     };
 
-    private static string BoxName(SaveFile sav, int box)
+    internal static string BoxName(SaveFile sav, int box)
     {
         var name = sav is IBoxDetailNameRead n ? n.GetBoxName(box).Trim() : "";
         return name.Length > 0 ? name : $"Boîte {box + 1}";
     }
+
+    /// <summary>Espèces présentes dans la save (boîtes et équipe), triées, sans doublon.</summary>
+    public static List<int> GetSpecies(SaveFile sav)
+        => sav.BoxData.Concat(sav.PartyData).Select(p => (int)p.Species).Where(s => s != 0).Distinct().Order().ToList();
 
     /// <summary>Contenu des boîtes Noir/Blanc (emplacements occupés uniquement).</summary>
     public static List<BwBox> GetBwBoxes(SaveFile sav)

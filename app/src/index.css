@@ -135,3 +135,96 @@ select.field:focus {
     animation: none;
   }
 }
+
+/* Spectacle du transfert (TransferShow) : les Poké Balls volent d'une cartouche à l'autre. */
+@keyframes show-fly-x {
+  to {
+    transform: translateX(520px);
+  }
+}
+@keyframes show-fly-y {
+  0% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.2, 0.65, 0.5, 1);
+  }
+  50% {
+    transform: translateY(-188px);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.35);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+@keyframes show-spin {
+  to {
+    transform: rotate(720deg);
+  }
+}
+@keyframes show-kick {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(4px);
+  }
+}
+@keyframes show-win {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.22) rotate(-5deg);
+  }
+  65% {
+    transform: scale(0.97) rotate(3deg);
+  }
+  100% {
+    transform: scale(1.08);
+  }
+}
+@keyframes show-ray {
+  from {
+    transform: translateY(50px);
+  }
+}
+@keyframes show-hop {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(-16px);
+  }
+}
+.show-fly-x {
+  animation: show-fly-x linear infinite;
+}
+.show-fly-y {
+  animation: show-fly-y infinite;
+}
+.show-spin {
+  animation: show-spin linear infinite;
+}
+/* Une ball part (ou arrive) toutes les 350 ms. */
+.show-kick {
+  animation: show-kick 350ms ease-out infinite;
+}
+.show-catch {
+  animation: show-kick 350ms ease-out 2100ms infinite;
+}
+.show-win {
+  animation: show-win 0.7s ease-out forwards;
+}
+.show-ray {
+  animation: show-ray 0.5s ease-out;
+}
+.show-hop {
+  animation: show-hop 1.1s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  [class^='show-'] {
+    animation: none;
+  }
+}

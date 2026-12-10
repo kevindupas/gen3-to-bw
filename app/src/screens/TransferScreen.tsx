@@ -13,6 +13,7 @@ import { EggBadge, Sprite } from '../components/Sprite'
 import { Alert, Button, Modal, Spinner } from '../components/ui'
 import { gameInfo } from '../lib/games'
 import { fileName, monLabel } from '../lib/ui'
+import { playSound, unlockSound } from '../lib/sound'
 import type { AppState } from '../state'
 
 export function TransferScreen({ app }: { app: AppState }) {
@@ -457,8 +458,8 @@ function Placement({ sim }: { sim: ReportDocument }) {
       <div className="mb-4 flex items-baseline justify-between">
         <h3 className="text-[13px] font-semibold text-ink-200">Où ils arrivent</h3>
         <span className="text-[12px] text-ink-300">
-          {byBox.length} boîte{byBox.length > 1 ? 's' : ''} vide{byBox.length > 1 ? 's' : ''}, renommée
-          {byBox.length > 1 ? 's' : ''} « Envoi 1 »… · une par passage Poké Transporter
+          {byBox.length} boîte{byBox.length > 1 ? 's' : ''} vide{byBox.length > 1 ? 's' : ''},{' '}
+          {sim.transporterPlan?.keepBoxNames ? 'noms gardés' : 'renommées « Envoi 1 »…'} · une par passage Poké Transporter
         </span>
       </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4">
@@ -542,6 +543,7 @@ function ConfirmWrite({
 }) {
   const s = sim.summary!
   const passes = sim.transporterPlan?.passes ?? []
+  const moved = sim.transporterPlan?.box1MovedTo ?? null
   const items: { icon: IconName; text: ReactNode }[] = [
     {
       icon: 'box',
@@ -549,13 +551,15 @@ function ConfirmWrite({
         <>
           <strong className="text-ok">{s.transferred} Pokémon</strong> ajoutés dans {passes.length} boîte
           {passes.length > 1 ? 's' : ''} vide{passes.length > 1 ? 's' : ''} à partir de la boîte{' '}
-          {sim.startBox}. Aucun Pokémon existant n’est touché.
+          {passes[0]?.box ?? sim.startBox}. Aucun Pokémon existant n’est modifié.
         </>
       ),
     },
     {
       icon: 'cloud',
-      text: (
+      text: sim.transporterPlan?.keepBoxNames ? (
+        'Tes noms de boîtes sont gardés. Une boîte par passage Poké Transporter.'
+      ) : (
         <>
           Ces boîtes sont renommées{' '}
           <strong>
@@ -567,6 +571,14 @@ function ConfirmWrite({
         </>
       ),
     },
+    ...(moved
+      ? [
+          {
+            icon: 'swap' as const,
+            text: `Les ${sim.transporterPlan!.box1Occupied} Pokémon de la boîte 1 sont déplacés, inchangés, dans la boîte ${moved}.`,
+          },
+        ]
+      : []),
     {
       icon: 'book',
       text: 'Pokédex mis à jour (vu + capturé), comme par la vraie voie. Rien d’autre ne change.',
@@ -644,14 +656,17 @@ function DoneScreen({
 
   const send = async () => {
     if (!origin) return
+    unlockSound()
     setSending(true)
     setSendErr(null)
     try {
       const up = await api.consoleUpload(origin, a.outputPath)
       setSent(up)
       notify(`Save envoyée sur la 3DS et vérifiée : « ${up.backup} » dans Checkpoint.`)
+      playSound('success')
     } catch (e) {
       setSendErr(errorMessage(e))
+      playSound('error')
     } finally {
       setSending(false)
     }
@@ -696,8 +711,8 @@ function DoneScreen({
       title: 'Vérifie en jeu',
       text:
         doc.transporterPlan?.passes[0]?.box === 1
-          ? 'Lance le jeu, regarde tes boîtes : « Envoi 1 » est déjà dans la boîte 1.'
-          : 'Lance le jeu, regarde tes boîtes « Envoi », vide la boîte 1, puis sauvegarde.',
+          ? 'Lance le jeu, regarde tes boîtes : le premier envoi est déjà dans la boîte 1.'
+          : 'Lance le jeu, regarde tes boîtes remplies, vide la boîte 1, puis sauvegarde.',
     },
     {
       icon: 'cloud',
@@ -867,7 +882,7 @@ function TransporterChecklist({ plan, storageKey }: { plan: TransporterPlan; sto
         <div>
           <h3 className="text-[13px] font-semibold text-ink-200">Passages Poké Transporter</h3>
           <p className="mt-1 text-[13px] text-ink-300">
-            Poké Transporter n’envoie que la boîte 1 (30 Pokémon max.) : un passage par boîte « Envoi ».
+            Poké Transporter n’envoie que la boîte 1 (30 Pokémon max.) : un passage par boîte remplie.
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -930,7 +945,7 @@ function TransporterChecklist({ plan, storageKey }: { plan: TransporterPlan; sto
                   </div>
                   <div className="text-[13px] leading-snug text-ink-300">
                     {p.box === 1
-                      ? `« ${p.boxName} » est déjà dans la boîte 1 : lance directement Poké Transporter.`
+                      ? `Déjà dans la boîte 1 : lance directement Poké Transporter.`
                       : `En jeu, déplace la boîte « ${p.boxName} » (boîte ${p.box}) vers la boîte 1, sauvegarde, puis lance Poké Transporter.`}
                   </div>
                 </div>

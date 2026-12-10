@@ -52,6 +52,9 @@ pub struct ReportDocument {
     pub backup_dir: Option<String>,
     pub apply: Option<ApplyInfo>,
     pub bw_boxes: Option<Vec<BwBox>>,
+    /// Espèces présentes dans Noir/Blanc avant transfert (boîtes et équipe).
+    #[serde(default)]
+    pub bw_species: Option<Vec<u32>>,
     pub report_path: Option<String>,
     /// Plan Poké Transporter (plan et apply).
     #[serde(default)]
@@ -96,6 +99,9 @@ pub struct TransporterPlan {
     /// Boîte où le contenu de la boîte 1 est déplacé à l'écriture ; `None` : elle ne bouge pas.
     #[serde(default)]
     pub box1_moved_to: Option<u32>,
+    /// Aucune boîte renommée à l'écriture.
+    #[serde(default)]
+    pub keep_box_names: bool,
     pub unlocked_boxes: u32,
     /// Boîtes sautées car déjà occupées.
     pub skipped_boxes: Vec<u32>,
@@ -369,6 +375,9 @@ pub struct TransferInput {
     /// Identifiants sélectionnés ; `None` = tout.
     pub only: Option<Vec<String>>,
     pub start_box: u32,
+    /// Ne renommer aucune boîte (sinon « Envoi 1 », « Envoi 2 »…).
+    #[serde(default)]
+    pub keep_box_names: bool,
     /// Corrections par identifiant de Pokémon.
     #[serde(default)]
     pub fixes: BTreeMap<String, MonFix>,

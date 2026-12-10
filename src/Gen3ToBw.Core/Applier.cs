@@ -31,7 +31,7 @@ public static class Applier
         // Copie de travail : la save chargée n'est jamais modifiée.
         var sav = plan.Bw.Sav.Clone();
         if (plan.Transporter.Box1MovedTo is { } movedTo)
-            SwapBox1(sav, movedTo - 1);
+            SwapBox1(sav, movedTo - 1, plan.Transporter.KeepBoxNames);
         int written = 0;
         foreach (var mon in plan.ToTransfer)
         {
@@ -44,7 +44,7 @@ public static class Applier
         }
 
         // Boîtes de fournée renommées « Envoi 1 », « Envoi 2 »… pour les passages de Poké Transporter.
-        if (sav is IBoxDetailName names)
+        if (!plan.Transporter.KeepBoxNames && sav is IBoxDetailName names)
         {
             foreach (var pass in plan.Transporter.Passes)
             {
@@ -66,9 +66,9 @@ public static class Applier
 
     /// <summary>
     /// Échange la boîte 1 avec une boîte vide, emplacement par emplacement, sans modifier les Pokémon.
-    /// Le nom de la boîte 1 suit son contenu.
+    /// Le nom de la boîte 1 suit son contenu, sauf si aucune boîte ne doit être renommée.
     /// </summary>
-    private static void SwapBox1(SaveFile sav, int dest)
+    private static void SwapBox1(SaveFile sav, int dest, bool keepNames)
     {
         for (int s = 0; s < sav.BoxSlotCount; s++)
         {
@@ -79,7 +79,7 @@ public static class Applier
             sav.SetBoxSlotAtIndex(mon, dest, s, EntityImportSettings.None);
             sav.SetBoxSlotAtIndex(empty, 0, s, EntityImportSettings.None);
         }
-        if (sav is IBoxDetailName names)
+        if (!keepNames && sav is IBoxDetailName names)
             names.SetBoxName(dest, names.GetBoxName(0));
     }
 
@@ -134,13 +134,14 @@ public static class Verifier
             }
         }
 
-        // Noms des boîtes : « Envoi N » pour les boîtes de fournée, celui de la boîte 1 pour sa remplaçante, inchangés ailleurs.
+        // Noms des boîtes (tous inchangés avec KeepBoxNames) : « Envoi N » pour les boîtes de fournée, celui de la boîte 1 pour sa remplaçante, inchangés ailleurs.
         if (before is IBoxDetailNameRead nb && sav is IBoxDetailNameRead na)
         {
-            var renamed = plan.Transporter.Passes.ToDictionary(p => p.Box - 1, p => p.BoxName);
+            bool keep = plan.Transporter.KeepBoxNames;
+            var renamed = keep ? [] : plan.Transporter.Passes.ToDictionary(p => p.Box - 1, p => p.BoxName);
             for (int b = 0; b < before.BoxCount; b++)
             {
-                var expected = renamed.TryGetValue(b, out var n) ? n : nb.GetBoxName(b == moved ? 0 : b);
+                var expected = renamed.TryGetValue(b, out var n) ? n : nb.GetBoxName(!keep && b == moved ? 0 : b);
                 if (na.GetBoxName(b) != expected)
                     errors.Add($"Boîte {b + 1} : nom « {na.GetBoxName(b)} », attendu « {expected} ».");
             }

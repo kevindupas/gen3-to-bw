@@ -59,6 +59,7 @@ public static class Program
             Only = o.Only,
             StartBox = o.StartBox,
             FreeBox1 = o.FreeBox1,
+            KeepBoxNames = o.KeepBoxNames,
             Fixes = o.Fixes,
             AlreadyTransferred = o.JournalPath is null ? new Dictionary<(uint, ushort, ushort), JournalEntry>() : Journal.Index(Journal.Load(o.JournalPath)),
         };
@@ -209,6 +210,7 @@ public sealed class CliOptions
     public HashSet<string>? Only { get; private set; }
     public int StartBox { get; private set; } = EngineOptions.DefaultStartBox;
     public bool FreeBox1 { get; private set; }
+    public bool KeepBoxNames { get; private set; }
     public string? JournalPath { get; private set; }
     public Dictionary<string, MonFix> Fixes { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, string> GameOverrides { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -240,6 +242,7 @@ public sealed class CliOptions
           --start-box <N>      Boîte de départ dans Noir/Blanc (défaut : 2, la boîte 1 reste libre pour Poké Transporter)
           --free-box1          Commencer dans la boîte 1 ; si elle est occupée, son contenu est déplacé tel quel
                                dans la dernière boîte vide (prioritaire sur --start-box)
+          --keep-box-names     Ne renommer aucune boîte (sinon : « Envoi 1 », « Envoi 2 »…)
           --journal <fichier>  Journal des transferts : les Pokémon déjà transférés sont ignorés,
                                et ceux écrits par apply (vérifiés) y sont ajoutés
           --game <fich>=<jeu>  Préciser le jeu d'une save ambiguë : FR, LG, R ou S (répétable)
@@ -289,6 +292,7 @@ public sealed class CliOptions
                 case "--only": o.AddOnly(Next().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)); break;
                 case "--selection": o.ReadSelection(Next()); break;
                 case "--free-box1": o.FreeBox1 = true; break;
+                case "--keep-box-names": o.KeepBoxNames = true; break;
                 case "--start-box":
                     if (!int.TryParse(Next(), out var box) || box < 1)
                         throw new UsageException("--start-box attend un numéro de boîte (1 ou plus).");

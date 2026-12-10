@@ -95,6 +95,37 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
     )
   }
 
+  /** Coche un seul Pokémon par espèce absente de Noir/Blanc : chromatique d'abord, puis le plus haut niveau. */
+  const owned = app.analysis?.bwSpecies ?? null
+  const selectMissing = () => {
+    if (!owned) return
+    const have = new Set(owned)
+    // Déjà envoyés lors d'un transfert précédent : ils ne manquent pas, même s'ils ont quitté Noir/Blanc.
+    for (const m of mons) if (m.reasons.some((r) => r.code === 'deja_transfere')) have.add(m.info.species)
+    const best = new Map<number, MonResult>()
+    for (const m of mons) {
+      if (!selectable(m) || have.has(m.info.species)) continue
+      const b = best.get(m.info.species)
+      const better = !b || (m.info.isShiny !== b.info.isShiny ? m.info.isShiny : m.info.level > b.info.level)
+      if (better) best.set(m.info.species, m)
+    }
+    const ids = [...best.values()].map((m) => m.id)
+    const kept = ids.slice(0, capacity ?? ids.length)
+    setSelection(() => new Set(kept))
+    const fixable = new Set(
+      mons
+        .filter((m) => badgeOf(m) === 'corrigeable' && !have.has(m.info.species) && !best.has(m.info.species))
+        .map((m) => m.info.species),
+    ).size
+    const extra = fixable > 0 ? ` ${fixable} de plus si tu corriges les Pokémon bloqués.` : ''
+    const s = kept.length > 1 ? 's' : ''
+    app.notify(
+      kept.length === 0
+        ? `Aucune espèce manquante parmi les Pokémon transférables.${extra}`
+        : `${kept.length} espèce${s} manquante${s} cochée${s}${kept.length < ids.length ? ` sur ${ids.length} : toutes les places sont prises` : ''}.${extra}`,
+    )
+  }
+
   if (!current) return <p className="p-10 text-ink-300">Ajoute d'abord tes saves.</p>
 
   const party = saveMons.filter((m) => m.source.box === null)
@@ -314,6 +345,13 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
           </span>
         )}
         <div className="ml-auto flex items-center gap-2">
+          <Button
+            onClick={selectMissing}
+            disabled={!owned || !!app.busy}
+            title="Un seul Pokémon par espèce absente de ta save Noir/Blanc (boîtes et équipe)"
+          >
+            <Icon name="pokeball" size={16} /> Ceux qui me manquent
+          </Button>
           <Button variant="ghost" onClick={() => toggleAll(true)}>
             Tout cocher
           </Button>

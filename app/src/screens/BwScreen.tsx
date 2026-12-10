@@ -25,7 +25,9 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
   const tp = sim?.transporterPlan ?? null
   const unlocked = tp?.unlockedBoxes ?? boxes.length
   const skipped = new Set(tp?.skippedBoxes ?? [])
-  const batchName = new Map((tp?.passes ?? []).map((p) => [p.box, p.boxName]))
+  const batchName = new Map(
+    (tp?.passes ?? []).map((p) => [p.box, tp?.keepBoxNames ? `Passage ${p.pass}` : `→ « ${p.boxName} »`]),
+  )
   const free =
     sim?.summary?.freeSlotsBefore ??
     boxes.filter((b) => b.box >= app.startBox && b.occupied.length === 0).length * slots
@@ -85,32 +87,47 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
             <p className="text-[13px] text-ink-300">
               {firstInBox1
                 ? tp!.passCount > 1
-                  ? '« Envoi 1 » est déjà dans la boîte 1 : lance Poké Transporter. Ensuite, pour chaque autre boîte « Envoi » : mets ses Pokémon dans la boîte 1, sauvegarde, relance Poké Transporter.'
-                  : '« Envoi 1 » est déjà dans la boîte 1 : rien à déplacer en jeu, lance Poké Transporter.'
-                : 'En jeu, pour chaque boîte « Envoi » : mets ses Pokémon dans la boîte 1, sauvegarde, puis lance Poké Transporter.'}
+                  ? 'Le premier envoi est déjà dans la boîte 1 : lance Poké Transporter. Ensuite, pour chaque autre boîte bleue : mets ses Pokémon dans la boîte 1, sauvegarde, relance Poké Transporter.'
+                  : 'L’envoi est déjà dans la boîte 1 : rien à déplacer en jeu, lance Poké Transporter.'
+                : 'En jeu, pour chaque boîte bleue : mets ses Pokémon dans la boîte 1, sauvegarde, puis lance Poké Transporter.'}
             </p>
           </div>
-          <label className="flex max-w-[340px] cursor-pointer items-start gap-3">
-            <span className="mt-0.5">
-              <Toggle
-                checked={app.startBox === 1}
-                disabled={!!app.busy}
-                onChange={(on) => app.setStartBox(on ? 1 : 2)}
-              />
-            </span>
-            <span>
-              <span className="block text-[14px] font-medium">
-                {box1Count > 0 ? 'Libérer la boîte 1' : 'Commencer dans la boîte 1'}
+          <div className="flex max-w-[340px] flex-col gap-3">
+            <label className="flex cursor-pointer items-start gap-3">
+              <span className="mt-0.5">
+                <Toggle
+                  checked={app.startBox === 1}
+                  disabled={!!app.busy}
+                  onChange={(on) => app.setStartBox(on ? 1 : 2)}
+                />
               </span>
-              <span className="block text-[12px] text-ink-300">
-                {box1Count > 0
-                  ? movedTo
-                    ? `Ses ${box1Count} Pokémon vont dans la boîte ${movedTo}, inchangés. Le premier envoi prend leur place.`
-                    : `Déplace ses ${box1Count} Pokémon, inchangés, dans une boîte vide.`
-                  : 'Le premier envoi est déjà dans la boîte 1 : un déplacement de moins en jeu.'}
+              <span>
+                <span className="block text-[14px] font-medium">
+                  {box1Count > 0 ? 'Libérer la boîte 1' : 'Commencer dans la boîte 1'}
+                </span>
+                <span className="block text-[12px] text-ink-300">
+                  {box1Count > 0
+                    ? movedTo
+                      ? `Ses ${box1Count} Pokémon vont dans la boîte ${movedTo}, inchangés. Le premier envoi prend leur place.`
+                      : `Déplace ses ${box1Count} Pokémon, inchangés, dans une boîte vide.`
+                    : 'Le premier envoi est déjà dans la boîte 1 : un déplacement de moins en jeu.'}
+                </span>
               </span>
-            </span>
-          </label>
+            </label>
+            <label className="flex cursor-pointer items-start gap-3">
+              <span className="mt-0.5">
+                <Toggle checked={app.keepBoxNames} disabled={!!app.busy} onChange={app.setKeepBoxNames} />
+              </span>
+              <span>
+                <span className="block text-[14px] font-medium">Garder mes noms de boîtes</span>
+                <span className="block text-[12px] text-ink-300">
+                  {app.keepBoxNames
+                    ? 'Aucune boîte n’est renommée.'
+                    : 'Sinon, les boîtes remplies deviennent « Envoi 1 », « Envoi 2 »…'}
+                </span>
+              </span>
+            </label>
+          </div>
         </div>
 
         {missing > 0 && (
@@ -144,7 +161,7 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
             const batch = batchName.get(b.box)
             const ignored = !before && !locked && (skipped.has(b.box) || (!tp && b.occupied.length > 0))
             const tag = batch
-              ? { text: `→ « ${batch} »`, cls: 'bg-accent/20 text-accent' }
+              ? { text: batch, cls: 'bg-accent/20 text-accent' }
               : b.box === movedTo
                 ? { text: '← Ancienne boîte 1', cls: 'bg-ok/15 text-ok' }
                 : locked
@@ -161,7 +178,7 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
               >
                 <header className="mb-2 flex items-center justify-between gap-2 px-1 text-[13px]">
                   <span className="truncate font-semibold">
-                    {b.box}. {b.box === movedTo ? boxes[0].name : b.name}
+                    {b.box}. {b.box === movedTo && !tp?.keepBoxNames ? boxes[0].name : b.name}
                   </span>
                   {tag ? (
                     <span

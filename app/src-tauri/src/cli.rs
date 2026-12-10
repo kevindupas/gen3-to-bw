@@ -181,6 +181,7 @@ pub fn plan_args(
     dirs: &Workdirs,
     selection: Option<&Path>,
     start_box: u32,
+    keep_box_names: bool,
 ) -> Result<Vec<String>, AppError> {
     if !(1..=MAX_BOX).contains(&start_box) {
         return Err(AppError::new(
@@ -200,6 +201,9 @@ pub fn plan_args(
         // Boîte 1 occupée : son contenu part, inchangé, dans une boîte vide.
         args.push("--free-box1".to_string());
     }
+    if keep_box_names {
+        args.push("--keep-box-names".to_string());
+    }
     args.push("--journal".to_string());
     args.push(dirs.journal.to_string_lossy().into_owned());
     Ok(args)
@@ -210,10 +214,11 @@ pub fn apply_args(
     dirs: &Workdirs,
     selection: Option<&Path>,
     start_box: u32,
+    keep_box_names: bool,
     output: &Path,
 ) -> Result<Vec<String>, AppError> {
     check_output_path(saves, output)?;
-    let mut args = plan_args(saves, dirs, selection, start_box)?;
+    let mut args = plan_args(saves, dirs, selection, start_box, keep_box_names)?;
     args[0] = "apply".to_string();
     args.push("--yes".to_string());
     args.push("--output".to_string());
@@ -449,7 +454,7 @@ mod tests {
                 game: "FR".into(),
             }],
         };
-        let args = plan_args(&saves, &dirs(), None, 3).unwrap();
+        let args = plan_args(&saves, &dirs(), None, 3, false).unwrap();
         assert_eq!(args[0], "plan");
         assert!(args.windows(2).any(|w| w[0] == "--gen3" && w[1] == g));
         assert!(args.windows(2).any(|w| w[0] == "--bw" && w[1] == bw));
@@ -516,12 +521,12 @@ mod tests {
             bw: Some(bw),
             games: vec![],
         };
-        assert!(plan_args(&saves, &dirs(), None, 25).is_err());
+        assert!(plan_args(&saves, &dirs(), None, 25, false).is_err());
         saves.games.push(GameOverride {
             path: g,
             game: "--yes".into(),
         });
-        assert!(plan_args(&saves, &dirs(), None, 1).is_err());
+        assert!(plan_args(&saves, &dirs(), None, 1, false).is_err());
     }
 
     #[test]
@@ -543,10 +548,10 @@ mod tests {
             bw: Some(bw.clone()),
             games: vec![],
         };
-        let err = apply_args(&saves, &dirs(), None, 1, Path::new(&bw)).unwrap_err();
+        let err = apply_args(&saves, &dirs(), None, 1, false, Path::new(&bw)).unwrap_err();
         assert_eq!(err.kind, "securite");
         let ok_out = Path::new(&bw).with_file_name("bw_modified.sav");
-        assert!(apply_args(&saves, &dirs(), None, 1, &ok_out).is_ok());
+        assert!(apply_args(&saves, &dirs(), None, 1, false, &ok_out).is_ok());
     }
 
     #[test]

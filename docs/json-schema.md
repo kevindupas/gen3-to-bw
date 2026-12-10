@@ -64,6 +64,7 @@ Toute autre demande (champ inconnu, attaque hors liste, rien à corriger) refuse
 | `gen3Saves` | `SaveSummary[]` | toujours | triées par identifiant |
 | `bwSave` | `SaveSummary \| null` | plan/apply, list avec `--bw` | |
 | `bwBoxes` | `BwBox[] \| null` | plan/apply, list avec `--bw` | contenu de Noir/Blanc **avant** transfert |
+| `bwSpecies` | `number[] \| null` | plan/apply, list avec `--bw` | espèces présentes dans Noir/Blanc avant transfert (boîtes et équipe) |
 | `mons` | `MonResult[]` | toujours | ordre : save → équipe → boîte → emplacement |
 | `summary` | `ReportSummary \| null` | plan/apply | |
 | `startBox` | `number \| null` | plan/apply | 1-indexé, `2` par défaut (boîte 1 laissée libre pour Poké Transporter) |
@@ -175,6 +176,7 @@ Poké Transporter n'envoie que la boîte 1 de Noir/Blanc (30 Pokémon). Les Pok�
 | `passes` | `{ pass, box, boxName, mons }[]` | un passage par boîte ; `mons` = `{ id, saveId, species, speciesName, nickname, isNicknamed, level, isShiny }[]` |
 | `box1Occupied` | `number` | Pokémon déjà dans la boîte 1 (à vider en jeu avant le premier passage, sauf si `box1MovedTo`) |
 | `box1MovedTo` | `number \| null` | Avec `--free-box1` : boîte où le contenu de la boîte 1 est déplacé, inchangé, à l'écriture |
+| `keepBoxNames` | `boolean` | Avec `--keep-box-names` : aucune boîte renommée, `boxName` est alors le nom actuel |
 | `unlockedBoxes` | `number` | boîtes débloquées (les autres ne sont jamais utilisées) |
 | `skippedBoxes` | `number[]` | boîtes sautées car déjà occupées |
 | `procedure` | `string[]` | étapes en jeu, en français |

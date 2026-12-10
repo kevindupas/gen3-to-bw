@@ -113,6 +113,38 @@ public class TransporterTests : IDisposable
         Assert.Equal("Equipe A", ((IBoxDetailNameRead)after).GetBoxName(3));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Noms_de_boites_gardes(bool freeBox1)
+    {
+        Setup(31, fill: bw =>
+        {
+            bw.SetBoxSlotAtIndex(Filler(), 0, 0);
+            for (int b = 0; b < bw.BoxCount; b++)
+                bw.SetBoxName(b, $"Dex {b + 1}");
+        });
+
+        var plan = Engine.Plan(_ws.Options() with { KeepBoxNames = true, FreeBox1 = freeBox1 });
+        var result = Applier.Apply(plan, _ws.OutputPath);
+
+        Assert.True(result.Verified, string.Join("\n", result.VerificationErrors));
+        Assert.Equal(freeBox1 ? ["Dex 1", "Dex 2"] : ["Dex 2", "Dex 3"], plan.Transporter.Passes.Select(p => p.BoxName));
+        var after = (IBoxDetailNameRead)SaveLoader.LoadBw(_ws.OutputPath).Sav;
+        Assert.All(Enumerable.Range(0, 24), b => Assert.Equal($"Dex {b + 1}", after.GetBoxName(b)));
+    }
+
+    [Fact]
+    public void Especes_presentes_boites_et_equipe()
+    {
+        var bw = Fixtures.NewBlack();
+        bw.SetBoxSlotAtIndex(Filler(), 3, 0);
+        bw.SetBoxSlotAtIndex(Filler(), 5, 0);
+        bw.SetPartySlotAtIndex(Conversion.Convert(Fixtures.LegalMon(_e, Species.Taillow)).Pk5!, 0);
+
+        Assert.Equal([(int)Species.Poochyena, (int)Species.Taillow], SaveLoader.GetSpecies(bw));
+    }
+
     [Fact]
     public void Boite_1_occupee_sans_aucune_boite_vide_rien_ne_bouge()
     {

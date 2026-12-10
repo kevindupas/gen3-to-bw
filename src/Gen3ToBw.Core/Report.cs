@@ -34,6 +34,8 @@ public sealed record ReportDocument
     public ApplyInfo? Apply { get; init; }
     /// <summary>Boîtes Noir/Blanc avant transfert (emplacements occupés).</summary>
     public IReadOnlyList<BwBox>? BwBoxes { get; init; }
+    /// <summary>Espèces présentes dans Noir/Blanc avant transfert (boîtes et équipe).</summary>
+    public IReadOnlyList<int>? BwSpecies { get; init; }
     /// <summary>Chemin absolu de report.md.</summary>
     public string? ReportPath { get; init; }
     /// <summary>Passages de Poké Transporter (plan et apply).</summary>
@@ -89,6 +91,7 @@ public static class Report
             Warnings = plan.Warnings,
             BackupDir = backupDir,
             BwBoxes = SaveLoader.GetBwBoxes(plan.Bw.Sav),
+            BwSpecies = SaveLoader.GetSpecies(plan.Bw.Sav),
             TransporterPlan = plan.Transporter,
             Apply = apply is null ? null : new ApplyInfo(apply.OutputPath, apply.Sha256, apply.Written, apply.Verified, apply.VerificationErrors),
         };
