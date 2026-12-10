@@ -1,5 +1,5 @@
 /**
- * App logo (home-made): a ball hopping from the Gen 3 pad to the Black & White one.
+ * App logo (home-made): a ball hopping from the Gen 3 pad (red, blue, green) to the Black & White one.
  * Same drawing as public/favicon.svg and src-tauri/icons/app-icon.svg.
  */
 export function Logo({ size = 40 }: { size?: number }) {
@@ -8,8 +8,10 @@ export function Logo({ size = 40 }: { size?: number }) {
       <rect width="64" height="64" rx="16" fill="#2a8fd0" />
       {/* Hop trail */}
       <path d="M15 46C16 33 20 26 28 22" fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" />
-      {/* Take-off pad (Gen 3) and landing pad (Black & White) */}
-      <rect x="5" y="50" width="21" height="7" rx="3.5" fill="#4ade80" />
+      {/* Take-off pad (Gen 3: Ruby / FireRed, Sapphire, Emerald / LeafGreen) and landing pad (Black & White) */}
+      <path d="M12 50h-3.5a3.5 3.5 0 0 0 0 7h3.5z" fill="#ef4a5a" />
+      <rect x="12" y="50" width="7" height="7" fill="#1f4fbf" />
+      <path d="M19 50h3.5a3.5 3.5 0 0 1 0 7h-3.5z" fill="#4ade80" />
       <path d="M48.5 50h-7a3.5 3.5 0 0 0 0 7h7z" fill="#0f1522" />
       <path d="M48.5 50h7a3.5 3.5 0 0 1 0 7h-7z" fill="#f4f7fb" />
       {/* Ball */}
