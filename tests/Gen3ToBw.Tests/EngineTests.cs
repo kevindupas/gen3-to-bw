@@ -114,6 +114,27 @@ public class EngineTests : IDisposable
         Assert.DoesNotContain("Lettre", names[TransferRules.LastMail3 + 1], StringComparison.OrdinalIgnoreCase);
     }
 
+    [Theory]
+    [InlineData(true, "dresseur d'origine, « AMO »")]
+    [InlineData(false, "surnom, « AMO »")]
+    public void Nom_filtre_refuse_avec_une_explication_claire(bool trainer, string expected)
+    {
+        var mon = Fixtures.LegalMon(Fixtures.NewEmerald());
+        if (trainer)
+            mon.OriginalTrainerName = "AMO";
+        else
+        {
+            mon.Nickname = "AMO";
+            mon.IsNicknamed = true;
+        }
+        mon.RefreshChecksum();
+
+        var reason = Assert.Single(Conversion.Convert(mon).Reasons);
+
+        Assert.Equal(ReasonCode.FilteredName, reason.Code);
+        Assert.Contains(expected, reason.Message);
+    }
+
     [Fact]
     public void Oeuf_refuse()
     {

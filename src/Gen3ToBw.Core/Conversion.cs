@@ -29,13 +29,34 @@ public static class Conversion
         var la = new LegalityAnalysis(pk5);
         if (!la.Valid)
         {
-            var report = la.Report(PkhexSetup.Language, verbose: false);
-            var lines = report.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
-            reasons.Add(new Reason(ReasonCode.Illegal, "Illégal selon LegalityAnalysis après conversion.", lines));
+            var invalid = la.Results.Where(r => !r.Valid).ToList();
+            var names = invalid.Where(IsNameFilter).ToList();
+            foreach (var r in names)
+                reasons.Add(new Reason(ReasonCode.FilteredName, FilteredNameMessage(r.Identifier, pk5)));
+            // Toute autre cause (ou aucune cause listée) : le rapport complet de PKHeX.
+            if (names.Count == 0 || names.Count < invalid.Count)
+            {
+                var report = la.Report(PkhexSetup.Language, verbose: false);
+                var lines = report.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+                reasons.Add(new Reason(ReasonCode.Illegal, "Refusé par le contrôle de légalité (PKHeX) : après conversion, quelque chose ne correspond pas à un Pokémon obtenu normalement. Détail :", lines));
+            }
         }
 
         return new ConversionOutcome(pk5, reasons, item);
     }
+
+    private static bool IsNameFilter(CheckResult r)
+        => r.Result is LegalityCheckResultCode.WordFilterFlaggedPattern_01 or LegalityCheckResultCode.WordFilterTooManyNumbers_0;
+
+    /// <summary>Explication en clair d'un nom refusé par le filtre de mots (surnom ou dresseur d'origine).</summary>
+    private static string FilteredNameMessage(CheckIdentifier id, PK5 pk) => id switch
+    {
+        CheckIdentifier.Trainer =>
+            $"Le nom de son dresseur d'origine, « {pk.OriginalTrainerName} », est bloqué par le filtre de noms interdits de Nintendo. Un nom de dresseur ne peut pas être changé en jeu : ce Pokémon reste dans ta save 3G.",
+        CheckIdentifier.Nickname =>
+            $"Son surnom, « {pk.Nickname} », est bloqué par le filtre de noms interdits de Nintendo. Change-le dans le jeu 3G (possible seulement si tu es son dresseur d'origine), sauvegarde, puis recharge ta save ici.",
+        _ => "Un de ses noms est bloqué par le filtre de noms interdits de Nintendo.",
+    };
 
     private static ItemChange? GetItemChange(PK3 pk3, PK5 pk5)
     {

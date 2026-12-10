@@ -22,6 +22,8 @@ public static class ReasonCode
     public const string Mail = "lettre";
     public const string Conversion = "conversion_impossible";
     public const string Illegal = "illegal";
+    /// <summary>Surnom ou nom du dresseur bloqué par le filtre de mots (contrôle de légalité).</summary>
+    public const string FilteredName = "nom_filtre";
     public const string Anomaly = "anomalie_conversion";
     public const string Duplicate = "doublon";
     public const string AlreadyInBw = "deja_dans_noir_blanc";

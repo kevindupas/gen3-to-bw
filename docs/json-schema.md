@@ -139,6 +139,7 @@ Toute autre demande (champ inconnu, attaque hors liste, rien à corriger) refuse
 | `lettre` | tient une Lettre |
 | `conversion_impossible` | PKHeX.Core refuse la conversion |
 | `illegal` | `LegalityAnalysis` invalide après conversion (`details` = messages) |
+| `nom_filtre` | Surnom ou nom du dresseur d’origine bloqué par le filtre de mots du contrôle de légalité |
 | `anomalie_conversion` | une donnée d'origine n'est pas conservée (`details` = différences) |
 | `doublon` | doublon exact d'un autre Pokémon 3G |
 | `deja_dans_noir_blanc` | déjà présent dans la save Noir/Blanc |
