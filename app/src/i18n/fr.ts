@@ -86,9 +86,11 @@ const fr: Dict = {
   },
 
   nav: {
-    transfer: 'Transfert',
+    home: 'Accueil',
+    vcSteps: ['Ta save', 'Vérification', 'Envoi sur la 3DS'],
+    transfer: '3G → Noir/Blanc',
     plugins: 'Plugins',
-    vc: '1G/2G',
+    vc: '1G/2G → HOME',
     report: 'Rapport',
     help: 'Aide',
     settings: 'Réglages',
@@ -99,6 +101,29 @@ const fr: Dict = {
       transfer: { label: 'Transfert', hint: 'Simuler et écrire' },
     },
     gen3Games: (x) => `${x} jeux 3G`,
+  },
+
+  home: {
+    title: 'Que veux-tu transférer ?',
+    gen3Title: 'Pokémon 3G → Noir/Blanc',
+    gen3Games: 'Rubis, Saphir, Émeraude, Rouge Feu, Vert Feuille',
+    gen3Text:
+      'À la place du Parc des Amis et du Poké Transfert : tes Pokémon arrivent dans ta save Noir/Blanc, exactement comme par la voie officielle.',
+    gen3Steps: [
+      'Ajoute tes saves 3G et ta save Noir/Blanc',
+      'Choisis les Pokémon',
+      'PokeHop écrit la save Noir/Blanc',
+    ],
+    vcTitle: 'Pokémon 1G/2G → HOME',
+    vcGames: 'Rouge, Bleu, Jaune, Or, Argent, Cristal',
+    vcText:
+      'Prépare ta save pour Poké Transporter, dans la Console virtuelle de la 3DS. Ensuite, Pokémon Bank les envoie dans HOME.',
+    vcSteps: [
+      'Ajoute ta save Game Boy',
+      'PokeHop vérifie chaque Pokémon',
+      'Envoie-la dans la Console virtuelle de la 3DS',
+    ],
+    start: 'Commencer',
   },
 
   help: {

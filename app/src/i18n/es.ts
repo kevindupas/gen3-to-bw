@@ -94,9 +94,11 @@ const es: Dict = {
   },
 
   nav: {
-    transfer: 'Transferir',
+    home: 'Inicio',
+    vcSteps: ['Tu partida', 'Comprobación', 'Envío a la 3DS'],
+    transfer: '3.ª gen. → Negro/Blanco',
     plugins: 'Plugins',
-    vc: 'Gen 1/2',
+    vc: '1.ª/2.ª gen. → HOME',
     report: 'Informe',
     help: 'Ayuda',
     settings: 'Ajustes',
@@ -107,6 +109,29 @@ const es: Dict = {
       transfer: { label: 'Transferencia', hint: 'Simular y escribir' },
     },
     gen3Games: (x) => `${x} juegos de Gen 3`,
+  },
+
+  home: {
+    title: '¿Qué quieres transferir?',
+    gen3Title: 'Pokémon de 3.ª gen. → Negro/Blanco',
+    gen3Games: 'Rubí, Zafiro, Esmeralda, Rojo Fuego, Verde Hoja',
+    gen3Text:
+      'En lugar del Parque Compi y el Pokétransfer: tus Pokémon llegan a tu partida de Negro/Blanco, tal como por la vía oficial.',
+    gen3Steps: [
+      'Añade tus partidas de 3.ª gen. y tu partida de Negro/Blanco',
+      'Elige los Pokémon',
+      'PokeHop escribe la partida de Negro/Blanco',
+    ],
+    vcTitle: 'Pokémon de 1.ª/2.ª gen. → HOME',
+    vcGames: 'Rojo, Azul, Amarillo, Oro, Plata, Cristal',
+    vcText:
+      'Prepara tu partida para Poké Transporter, en la Consola Virtual de la 3DS. Después, Pokémon Bank los envía a HOME.',
+    vcSteps: [
+      'Añade tu partida de Game Boy',
+      'PokeHop comprueba cada Pokémon',
+      'Envíala a la Consola Virtual de la 3DS',
+    ],
+    start: 'Empezar',
   },
 
   help: {

@@ -45,8 +45,7 @@ export function VcScreen({
   const [picking, setPicking] = useState(false)
   const [sendError, setSendError] = useState<unknown>(null)
   const [show, setShow] = useState<{ ready: boolean } | null>(null)
-  // Last save sent to the 3DS (path and backup), shown while that save stays on the page.
-  const [sent, setSent] = useState<{ path: string; up: ConsoleUpload } | null>(null)
+  const { sent, setSent } = vc
 
   // Drag and drop from the Finder: one save at a time (the first file).
   useEffect(() => {

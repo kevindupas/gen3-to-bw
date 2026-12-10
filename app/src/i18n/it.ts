@@ -97,9 +97,11 @@ const it: Dict = {
   },
 
   nav: {
-    transfer: 'Transfer',
+    home: 'Home',
+    vcSteps: ['Il tuo salvataggio', 'Verifica', 'Invio al 3DS'],
+    transfer: '3ª gen. → Nero/Bianco',
     plugins: 'Plugin',
-    vc: 'Gen 1/2',
+    vc: '1ª/2ª gen. → HOME',
     report: 'Rapporto',
     help: 'Aiuto',
     settings: 'Opzioni',
@@ -110,6 +112,29 @@ const it: Dict = {
       transfer: { label: 'Trasferimento', hint: 'Simulare e scrivere' },
     },
     gen3Games: (x) => `${x} giochi Gen 3`,
+  },
+
+  home: {
+    title: 'Cosa vuoi trasferire?',
+    gen3Title: 'Pokémon di 3ª gen. → Nero/Bianco',
+    gen3Games: 'Rubino, Zaffiro, Smeraldo, Rosso Fuoco, Verde Foglia',
+    gen3Text:
+      'Al posto del Parco Amici e del Pokétrasporto: i tuoi Pokémon arrivano nel tuo salvataggio di Nero/Bianco, proprio come con la via ufficiale.',
+    gen3Steps: [
+      'Aggiungi i salvataggi di 3ª gen. e quello di Nero/Bianco',
+      'Scegli i Pokémon',
+      'PokeHop scrive il salvataggio di Nero/Bianco',
+    ],
+    vcTitle: 'Pokémon di 1ª/2ª gen. → HOME',
+    vcGames: 'Rosso, Blu, Giallo, Oro, Argento, Cristallo',
+    vcText:
+      'Prepara il tuo salvataggio per Poké Transporter, nella Virtual Console del 3DS. Poi la Banca Pokémon li invia a HOME.',
+    vcSteps: [
+      'Aggiungi il salvataggio Game Boy',
+      'PokeHop verifica ogni Pokémon',
+      'Invialo alla Virtual Console del 3DS',
+    ],
+    start: 'Inizia',
   },
 
   help: {

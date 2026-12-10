@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { api } from '../api'
 import type { ConsoleOrigin } from '../bindings/ConsoleOrigin'
+import type { ConsoleUpload } from '../bindings/ConsoleUpload'
 import type { VcReportDocument } from '../bindings/VcReportDocument'
 import { getLang, getT, type Lang } from '../i18n'
 
@@ -12,6 +13,9 @@ export type VcState = {
   docLang: Lang | null
   /** Checkpoint backup the save was downloaded from, when it comes from the 3DS. */
   origin: ConsoleOrigin | null
+  /** Last save sent to the 3DS (its path and the new backup), kept while that save is on the page. */
+  sent: { path: string; up: ConsoleUpload } | null
+  setSent: (s: { path: string; up: ConsoleUpload } | null) => void
   error: unknown
   busy: boolean
   /** `origin`: the save comes from the 3DS. Left out: the one of the current save is kept if it's the same file. */
@@ -23,6 +27,7 @@ export function useVc(notify: (message: string, ok?: boolean) => void): VcState 
   const [doc, setDoc] = useState<VcReportDocument | null>(null)
   const [docLang, setDocLang] = useState<Lang | null>(null)
   const [origin, setOrigin] = useState<ConsoleOrigin | null>(null)
+  const [sent, setSent] = useState<{ path: string; up: ConsoleUpload } | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
 
@@ -49,5 +54,5 @@ export function useVc(notify: (message: string, ok?: boolean) => void): VcState 
     [notify, path],
   )
 
-  return { path, doc, docLang, origin, error, busy, check }
+  return { path, doc, docLang, origin, sent, setSent, error, busy, check }
 }

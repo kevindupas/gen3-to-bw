@@ -81,9 +81,11 @@ const de: Dict = {
   },
 
   nav: {
-    transfer: 'Transfer',
+    home: 'Start',
+    vcSteps: ['Dein Spielstand', 'Prüfung', 'An den 3DS senden'],
+    transfer: 'Gen 3 → Schwarz/Weiß',
     plugins: 'Plugins',
-    vc: 'Gen 1/2',
+    vc: 'Gen 1/2 → HOME',
     report: 'Bericht',
     help: 'Hilfe',
     settings: 'Optionen',
@@ -94,6 +96,29 @@ const de: Dict = {
       transfer: { label: 'Transfer', hint: 'Simulieren und schreiben' },
     },
     gen3Games: (x) => `${x} Gen-3-Spiele`,
+  },
+
+  home: {
+    title: 'Was möchtest du übertragen?',
+    gen3Title: 'Pokémon der 3. Gen. → Schwarz/Weiß',
+    gen3Games: 'Rubin, Saphir, Smaragd, Feuerrot, Blattgrün',
+    gen3Text:
+      'Statt Park der Freunde und Poképorter: Deine Pokémon kommen in deinen Schwarz/Weiß-Spielstand, genau wie auf dem offiziellen Weg.',
+    gen3Steps: [
+      'Füge deine Spielstände der 3. Gen. und deinen Schwarz/Weiß-Spielstand hinzu',
+      'Wähle die Pokémon',
+      'PokeHop schreibt den Schwarz/Weiß-Spielstand',
+    ],
+    vcTitle: 'Pokémon der 1./2. Gen. → HOME',
+    vcGames: 'Rot, Blau, Gelb, Gold, Silber, Kristall',
+    vcText:
+      'Bereitet deinen Spielstand für Poké Transporter vor, in der Virtual Console des 3DS. Danach schickt die Pokémon Bank sie nach HOME.',
+    vcSteps: [
+      'Füge deinen Game-Boy-Spielstand hinzu',
+      'PokeHop prüft jedes Pokémon',
+      'Sende ihn an die Virtual Console des 3DS',
+    ],
+    start: 'Loslegen',
   },
 
   help: {

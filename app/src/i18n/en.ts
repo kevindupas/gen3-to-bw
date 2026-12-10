@@ -97,9 +97,11 @@ const en = {
   },
 
   nav: {
-    transfer: 'Transfer',
+    home: 'Home',
+    vcSteps: ['Your save', 'Check', 'Send to the 3DS'],
+    transfer: 'Gen 3 → Black/White',
     plugins: 'Plugins',
-    vc: 'Gen 1/2',
+    vc: 'Gen 1/2 → HOME',
     report: 'Report',
     help: 'Help',
     settings: 'Settings',
@@ -110,6 +112,25 @@ const en = {
       transfer: { label: 'Transfer', hint: 'Simulate and write' },
     },
     gen3Games: (x: number) => `${x} Gen 3 games`,
+  },
+
+  home: {
+    title: 'What do you want to transfer?',
+    gen3Title: 'Gen 3 Pokémon → Black/White',
+    gen3Games: 'Ruby, Sapphire, Emerald, FireRed, LeafGreen',
+    gen3Text:
+      'Instead of Pal Park and Poké Transfer: your Pokémon go into your Black/White save, exactly as the official route would bring them.',
+    gen3Steps: [
+      'Add your Gen 3 saves and your Black/White save',
+      'Pick the Pokémon',
+      'PokeHop writes the Black/White save',
+    ],
+    vcTitle: 'Gen 1/2 Pokémon → HOME',
+    vcGames: 'Red, Blue, Yellow, Gold, Silver, Crystal',
+    vcText:
+      'Gets your save ready for Poké Transporter, on the 3DS Virtual Console. Then Pokémon Bank sends them to HOME.',
+    vcSteps: ['Add your Game Boy save', 'PokeHop checks every Pokémon', 'Send it to the 3DS Virtual Console'],
+    start: 'Start',
   },
 
   help: {

@@ -9,6 +9,7 @@ import { Rail, type Page } from './components/Rail'
 import { TransferShow } from './components/TransferShow'
 import { Alert, Button, Modal, Spinner, Toast, Toggle } from './components/ui'
 import { BwScreen } from './screens/BwScreen'
+import { HomeScreen } from './screens/HomeScreen'
 import { PokemonScreen } from './screens/PokemonScreen'
 import { PluginsScreen } from './screens/PluginsScreen'
 import { ReportScreen } from './screens/ReportScreen'
@@ -38,7 +39,7 @@ export default function App() {
   // Sprites are on by default; they can be turned off in the settings.
   const [sprites, setSprites] = useState(() => localStorage.getItem(SPRITES_KEY) !== '0')
   const [sounds, setSounds] = useState(soundsEnabled)
-  const [page, setPage] = useState<Page>('transfer')
+  const [page, setPage] = useState<Page>('home')
   const [help, setHelp] = useState(false)
   const [settings, setSettings] = useState(() => import.meta.env.DEV && !!import.meta.env.VITE_DEMO_SETTINGS)
 
@@ -130,9 +131,14 @@ export default function App() {
           <div data-tauri-drag-region className="h-8 shrink-0" />
           {/* Transfer steps */}
           <header data-tauri-drag-region className="flex shrink-0 items-start justify-center gap-3 pb-3">
-            {page !== 'transfer' ? (
+            {page === 'vc' ? (
+              <StepBar
+                steps={t.nav.vcSteps}
+                current={vc.sent && vc.sent.path === vc.path ? 3 : vc.doc ? 1 : 0}
+              />
+            ) : page !== 'transfer' ? (
               <div className="flex min-h-[46px] items-center text-[15px] font-semibold text-ink-100">
-                {page === 'plugins' ? t.nav.plugins : page === 'vc' ? t.vc.title : t.nav.report}
+                {page === 'plugins' ? t.nav.plugins : page === 'home' ? 'PokeHop' : t.nav.report}
               </div>
             ) : (
               <nav className="flex items-center gap-0.5 rounded-2xl border border-ink-700 bg-ink-900/85 p-1">
@@ -191,6 +197,7 @@ export default function App() {
           )}
 
           <main className="@container min-h-0 flex-1 overflow-hidden rounded-2xl border border-ink-700 bg-ink-950/60">
+            {page === 'home' && <HomeScreen onGen3={() => setPage('transfer')} onVc={() => setPage('vc')} />}
             {page === 'vc' && <VcScreen vc={vc} notify={app.notify} plugin3ds={app.plugin3ds} />}
             {page === 'plugins' && <PluginsScreen app={app} />}
             {page === 'report' && <ReportScreen notify={app.notify} dataLang={app.dataLang} />}
@@ -307,5 +314,40 @@ export default function App() {
         </Modal>
       )}
     </SpritesContext.Provider>
+  )
+}
+
+/**
+ * Steps of a page, shown like those of the Black/White transfer. `current`: index of the step in
+ * progress; `steps.length` once they are all done.
+ */
+function StepBar({ steps, current }: { steps: string[]; current: number }) {
+  return (
+    <nav className="flex items-center gap-0.5 rounded-2xl border border-ink-700 bg-ink-900/85 p-1">
+      {steps.map((label, i) => {
+        const active = i === current
+        const done = i < current
+        return (
+          <div key={label} className="flex items-center">
+            {i > 0 && <Icon name="chevron-right" size={14} className="mx-0.5 text-ink-500" />}
+            <div
+              aria-current={active ? 'step' : undefined}
+              className={`flex min-h-[38px] items-center gap-2 rounded-xl px-3.5 text-[14px] ${
+                active ? 'bg-ink-700 font-semibold text-ink-100' : 'text-ink-300'
+              }`}
+            >
+              <span
+                className={`flex h-[22px] w-[22px] items-center justify-center rounded-full text-[12px] font-semibold ${
+                  active ? 'bg-accent text-ink-950' : done ? 'bg-ok/20 text-ok' : 'bg-ink-800 text-ink-300'
+                }`}
+              >
+                {done ? <Icon name="check" size={13} strokeWidth={3} /> : i + 1}
+              </span>
+              <span className={active ? '' : 'hidden min-[1000px]:inline'}>{label}</span>
+            </div>
+          </div>
+        )
+      })}
+    </nav>
   )
 }

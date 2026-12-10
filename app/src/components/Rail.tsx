@@ -2,7 +2,7 @@ import { useT } from '../i18n'
 import { Icon, type IconName } from './Icon'
 import { Logo } from './Logo'
 
-export type Page = 'transfer' | 'vc' | 'plugins' | 'report'
+export type Page = 'home' | 'transfer' | 'vc' | 'plugins' | 'report'
 
 /** Icon rail (global actions), like the sidebar of a desktop app. */
 export function Rail({
@@ -18,13 +18,14 @@ export function Rail({
 }) {
   const t = useT().nav
   return (
-    <div className="flex w-[76px] shrink-0 flex-col">
+    <div className="flex w-[92px] shrink-0 flex-col">
       {/* Space for the macOS window buttons (built-in title bar), on the background: the window is dragged from here. */}
       <div data-tauri-drag-region className="h-8 shrink-0" />
       <nav className="flex min-h-0 flex-1 flex-col items-center gap-1 rounded-2xl border border-ink-700 bg-ink-900/85 py-3">
         <div className="mb-3">
           <Logo size={36} />
         </div>
+        <RailItem icon="home" label={t.home} active={page === 'home'} onClick={() => onPage('home')} />
         <RailItem
           icon="swap"
           label={t.transfer}
@@ -63,7 +64,7 @@ function RailItem({
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`flex w-[62px] flex-col items-center gap-1 rounded-xl py-2.5 text-[12px] leading-tight transition ${
+      className={`flex w-[80px] flex-col items-center gap-1 rounded-xl px-1 py-2.5 text-center text-[12px] leading-tight transition ${
         active ? 'bg-ink-800 text-accent' : 'text-ink-300 hover:bg-ink-850 hover:text-ink-100'
       }`}
     >

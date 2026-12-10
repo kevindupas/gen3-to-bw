@@ -40,8 +40,15 @@ export type IconName =
   | 'refresh'
   | 'play'
   | 'pokeball'
+  | 'home'
 
 const PATHS: Record<IconName, React.ReactNode> = {
+  home: (
+    <>
+      <path d="M4 11.2L12 4.5l8 6.7" />
+      <path d="M6.2 9.5v9.5a1 1 0 0 0 1 1h3.3v-5.5h3v5.5h3.3a1 1 0 0 0 1-1V9.5" />
+    </>
+  ),
   gameboy: (
     <>
       <rect x="5.5" y="2.5" width="13" height="19" rx="2" />
