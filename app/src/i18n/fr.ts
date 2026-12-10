@@ -4,7 +4,7 @@ import { numbers } from './lang'
 const n = numbers('fr')
 const pl = (x: number, one: string, many: string) => (x > 1 ? many : one)
 const s = (x: number) => pl(x, '', 's')
-const which = (p: ErrorParams) => (p.save === 'gen3' ? 'Save Gen 3' : 'Save Noir/Blanc')
+const which = (p: ErrorParams) => (p.save === 'gen3' ? 'Save 3G' : 'Save Noir/Blanc')
 
 const fr: Dict = {
   common: {
@@ -82,17 +82,17 @@ const fr: Dict = {
     settings: 'Réglages',
     steps: {
       saves: { label: 'Saves', hint: 'Choisir les fichiers' },
-      pokemon: { label: 'Pokémon Gen 3', hint: 'Trier et corriger' },
+      pokemon: { label: 'Pokémon 3G', hint: 'Trier et corriger' },
       bw: { label: 'Noir/Blanc', hint: 'Placer dans les boîtes' },
       transfer: { label: 'Transfert', hint: 'Simuler et écrire' },
     },
-    gen3Games: (x) => `${x} jeux Gen 3`,
+    gen3Games: (x) => `${x} jeux 3G`,
   },
 
   help: {
     title: 'Comment ça marche',
     steps: [
-      'Ajoute tes saves Gen 3 et la save Noir/Blanc extraite avec Checkpoint.',
+      'Ajoute tes saves 3G et la save Noir/Blanc extraite avec Checkpoint.',
       'Coche les Pokémon à transférer ; corrige ceux qui ont une CS ou une Lettre.',
       'Vérifie l’aperçu : une boîte par fournée de 30. Tu peux y libérer la boîte 1 et garder tes noms de boîtes.',
       'Simule, puis écris la save. Tes saves d’origine ne sont jamais modifiées.',
@@ -125,9 +125,9 @@ const fr: Dict = {
   },
 
   saves: {
-    gen3Title: 'Saves Gen 3',
+    gen3Title: 'Saves 3G',
     gen3Hint: 'Rubis, Saphir, Émeraude, Rouge Feu, Vert Feuille (128 Ko)',
-    gen3Drop: 'Dépose tes saves Gen 3 ici',
+    gen3Drop: 'Dépose tes saves 3G ici',
     addSave: 'Ajouter une save',
     pickSaves: 'Choisir des saves',
     bwTitle: 'Save Noir/Blanc',
@@ -142,9 +142,9 @@ const fr: Dict = {
     added: (game, trainer) => `${game} ajoutée${trainer ? ` · ${trainer}` : ''}`,
     addedMany: (games) => `${games.length} saves ajoutées : ${games.join(', ')}`,
     dropBwOnLeft: (file) => `« ${file} » est une save Noir/Blanc : placée à droite.`,
-    dropGen3OnRight: (files) => `${files.join(', ')} : save(s) Gen 3, placée(s) à gauche.`,
+    dropGen3OnRight: (files) => `${files.join(', ')} : save(s) 3G, placée(s) à gauche.`,
     dropOneBw: (file) => `Une seule save Noir/Blanc à la fois : « ${file} » est gardée.`,
-    dropUnknown: (files) => `Pas une save Gen 3 (128 Ko) ni Noir/Blanc (512 Ko) : ${files.join(', ')}`,
+    dropUnknown: (files) => `Pas une save 3G (128 Ko) ni Noir/Blanc (512 Ko) : ${files.join(', ')}`,
     alreadyListed: 'Cette save est déjà dans la liste.',
     alreadyLoaded: 'Cette save est déjà chargée.',
     gameSet: 'Jeu de la save précisé.',
@@ -164,10 +164,10 @@ const fr: Dict = {
 
   card: {
     destination: 'Destination',
-    gen3Save: 'Save Gen 3',
+    gen3Save: 'Save 3G',
     loading: 'Lecture…',
     loadingLong: 'Lecture en cours…',
-    readWithGen3: 'Lue avec les saves Gen 3.',
+    readWithGen3: 'Lue avec les saves 3G.',
     hide: 'Masquer',
     details: 'Détails',
     remove: 'Retirer',
@@ -216,7 +216,7 @@ const fr: Dict = {
     update: 'Mettre à jour la correction',
     edit: 'Modifier la correction',
     forget: 'Oublier les CS',
-    forgetHint: 'Effaceur de capacités du jeu Gen 3',
+    forgetHint: 'Effaceur de capacités du jeu 3G',
     relearnRequired: 'Réapprendre une attaque (obligatoire)',
     relearnOptional: 'Réapprendre une attaque (facultatif)',
     relearnRequiredHint: 'Il ne connaît que des CS : le jeu refuse d’effacer sa dernière attaque.',
@@ -224,17 +224,17 @@ const fr: Dict = {
     pickMove: 'Choisir une attaque…',
     noMove: 'Aucune, garder les autres attaques',
     takeMail: 'Reprendre la Lettre',
-    takeMailHint: 'Elle reste dans ta save Gen 3.',
+    takeMailHint: 'Elle reste dans ta save 3G.',
     before: 'Avant',
     after: 'Après',
     noMoves: 'Aucune attaque',
-    note: 'La correction s’applique à la copie transférée : ta save Gen 3 n’est pas modifiée. Le Pokémon est ensuite converti et vérifié par l’analyse de légalité, comme les autres. S’il ne passe pas, il reste refusé.',
+    note: 'La correction s’applique à la copie transférée : ta save 3G n’est pas modifiée. Le Pokémon est ensuite converti et vérifié par l’analyse de légalité, comme les autres. S’il ne passe pas, il reste refusé.',
     bulk: (x) => `Corriger ${n(x)} Pokémon`,
-    bulkTip: 'CS à oublier ou Lettre à retirer, sur une copie : ta save Gen 3 ne bouge pas.',
+    bulkTip: 'CS à oublier ou Lettre à retirer, sur une copie : ta save 3G ne bouge pas.',
     bulkTitle: (x) => `Corriger ${n(x)} Pokémon ?`,
     bulkConfirm: (x) => `Corriger les ${n(x)} Pokémon`,
     bulkText:
-      "Exactement ce que tu ferais dans le jeu Gen 3 : l'Effaceur de capacités pour les CS, et la Lettre reprise. Chaque Pokémon est ensuite reconverti et revérifié par l'analyse de légalité, comme les autres. Ta save Gen 3 n'est jamais modifiée.",
+      "Exactement ce que tu ferais dans le jeu 3G : l'Effaceur de capacités pour les CS, et la Lettre reprise. Chaque Pokémon est ensuite reconverti et revérifié par l'analyse de légalité, comme les autres. Ta save 3G n'est jamais modifiée.",
     forgets: (moves) => `oublie ${moves.join(', ')}`,
     removes: (mail) => `retire ${mail}`,
     done: (x) => `${n(x)} Pokémon corrigé${s(x)} : transférable${s(x)}.`,
@@ -294,7 +294,7 @@ const fr: Dict = {
   bw: {
     addSave: "Ajoute d'abord la save Noir/Blanc.",
     receives: 'Reçoit tes Pokémon',
-    noneTicked: "Aucun Pokémon coché : retourne à l'étape Pokémon Gen 3.",
+    noneTicked: "Aucun Pokémon coché : retourne à l'étape Pokémon 3G.",
     placed: (x, boxes, range) =>
       `<b>${n(x)} Pokémon</b> rangés dans <b>${boxes} boîte${s(boxes)} vide${s(boxes)}</b> (${range}).`,
     computing: 'Calcul du rangement…',
@@ -362,11 +362,11 @@ const fr: Dict = {
     nationalDex: 'Pokédex National',
     nationalDexOk: 'Débloqué.',
     nationalDexMissing: 'Pas encore débloqué : pense à le débloquer en jeu.',
-    from: (saves) => `Depuis ${saves > 1 ? `${saves} saves Gen 3` : 'la save Gen 3'}`,
+    from: (saves) => `Depuis ${saves > 1 ? `${saves} saves 3G` : 'la save 3G'}`,
     to: 'Vers',
     readyToGo: 'Pokémon prêts à partir',
     selected: 'Pokémon sélectionnés',
-    gen3: 'Gen 3',
+    gen3: '3G',
     gen4: '4G',
     gen5: '5G',
     palPark: 'Parc des Amis',
@@ -439,7 +439,7 @@ const fr: Dict = {
     restoreText: 'Sélectionne ce dossier puis Restore sur la cartouche.',
     checkTitle: 'Vérifie en jeu',
     checkText: (game) =>
-      `Lance le jeu et regarde tes boîtes : tes Pokémon Gen 3 sont dans ${game}. Le transfert est terminé.`,
+      `Lance le jeu et regarde tes boîtes : tes Pokémon 3G sont dans ${game}. Le transfert est terminé.`,
     laterTitle: 'Plus tard, si tu veux : Écarlate/Violet',
     laterText: 'Poké Transporter (voir plus bas), puis Pokémon Bank → HOME → Écarlate/Violet.',
     on3ds: 'Save déposée sur la 3DS',
@@ -530,9 +530,9 @@ const fr: Dict = {
     save_not_found: (p) => `${which(p)} introuvable : ${p.path}`,
     save_not_a_file: (p) => `${which(p)} : ce n'est pas un fichier (${p.path}).`,
     save_too_big: (p) => `${which(p)} : fichier trop gros pour une save (${p.path}).`,
-    no_gen3_save: () => 'Ajoute au moins une save Gen 3.',
+    no_gen3_save: () => 'Ajoute au moins une save 3G.',
     no_bw_save: () => 'Ajoute la save Noir/Blanc.',
-    same_save_twice: () => 'La même save est donnée en Gen 3 et en Noir/Blanc.',
+    same_save_twice: () => 'La même save est donnée en 3G et en Noir/Blanc.',
     unknown_game: (p) => `Jeu inconnu : ${p.game}`,
     invalid_save_path: () => 'Chemin de save invalide.',
     equals_in_file_name: () => 'Le nom du fichier ne doit pas contenir « = ».',
