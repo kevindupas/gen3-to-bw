@@ -41,6 +41,8 @@ export function TransferScreen({ app }: { app: AppState }) {
   const simulating = !!app.busy?.startsWith('Simulation')
   const count = s?.transferred ?? app.selected.size
   const tp = sim?.transporterPlan ?? null
+  const bwName = bw?.gameName ?? 'Noir/Blanc'
+  const box1 = tp?.box1Occupied ?? app.inventory?.bwBoxes?.[0]?.occupied.length ?? 0
   const movedTo = tp?.box1MovedTo ?? null
 
   const chooseOutput = async () => {
@@ -73,48 +75,35 @@ export function TransferScreen({ app }: { app: AppState }) {
           {/* ---- Colonne gauche : contrôles avant écriture ---- */}
           <aside className="space-y-4 @5xl:sticky @5xl:top-6 @5xl:order-2">
             <Card>
-              <h3 className="mb-3 text-[13px] font-semibold text-ink-200">Avant d'écrire</h3>
+              <h3 className="mb-3 text-[13px] font-semibold text-ink-200">Transfert vers {bwName}</h3>
               <ul className="space-y-2.5">
                 <Check
                   state={s ? 'ok' : 'todo'}
-                  title="Simulation"
-                  text={s ? 'Faite sur ta sélection actuelle.' : 'Rien n’est écrit pendant la simulation.'}
+                  title={s ? 'Pokémon prêts' : 'Simulation à lancer'}
+                  text={
+                    s
+                      ? `${s.transferred} Pokémon convertis et contrôlés.`
+                      : 'Elle contrôle tes Pokémon, sans rien écrire.'
+                  }
                 />
                 <Check
                   state={!s ? 'todo' : blocking ? 'bad' : 'ok'}
-                  title="Place dans les boîtes"
+                  title={blocking ? 'Pas assez de place' : 'Place dans les boîtes'}
                   text={
                     !s
-                      ? `À partir de la boîte ${app.startBox}.`
+                      ? 'Vérifiée pendant la simulation.'
                       : blocking
-                        ? `Il manque ${s.missing} emplacement${s.missing > 1 ? 's' : ''} : vide des boîtes entières en jeu.`
-                        : tp
-                          ? `${tp.passCount} boîte${tp.passCount > 1 ? 's' : ''} vide${tp.passCount > 1 ? 's' : ''} remplie${tp.passCount > 1 ? 's' : ''}. Tes Pokémon déjà présents sont gardés.`
-                          : 'Boîtes entièrement vides uniquement.'
-                  }
-                />
-                {movedTo && (
-                  <Check
-                    state="ok"
-                    title="Boîte 1"
-                    text={`Ses ${tp!.box1Occupied} Pokémon vont dans la boîte ${movedTo}, inchangés.`}
-                  />
-                )}
-                <Check
-                  state={nationalDex === null ? 'todo' : nationalDex ? 'ok' : 'bad'}
-                  title="Pokédex National"
-                  text={
-                    nationalDex === false
-                      ? 'Non débloqué : le Labo de Poké Transfert est fermé en jeu.'
-                      : 'Débloqué : le Labo de Poké Transfert est accessible.'
+                        ? `Il manque ${s.missing} place${s.missing > 1 ? 's' : ''} : décoche des Pokémon, ou vide des boîtes entières en jeu.`
+                        : movedTo
+                          ? `Il y a la place. Tes ${box1} Pokémon de la boîte 1 vont dans la boîte ${movedTo}.`
+                          : `Il y a la place. Tes Pokémon déjà dans ${bwName} ne bougent pas.`
                   }
                 />
                 <Check
                   state="ok"
-                  title="Saves d’origine"
-                  text="Jamais modifiées, copiées avant chaque traitement."
+                  title="Tes saves sont protégées"
+                  text="L’appli écrit un nouveau fichier et le vérifie. Tes saves d’origine ne changent pas."
                 />
-                <Check state="ok" title="Vérification" text="La save écrite est relue Pokémon par Pokémon." />
               </ul>
             </Card>
 
@@ -144,6 +133,35 @@ export function TransferScreen({ app }: { app: AppState }) {
               )}
             </div>
             {note && <Alert tone="warn">{note}</Alert>}
+
+            <Card>
+              <h3 className="text-[13px] font-semibold text-ink-200">
+                Pour la suite : vers la Banque Pokémon
+              </h3>
+              <p className="mt-1 text-[12px] leading-snug text-ink-300">
+                Facultatif, une fois tes Pokémon dans {bwName}. Ça ne change rien au transfert.
+              </p>
+              <ul className="mt-3 space-y-3">
+                <Check
+                  state={tp?.passes[0]?.box === 1 || box1 === 0 ? 'ok' : 'warn'}
+                  title="Boîte 1"
+                  text={
+                    tp?.passes[0]?.box === 1
+                      ? 'Prête : elle ne contiendra que des Pokémon transférés. Poké Transporter envoie toute la boîte 1.'
+                      : box1 > 0
+                        ? `Elle contient déjà ${box1} Pokémon, et Poké Transporter envoie toute la boîte 1. Le moment venu, range-les ailleurs en jeu, ou coche « Libérer la boîte 1 » à l’étape 3.`
+                        : 'Vide : tu y mettras les Pokémon à envoyer avec Poké Transporter.'
+                  }
+                />
+                {nationalDex !== null && nationalDex !== undefined && (
+                  <Check
+                    state={nationalDex ? 'ok' : 'warn'}
+                    title="Pokédex National"
+                    text={nationalDex ? 'Débloqué.' : 'Pas encore débloqué : pense à le débloquer en jeu.'}
+                  />
+                )}
+              </ul>
+            </Card>
           </aside>
 
           {/* ---- Colonne droite : résultat ---- */}
