@@ -3,6 +3,7 @@ import { open } from '@tauri-apps/plugin-dialog'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, errorMessage } from '../api'
 import type { SaveSummary } from '../bindings/SaveSummary'
+import { Cartridges } from '../components/Cartridges'
 import { ConsoleModal } from '../components/ConsoleModal'
 import { Icon } from '../components/Icon'
 import { SaveCard } from '../components/SaveCard'
@@ -123,6 +124,7 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
       <div className="grid grid-cols-1 gap-4 @5xl:min-h-0 @5xl:flex-1 @5xl:grid-cols-[1fr_auto_1fr] @5xl:gap-5">
         {/* Gauche : saves 3G */}
         <Column
+          kind="gba"
           title="Saves 3G"
           hint="Rubis, Saphir, Émeraude, Rouge Feu, Vert Feuille (128 Ko)"
           active={hover === 'gen3'}
@@ -172,6 +174,7 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
 
         {/* Droite : save Noir/Blanc */}
         <Column
+          kind="ds"
           title="Save Noir/Blanc"
           hint="Noir, Blanc, Noir 2, Blanc 2 (512 Ko)"
           active={hover === 'bw'}
@@ -229,6 +232,7 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
 }
 
 function Column({
+  kind,
   title,
   hint,
   active,
@@ -237,6 +241,7 @@ function Column({
   emptyText,
   children,
 }: {
+  kind: 'gba' | 'ds'
   title: string
   hint: string
   active: boolean
@@ -261,13 +266,13 @@ function Column({
       <div className="space-y-4 p-4 @5xl:min-h-0 @5xl:flex-1 @5xl:overflow-y-scroll @5xl:p-5">
         {empty ? (
           <div
-            className={`flex h-full min-h-[220px] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed text-center transition ${
+            className={`flex h-full min-h-[220px] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed py-5 text-center transition ${
               active ? 'border-accent text-accent' : 'border-ink-600 text-ink-300'
             }`}
           >
-            <Icon name="download" size={36} strokeWidth={1.6} />
-            <span className="font-medium">{emptyText}</span>
-            <span className="text-[12px]">ou utilise le bouton en haut à droite</span>
+            <Cartridges kind={kind} active={active} />
+            <span className="mt-2 text-[16px] font-medium">{emptyText}</span>
+            <span className="text-[13px]">ou utilise le bouton en haut à droite</span>
           </div>
         ) : (
           children
