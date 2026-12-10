@@ -44,6 +44,9 @@ public static class Program
 
     private static int Run(CliOptions o)
     {
+        if (o.Mode == "vc")
+            return RunVc(o);
+
         var gen3 = o.ResolveGen3Paths();
         bool needsBw = o.Mode != "list" || o.BwExplicit;
         if (needsBw && !File.Exists(o.BwPath))
@@ -116,6 +119,56 @@ public static class Program
         var final = Report.Write(Report.FromPlan("apply", plan, backupDir, result), o.OutDir);
         Emit(o, final);
         return result.Verified ? ExitOk : ExitBlocked;
+    }
+
+    /// <summary>Read-only check of a Gen 1/2 save for Poké Transporter: nothing is written, except the backup.</summary>
+    private static int RunVc(CliOptions o)
+    {
+        var path = o.SavePath!;
+        if (!File.Exists(path))
+            throw new SaveLoadException(Texts.T("error.fileNotFound", path));
+        var backupDir = Backup.CopyInputs(o.BackupsDir, [path]);
+        Log(o, Texts.T("cli.backup", backupDir));
+
+        var doc = VirtualConsole.Check(path) with { BackupDir = backupDir };
+        if (o.Json)
+        {
+            Console.WriteLine(Report.ToJson(doc));
+            return ExitOk;
+        }
+
+        var s = doc.Save;
+        Console.WriteLine("• " + Texts.Pair(s.Id, Texts.Join([s.GameName, $"{s.TrainerName} ({s.Tid:00000})", s.Language, s.PlayTime, Texts.T("count.pokemon", s.PokemonCount)])));
+        Console.WriteLine(Texts.T("cli.vcTransferGame", doc.TransferGameName, s.Language));
+
+        var sum = doc.Summary;
+        Console.WriteLine("\n" + Texts.Pair(Texts.T("cli.vcBox1"), Texts.Join([Texts.T("count.pokemon", sum.Box1Total), Texts.N("count.transferable", sum.Box1Ok), Texts.N("count.refused", sum.Box1Refused)])));
+        foreach (var m in doc.Mons.Where(m => m.InBox1))
+            PrintVcMon(m);
+        var others = doc.Mons.Where(m => !m.InBox1).ToList();
+        if (others.Count > 0)
+        {
+            Console.WriteLine("\n" + Texts.T("cli.vcOthers"));
+            foreach (var m in others)
+                PrintVcMon(m);
+        }
+        Console.WriteLine("\n" + Texts.T("cli.vcNote"));
+        foreach (var w in doc.Warnings)
+            Console.WriteLine($"\n⚠️  {w}");
+        return ExitOk;
+    }
+
+    private static void PrintVcMon(VcMon m)
+    {
+        var badge = m.Status == MonStatus.Refused ? "❌" : "  ";
+        var line = $"  {badge} {Pad(m.Id, 22)} {Pad(m.Info.SpeciesName, 12)} {Texts.T("common.level", $"{m.Info.Level,3}")}{(m.Info.IsShiny ? " ✨" : "")}";
+        if (m.Reasons.Count > 0)
+            line += "  → " + m.Reasons[0].Message;
+        else if (m.Transported is { } t)
+            line += "  → " + Texts.T("cli.vcBecomes", t.Nature, t.Ability) + (t.HiddenAbility ? " " + Texts.T("cli.vcHidden") : "");
+        Console.WriteLine(line);
+        foreach (var r in m.Reasons.Skip(1))
+            Console.WriteLine($"       → {r.Message}");
     }
 
     private static void Emit(CliOptions o, ReportDocument doc)
@@ -213,6 +266,8 @@ public sealed class CliOptions
     public string? Output { get; private set; }
     public string BackupsDir { get; private set; } = "backups";
     public string? From { get; private set; }
+    /// <summary>Gen 1/2 save checked by the <c>vc</c> mode.</summary>
+    public string? SavePath { get; private set; }
     public HashSet<string>? Only { get; private set; }
     public int StartBox { get; private set; } = EngineOptions.DefaultStartBox;
     public bool FreeBox1 { get; private set; }
@@ -234,6 +289,7 @@ public sealed class CliOptions
             ("list", Texts.T("help.list")),
             ("plan", Texts.T("help.plan")),
             ("apply", Texts.T("help.apply")),
+            ("vc", Texts.T("help.vc")),
         ];
         (string Syntax, string Description)[] options =
         [
@@ -241,6 +297,7 @@ public sealed class CliOptions
             ($"--gen3 {file}", Texts.T("help.gen3")),
             ($"--from {file}", Texts.T("help.from")),
             ($"--bw {file}", Texts.T("help.bw")),
+            ($"--save {file}", Texts.T("help.save")),
             ($"--out {folder}", Texts.T("help.out")),
             ($"--output {file}", Texts.T("help.output")),
             ($"--backups {folder}", Texts.T("help.backups")),
@@ -311,7 +368,7 @@ public sealed class CliOptions
 
             switch (a)
             {
-                case "list" or "plan" or "apply": SetMode(a); break;
+                case "list" or "plan" or "apply" or "vc": SetMode(a); break;
                 case "--dry-run": SetMode("plan"); break;
                 case "--apply": SetMode("apply"); break;
                 case "-h" or "--help": o.Help = true; break;
@@ -321,6 +378,7 @@ public sealed class CliOptions
                 case "--gen3-dir": o.Gen3Dir = Next(); break;
                 case "--from": o.From = Next(); break;
                 case "--bw": o.BwPath = Next(); o.BwExplicit = true; break;
+                case "--save": o.SavePath = Next(); break;
                 case "--gen3": o.Gen3Files.Add(Next()); break;
                 case "--out": o.OutDir = Next(); break;
                 case "--journal": o.JournalPath = Next(); break;
@@ -345,6 +403,10 @@ public sealed class CliOptions
                     throw new UsageException(Texts.T("usage.unknownArgument", a));
             }
         }
+        if (o.Mode == "vc" && o.SavePath is null && !o.Help)
+            throw new UsageException(Texts.T("usage.vcNeedsSave"));
+        if (o.Mode != "vc" && o.SavePath is not null)
+            throw new UsageException(Texts.T("usage.saveOnlyVc"));
         return o;
     }
 

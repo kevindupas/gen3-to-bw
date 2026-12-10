@@ -37,6 +37,9 @@ pokehop plan --json --lang en --gen3 … --bw … --selection selection.json --s
 
 # Writing
 pokehop apply --json --lang en --yes --gen3 … --bw … --selection selection.json --start-box 2 --journal journal.json --output <bw_modified.sav> --out … --backups …
+
+# Gen 1/2 save checked for Poké Transporter (read only): VcReportDocument
+pokehop vc --json --lang en --save <file.sav> --backups <folder>
 ```
 
 `--journal`: local journal of the Pokémon already transferred. The ones it contains are duplicates (code `already_transferred`); after a verified `apply`, the written Pokémon are added to it. The app uses `~/Documents/pokehop/journal.json`. The key is PID + TID + SID; `sourceId` and `speciesName` are informational, so journals written by schema version 1 still work.
@@ -160,6 +163,7 @@ An impossible fix (move outside the list, nothing to fix) refuses the Pokémon w
 | `already_in_bw` | already in the Black/White save |
 | `already_transferred` | already transferred by a previous run (`--journal` journal) |
 | `invalid_fix` | requested fix not allowed |
+| `held_item` | `vc` mode: holds an item (Poké Transporter refuses it) |
 
 ### `FixOptions`
 
@@ -200,3 +204,28 @@ Poké Transporter only sends box 1 of Black/White (30 Pokémon). The Pokémon ar
 ### `ApplyInfo`
 
 `{ outputPath, sha256, written, verified, verificationErrors: string[] }`.
+
+## `VcReportDocument`
+
+Output of `vc`: a Gen 1/2 save (Red, Green, Blue, Yellow, Gold, Silver, Crystal) checked for the route 3DS Virtual Console → Poké Transporter → Pokémon Bank. Nothing is written, except the backup of the save.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `schemaVersion` | `number` | `2` |
+| `mode` | `string` | `"vc"` |
+| `generatedAt` | `string` | ISO 8601 date |
+| `save` | `SaveSummary` | `kind` = `gen1` or `gen2`; `language` = language of the Virtual Console game (guessed from the Pokémon names, except Japanese) |
+| `transferGame`, `transferGameName` | `string` | origin game written by Poké Transporter (code `RD`, `GN`, `BU`, `YW`, `GD`, `SI`, `C`, and its localised name) |
+| `mons` | `VcMon[]` | party, then boxes |
+| `summary` | `{ total, ok, refused, box1Total, box1Ok, box1Refused }` | counts |
+| `warnings` | `string[]` | |
+| `backupDir` | `string` | backup folder |
+
+### `VcMon`
+
+`{ id, source, info, status, reasons, inBox1, transported }`. `id`, `source`, `info` and `reasons` are the same as in `MonResult`; `status` is `ok` or `refused`.
+
+- `inBox1`: Poké Transporter only sends box 1, so only these Pokémon leave on the next trip.
+- `transported`: what Poké Transporter makes of it, `{ speciesName, level, nature, ability, hiddenAbility, isShiny, guaranteedPerfectIvs }`, or `null` for an Egg. The other IVs are random.
+
+The checks: Egg (`egg`), held item (`held_item`, Gen 2), `LegalityAnalysis` in the original game under the Virtual Console rules, then on the Pokémon as Poké Transporter converts it (`illegal`), and the conversion itself (`conversion_anomaly`).

@@ -78,6 +78,31 @@ public static class SaveLoader
     }
 
     /// <summary>
+    /// Loads a Gen 1 or Gen 2 save (Red, Green, Blue, Yellow, Gold, Silver, Crystal), from the cartridge
+    /// or from the 3DS Virtual Console. Korean Gold/Silver is refused: it never had a Virtual Console release.
+    /// </summary>
+    public static LoadedSave LoadGb(string path)
+    {
+        var (sav, bytes) = Load(path);
+        if (sav is not (SAV1 or SAV2))
+            throw new SaveLoadException(Texts.T("error.notGb", path, Describe(sav)));
+        if (sav is SAV2 { Korean: true })
+            throw new SaveLoadException(Texts.T("error.gbKorean", path));
+        if (!sav.ChecksumsValid)
+            throw new SaveLoadException(Texts.T("error.gbChecksums", path));
+
+        int count = sav.PartyCount;
+        for (int b = 0; b < sav.BoxCount; b++)
+            for (int s = 0; s < sav.BoxSlotCount; s++)
+                if (sav.GetBoxSlotAtIndex(b, s).Species != 0)
+                    count++;
+
+        bool ambiguous = sav.Version is GameVersion.RBY or GameVersion.RB or GameVersion.GS;
+        var summary = BuildSummary(path, sav is SAV1 ? "gen1" : "gen2", sav, ambiguous, languageDetected: true, count, bytes);
+        return new LoadedSave(sav, summary, bytes);
+    }
+
+    /// <summary>
     /// The 14 main sectors (party, boxes, progress) must be valid, otherwise the save is refused.
     /// The extra sectors (Hall of Fame, e-Reader, recorded battle) contain no transferable Pokémon:
     /// an invalid checksum there only gives a warning.
@@ -240,6 +265,15 @@ public static class GameNames
         GameVersion.W => Texts.T("game.white"),
         GameVersion.B2 => Texts.T("game.black2"),
         GameVersion.W2 => Texts.T("game.white2"),
+        GameVersion.RD => Texts.T("game.red"),
+        GameVersion.GN => Texts.T("game.green"),
+        GameVersion.BU => Texts.T("game.blue"),
+        GameVersion.YW => Texts.T("game.yellow"),
+        GameVersion.RB or GameVersion.RBY => Texts.T("game.redBlue"),
+        GameVersion.GD => Texts.T("game.gold"),
+        GameVersion.SI => Texts.T("game.silver"),
+        GameVersion.GS => Texts.T("game.goldSilver"),
+        GameVersion.C => Texts.T("game.crystal"),
         _ => v.ToString(),
     };
 }

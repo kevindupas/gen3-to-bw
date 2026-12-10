@@ -31,6 +31,8 @@ public static class ReasonCode
     public const string AlreadyTransferred = "already_transferred";
     /// <summary>Requested fix not allowed (see <see cref="Fixes"/>).</summary>
     public const string InvalidFix = "invalid_fix";
+    /// <summary>Gen 2: Poké Transporter refuses a Pokémon holding an item.</summary>
+    public const string HeldItem = "held_item";
 }
 
 public sealed record Reason(string Code, string Message, IReadOnlyList<string>? Details = null);

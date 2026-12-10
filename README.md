@@ -71,6 +71,7 @@ saves/bw.sav                  Black/White save extracted with Checkpoint
 | `pokehop list` | Inventory of the Gen 3 saves (eggs, HMs and Mail already flagged) |
 | `pokehop plan` | Full simulation: conversion, legality, duplicates, placement. **No save written.** (default mode) |
 | `pokehop apply` | Same as `plan`, then writes `out/bw_modified.sav` after confirmation |
+| `pokehop vc --save <file>` | Gen 1/2 save (Red, Blue, Yellow, Gold, Silver, Crystal): checks which Pokémon Poké Transporter will send from the 3DS Virtual Console, and what they become. **Read only.** |
 
 Options:
 
