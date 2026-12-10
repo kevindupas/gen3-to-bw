@@ -2,17 +2,23 @@
 import type { ConsoleBackup } from "./ConsoleBackup";
 
 /**
- * A Black/White game found in the Checkpoint backups.
+ * A game found in the Checkpoint backups.
  */
 export type ConsoleGame = { 
 /**
- * Checkpoint folder of the game, for example `IRBF POKEMON B`.
+ * Checkpoint folder of the game, for example `IRBF POKEMON B` or `0x01728 Pokémon Crystal`.
  */
 folder: string, 
 /**
- * Game code (`IRBF`) and game (`B`, `W`, `B2`, `W2`).
+ * Game code (`IRBF`, or the Virtual Console title's unique id `0x01728`) and game (`B`, `W`,
+ * `B2`, `W2`, or `RD`, `GN`, `BU`, `YW`, `GD`, `SI`, `C`).
  */
 code: string, game: string, 
+/**
+ * Language of a Virtual Console game (`ja`, `en`, `fr`, `de`, `it`, `es`, `ko`). `None` for
+ * a cartridge: its save says it.
+ */
+language?: string, 
 /**
  * Backups, newest first.
  */

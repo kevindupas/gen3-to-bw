@@ -530,6 +530,22 @@ const fr: Dict = {
     ],
     oneWay: 'Sans retour : une fois envoyés, les Pokémon ne reviennent jamais dans le jeu Game Boy.',
     checked: (game: string, trainer: string) => `Save ${game} de ${trainer} vérifiée.`,
+    from3ds: 'Depuis la 3DS',
+    send: 'Envoyer sur la 3DS',
+    fromConsole: (backup: string) => `Depuis la 3DS : sauvegarde Checkpoint ${backup}`,
+    none: 'Aucune sauvegarde de jeu 1G/2G Console virtuelle dans Checkpoint. Lance le jeu une fois, sauvegarde-le (Checkpoint → ton jeu → Backup), puis reconnecte-toi.',
+    sendTitle: 'Mettre cette save dans un jeu Console virtuelle',
+    sendIntro:
+      'Sur la 3DS : installe le jeu Console virtuelle, lance-le une fois, sauvegarde-le avec <b>Checkpoint</b>, puis lance <b>ftpd</b>. PokeHop copie cette sauvegarde dans un nouveau dossier avec ta save dedans : rien n’est écrasé sur la 3DS.',
+    sendNone:
+      'Aucun jeu Console virtuelle pour cette save dans Checkpoint. Il faut le même jeu (Rouge, Bleu et Vert vont ensemble, Or et Argent aussi) et une sauvegarde faite avec Checkpoint.',
+    incompatible: (names: string) => `Pas pour cette save : ${names}`,
+    langMismatch: (game: string, save: string) =>
+      `Ce jeu est en ${game}, tes Pokémon semblent en ${save}. Poké Transporter écrit la langue du jeu : prends celui dans la langue de ta cartouche.`,
+    sendButton: 'Envoyer dans ce jeu',
+    sent: (backup: string) =>
+      `Envoyée et vérifiée : sauvegarde <c>${backup}</c>. Sur la 3DS : Checkpoint → le jeu → <c>${backup}</c> → Restore.`,
+    sentToast: (backup: string) => `Save envoyée sur la 3DS : sauvegarde ${backup}.`,
     fileFilter: 'Saves',
   },
 
@@ -617,6 +633,13 @@ const fr: Dict = {
     console_folder_exists: (p) => `Le dossier ${p.backup} existe déjà sur la 3DS : rien n'est écrasé.`,
     read_back_mismatch: (p) =>
       `La save relue sur la 3DS diffère de celle envoyée (${p.read} au lieu de ${p.sent}). N'utilise pas la sauvegarde ${p.backup} dans Checkpoint.`,
+    reads_differ: (p) => `Deux lectures de ${p.path} diffèrent : vérifie le Wi-Fi et réessaie.`,
+    not_vc_game: (p) => `${p.folder} n’est pas un jeu 1G/2G Console virtuelle.`,
+    vc_save_size: (p) =>
+      `Ce fichier fait ${p.size} octets : une save Game Boy fait 32 Ko (64 Ko pour Or, Argent et Cristal japonais). Rien n’est envoyé.`,
+    vc_game_mismatch: () => `Cette save ne va pas dans ce jeu. Rien n’est envoyé.`,
+    vc_backup_unexpected: (p) =>
+      `La sauvegarde ${p.backup} n’est pas une sauvegarde Console virtuelle simple. Rien n’est envoyé.`,
   },
 }
 

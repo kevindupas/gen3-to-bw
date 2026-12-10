@@ -45,6 +45,11 @@ export const api = {
   consoleDownload: (origin: ConsoleOrigin) => invoke<ConsoleDownload>('console_download', { origin }),
   consoleUpload: (origin: ConsoleOrigin, path: string) =>
     invoke<ConsoleUpload>('console_upload', { origin, path }),
+  consoleListVc: (address: string) => invoke<ConsoleGame[]>('console_list_vc', { address }),
+  consoleDownloadVc: (origin: ConsoleOrigin) => invoke<ConsoleDownload>('console_download_vc', { origin }),
+  /** `game` and `language`: Poké Transporter's game and language for the save (from its check). */
+  consoleUploadVc: (origin: ConsoleOrigin, path: string, game: string, language: string) =>
+    invoke<ConsoleUpload>('console_upload_vc', { origin, path, game, language }),
   sprite: (species: number, shiny: boolean, animated = false) =>
     invoke<string | null>('sprite', { species, shiny, animated }),
 }

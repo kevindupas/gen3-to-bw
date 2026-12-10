@@ -27,6 +27,8 @@ const SAVES_DIR: &str = "/3ds/Checkpoint/saves";
 /// Size of a Black/White or Black 2/White 2 save.
 const SAVE_SIZE: usize = 0x80000;
 pub const DEFAULT_PORT: u16 = 5000;
+/// The save of a Game Boy Virtual Console game, in its save archive.
+const VC_SAVE: &str = "sav.dat";
 
 /// A Checkpoint backup (a folder holding the `.sav`).
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -40,16 +42,22 @@ pub struct ConsoleBackup {
     pub size: u32,
 }
 
-/// A Black/White game found in the Checkpoint backups.
+/// A game found in the Checkpoint backups.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct ConsoleGame {
-    /// Checkpoint folder of the game, for example `IRBF POKEMON B`.
+    /// Checkpoint folder of the game, for example `IRBF POKEMON B` or `0x01728 Pokémon Crystal`.
     pub folder: String,
-    /// Game code (`IRBF`) and game (`B`, `W`, `B2`, `W2`).
+    /// Game code (`IRBF`, or the Virtual Console title's unique id `0x01728`) and game (`B`, `W`,
+    /// `B2`, `W2`, or `RD`, `GN`, `BU`, `YW`, `GD`, `SI`, `C`).
     pub code: String,
     pub game: String,
+    /// Language of a Virtual Console game (`ja`, `en`, `fr`, `de`, `it`, `es`, `ko`). `None` for
+    /// a cartridge: its save says it.
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub language: Option<String>,
     /// Backups, newest first.
     pub backups: Vec<ConsoleBackup>,
 }
@@ -109,6 +117,103 @@ pub fn bw_game(code: &str) -> Option<&'static str> {
         "IRD" => Some("W2"),
         _ => None,
     }
+}
+
+/// Gen 1/2 Virtual Console titles: unique id (title id `00040000_00XXXX00`), game, language.
+const VC_TITLES: &[(u32, &str, &str)] = &[
+    (0x170C, "RD", "ja"),
+    (0x170D, "GN", "ja"),
+    (0x170E, "BU", "ja"),
+    (0x170F, "YW", "ja"),
+    (0x1710, "RD", "en"),
+    (0x1711, "BU", "en"),
+    (0x1712, "YW", "en"),
+    (0x1713, "RD", "de"),
+    (0x1714, "BU", "de"),
+    (0x1715, "YW", "de"),
+    (0x1716, "RD", "fr"),
+    (0x1717, "BU", "fr"),
+    (0x1718, "YW", "fr"),
+    (0x1719, "RD", "es"),
+    (0x171A, "BU", "es"),
+    (0x171B, "YW", "es"),
+    (0x171C, "RD", "it"),
+    (0x171D, "BU", "it"),
+    (0x171E, "YW", "it"),
+    (0x1723, "GD", "ja"),
+    (0x1724, "SI", "ja"),
+    (0x1725, "C", "ja"),
+    (0x1726, "GD", "en"),
+    (0x1727, "SI", "en"),
+    (0x1728, "C", "en"),
+    (0x1729, "GD", "de"),
+    (0x172A, "SI", "de"),
+    (0x172B, "C", "de"),
+    (0x172C, "GD", "fr"),
+    (0x172D, "SI", "fr"),
+    (0x172E, "C", "fr"),
+    (0x172F, "GD", "es"),
+    (0x1730, "SI", "es"),
+    (0x1731, "C", "es"),
+    (0x1732, "GD", "it"),
+    (0x1733, "SI", "it"),
+    (0x1734, "C", "it"),
+    (0x1735, "GD", "ko"),
+    (0x1736, "SI", "ko"),
+];
+
+/// Gen 1/2 Virtual Console game from its Checkpoint folder, `0x01728 Pokémon Crystal`
+/// (Checkpoint writes `0x%05X `, the unique id): (code `0x01728`, game, language).
+pub fn vc_game(folder: &str) -> Option<(&str, &'static str, &'static str)> {
+    let code = folder.get(..7)?;
+    if !code.starts_with("0x") || folder.as_bytes().get(7) != Some(&b' ') {
+        return None;
+    }
+    let id = u32::from_str_radix(&code[2..], 16).ok()?;
+    VC_TITLES
+        .iter()
+        .find(|(u, _, _)| *u == id)
+        .map(|(_, g, l)| (code, *g, *l))
+}
+
+/// Can a save whose Poké Transporter game is `save_game` go into the Virtual Console game
+/// `title_game`? Red, Green and Blue share one save format, so do Gold and Silver; Yellow and
+/// Crystal only go into themselves. Japanese saves only go into Japanese games, and the others
+/// only into the others (the layouts differ). Korean games are refused, like their saves.
+pub fn vc_compatible(title_game: &str, title_lang: &str, save_game: &str, save_lang: &str) -> bool {
+    let group = |g: &str| match g {
+        "RD" | "GN" | "BU" => 1,
+        "YW" => 2,
+        "GD" | "SI" => 3,
+        "C" => 4,
+        _ => 0,
+    };
+    title_lang != "ko"
+        && (title_lang == "ja") == (save_lang == "ja")
+        && group(title_game) != 0
+        && group(title_game) == group(save_game)
+}
+
+/// Size of a Game Boy save without what an emulator or the Virtual Console adds at the end
+/// (real-time clock data, up to 0x30 bytes): 32 KB, or 64 KB for Japanese Gold/Silver/Crystal.
+fn gb_main_size(len: usize) -> Option<usize> {
+    let main = len & !0x3F;
+    let extra = len - main;
+    ([0x8000, 0x10000].contains(&main)
+        && (extra == 0 || (0x0C..=0x30).contains(&extra) || extra == 0x07))
+        .then_some(main)
+}
+
+fn vc_size_error(len: usize, sent: bool) -> AppError {
+    AppError::keyed(
+        "security",
+        ErrorKey::VcSaveSize,
+        &[("size", &len)],
+        format!(
+            "This file is {len} bytes: a Game Boy save is 32 KB (64 KB for Japanese Gold, Silver and Crystal).{}",
+            if sent { " Nothing is sent." } else { "" }
+        ),
+    )
 }
 
 /// `host` or `host:port` (port 5000 by default, ftpd's own). IPv4 preferred.
@@ -195,6 +300,33 @@ fn entries(ftp: &mut FtpStream, dir: &str) -> Result<Vec<(String, bool, usize)>,
 
 /// Black/White games and their Checkpoint backups.
 pub fn list(address: &str) -> Result<Vec<ConsoleGame>, AppError> {
+    let found = list_games(
+        address,
+        |folder| {
+            let code: String = folder.chars().take(4).collect();
+            bw_game(&code).map(|g| (code, g, None))
+        },
+        |f| f.to_lowercase().ends_with(".sav"),
+    )?;
+    Ok(found)
+}
+
+/// Gen 1/2 Virtual Console games and their Checkpoint backups.
+pub fn list_vc(address: &str) -> Result<Vec<ConsoleGame>, AppError> {
+    list_games(
+        address,
+        |folder| vc_game(folder).map(|(code, game, lang)| (code.to_string(), game, Some(lang))),
+        |f| f.eq_ignore_ascii_case(VC_SAVE),
+    )
+}
+
+/// Games of `SAVES_DIR` that `game` recognises (code, game, language), with their backups that
+/// hold a file `is_save` accepts.
+fn list_games(
+    address: &str,
+    game: impl Fn(&str) -> Option<(String, &'static str, Option<&'static str>)>,
+    is_save: impl Fn(&str) -> bool,
+) -> Result<Vec<ConsoleGame>, AppError> {
     let mut ftp = connect(address)?;
     let games = entries(&mut ftp, SAVES_DIR).map_err(|_| {
         AppError::keyed(
@@ -206,8 +338,7 @@ pub fn list(address: &str) -> Result<Vec<ConsoleGame>, AppError> {
     })?;
     let mut out = Vec::new();
     for (folder, is_dir, _) in games {
-        let code: String = folder.chars().take(4).collect();
-        let Some(game) = bw_game(&code).filter(|_| is_dir) else {
+        let Some((code, game, language)) = game(&folder).filter(|_| is_dir) else {
             continue;
         };
         let mut backups = Vec::new();
@@ -216,10 +347,7 @@ pub fn list(address: &str) -> Result<Vec<ConsoleGame>, AppError> {
                 continue;
             }
             let files = entries(&mut ftp, &format!("{SAVES_DIR}/{folder}/{name}"))?;
-            if let Some((file, _, size)) = files
-                .into_iter()
-                .find(|(f, d, _)| !d && f.to_lowercase().ends_with(".sav"))
-            {
+            if let Some((file, _, size)) = files.into_iter().find(|(f, d, _)| !d && is_save(f)) {
                 backups.push(ConsoleBackup {
                     name,
                     file,
@@ -232,6 +360,7 @@ pub fn list(address: &str) -> Result<Vec<ConsoleGame>, AppError> {
             folder,
             code,
             game: game.to_string(),
+            language: language.map(str::to_string),
             backups,
         });
     }
@@ -361,6 +490,180 @@ pub fn upload(
     })
 }
 
+/// Downloads `path` twice: both reads must be identical (golden rule, also over Wi-Fi).
+fn retr_twice(ftp: &mut FtpStream, path: &str) -> Result<Vec<u8>, AppError> {
+    let a = ftp.retr_as_buffer(path).map_err(net)?.into_inner();
+    let b = ftp.retr_as_buffer(path).map_err(net)?.into_inner();
+    if a != b {
+        return Err(AppError::keyed(
+            "security",
+            ErrorKey::ReadsDiffer,
+            &[("path", &path)],
+            format!("Two reads of {path} differ: check the Wi-Fi and try again."),
+        ));
+    }
+    Ok(a)
+}
+
+/// Downloads the `sav.dat` of a Virtual Console backup to `dest_dir` (read twice, new timestamped
+/// file, nothing overwritten).
+pub fn download_vc(
+    origin: &ConsoleOrigin,
+    dest_dir: &Path,
+    stamp: &str,
+) -> Result<ConsoleDownload, AppError> {
+    for s in [&origin.folder, &origin.backup, &origin.file] {
+        check_name(s)?;
+    }
+    let (code, _, _) = vc_game(&origin.folder).ok_or_else(|| not_vc(&origin.folder))?;
+    let mut ftp = connect(&origin.address)?;
+    let data = retr_twice(
+        &mut ftp,
+        &remote(&origin.folder, &origin.backup, &origin.file),
+    )?;
+    ftp.quit().ok();
+    gb_main_size(data.len()).ok_or_else(|| vc_size_error(data.len(), false))?;
+    std::fs::create_dir_all(dest_dir).map_err(|e| AppError::new("io", e.to_string()))?;
+    let dest = dest_dir.join(format!("{stamp} {code} {}.sav", origin.backup));
+    if dest.exists() {
+        return Err(already_exists(&dest));
+    }
+    std::fs::write(&dest, &data).map_err(|e| AppError::new("io", e.to_string()))?;
+    Ok(ConsoleDownload {
+        path: dest.to_string_lossy().into_owned(),
+        sha256: sha256(&data),
+        origin: origin.clone(),
+    })
+}
+
+fn not_vc(folder: &str) -> AppError {
+    AppError::keyed(
+        "security",
+        ErrorKey::NotVcGame,
+        &[("folder", &folder)],
+        format!("{folder} is not a Gen 1/2 Virtual Console game."),
+    )
+}
+
+/// The `sav.dat` to send: the save's own data, then the end of the backup's `sav.dat` (what the
+/// Virtual Console keeps after the save, if anything), so the file keeps the size the game knows.
+fn vc_merge(local: &[u8], remote: &[u8]) -> Result<Vec<u8>, AppError> {
+    let main = gb_main_size(local.len()).ok_or_else(|| vc_size_error(local.len(), true))?;
+    let remote_main =
+        gb_main_size(remote.len()).ok_or_else(|| vc_size_error(remote.len(), true))?;
+    if main != remote_main {
+        return Err(vc_size_error(local.len(), true));
+    }
+    let mut out = local[..main].to_vec();
+    out.extend_from_slice(&remote[main..]);
+    Ok(out)
+}
+
+/// Puts a Gen 1/2 save into a Virtual Console game: copies the backup `origin.backup` of that game
+/// to a **new** Checkpoint backup folder (`pokehop-YYYYMMDD-HHMMSS`), its `sav.dat` replaced by
+/// `local`, then reads every file back and compares. Nothing is overwritten or deleted on the 3DS.
+/// `save_game` and `save_lang` are the game and language Poké Transporter would see for `local`.
+pub fn upload_vc(
+    origin: &ConsoleOrigin,
+    local: &Path,
+    save_game: &str,
+    save_lang: &str,
+    stamp: &str,
+) -> Result<ConsoleUpload, AppError> {
+    for s in [&origin.folder, &origin.backup, &origin.file] {
+        check_name(s)?;
+    }
+    let (_, title_game, title_lang) =
+        vc_game(&origin.folder).ok_or_else(|| not_vc(&origin.folder))?;
+    if !vc_compatible(title_game, title_lang, save_game, save_lang) {
+        return Err(AppError::keyed(
+            "security",
+            ErrorKey::VcGameMismatch,
+            &[("game", &title_game), ("save", &save_game)],
+            format!(
+                "This save ({save_game}) does not go into this game ({title_game}). Nothing is sent."
+            ),
+        ));
+    }
+    let data = std::fs::read(local).map_err(|e| AppError::new("io", e.to_string()))?;
+    gb_main_size(data.len()).ok_or_else(|| vc_size_error(data.len(), true))?;
+
+    let mut ftp = connect(&origin.address)?;
+    let game_dir = format!("{SAVES_DIR}/{}", origin.folder);
+    let src_dir = format!("{game_dir}/{}", origin.backup);
+    // The backup to copy: plain files only, the save among them.
+    let files = entries(&mut ftp, &src_dir)?;
+    if files.iter().any(|(_, d, _)| *d) || !files.iter().any(|(f, _, _)| *f == origin.file) {
+        return Err(AppError::keyed(
+            "security",
+            ErrorKey::VcBackupUnexpected,
+            &[("backup", &origin.backup)],
+            format!(
+                "The backup {} is not a plain Virtual Console backup. Nothing is sent.",
+                origin.backup
+            ),
+        ));
+    }
+    let mut out: Vec<(String, Vec<u8>)> = Vec::new();
+    for (name, _, _) in &files {
+        check_name(name)?;
+        let bytes = retr_twice(&mut ftp, &format!("{src_dir}/{name}"))?;
+        let bytes = if *name == origin.file {
+            vc_merge(&data, &bytes)?
+        } else {
+            bytes
+        };
+        out.push((name.clone(), bytes));
+    }
+
+    let backup = format!("pokehop-{stamp}");
+    let existing = entries(&mut ftp, &game_dir)?;
+    if existing.iter().any(|(n, _, _)| *n == backup) {
+        return Err(AppError::keyed(
+            "security",
+            ErrorKey::ConsoleFolderExists,
+            &[("backup", &backup)],
+            format!("The folder {backup} already exists on the 3DS: nothing is overwritten."),
+        ));
+    }
+    let dir = format!("{game_dir}/{backup}");
+    create_dir(&mut ftp, &dir)?;
+    for (name, bytes) in &out {
+        ftp.put_file(format!("{dir}/{name}"), &mut Cursor::new(bytes))
+            .map_err(net)?;
+    }
+    // Read back: every file on the SD card must be identical, byte for byte.
+    for (name, bytes) in &out {
+        let back = ftp
+            .retr_as_buffer(&format!("{dir}/{name}"))
+            .map_err(net)?
+            .into_inner();
+        let (sent, read) = (sha256(bytes), sha256(&back));
+        if sent != read {
+            ftp.quit().ok();
+            return Err(AppError::keyed(
+                "security",
+                ErrorKey::ReadBackMismatch,
+                &[("read", &read), ("sent", &sent), ("backup", &backup)],
+                format!(
+                    "The save read back from the 3DS differs from the one sent ({read} instead of {sent}). Don't use the backup {backup} in Checkpoint."
+                ),
+            ));
+        }
+    }
+    ftp.quit().ok();
+    let save = out
+        .iter()
+        .find(|(n, _)| *n == origin.file)
+        .map(|(_, b)| sha256(b))
+        .unwrap_or_default();
+    Ok(ConsoleUpload {
+        remote_path: format!("{dir}/{}", origin.file),
+        backup,
+        sha256: save,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -373,6 +676,55 @@ mod tests {
         assert_eq!(bw_game("IRDJ"), Some("W2"));
         assert_eq!(bw_game("IPKF"), None);
         assert_eq!(bw_game("IR"), None);
+    }
+
+    #[test]
+    fn virtual_console_folders() {
+        assert_eq!(
+            vc_game("0x01728 Pokémon Crystal"),
+            Some(("0x01728", "C", "en"))
+        );
+        assert_eq!(
+            vc_game("0x0170C ポケットモンスター 赤"),
+            Some(("0x0170C", "RD", "ja"))
+        );
+        assert_eq!(
+            vc_game("0x01718 Pokémon Jaune"),
+            Some(("0x01718", "YW", "fr"))
+        );
+        assert_eq!(vc_game("0x00055 Pokémon Sun"), None);
+        assert_eq!(vc_game("IRBF POKEMON B"), None);
+        assert_eq!(vc_game("0x01728"), None);
+    }
+
+    #[test]
+    fn virtual_console_compatibility() {
+        assert!(vc_compatible("BU", "en", "RD", "en"));
+        assert!(vc_compatible("SI", "fr", "GD", "fr"));
+        assert!(vc_compatible("C", "de", "C", "en"));
+        assert!(!vc_compatible("RD", "en", "YW", "en"));
+        assert!(!vc_compatible("C", "en", "GD", "en"));
+        assert!(!vc_compatible("RD", "ja", "RD", "en"));
+        assert!(!vc_compatible("RD", "en", "RD", "ja"));
+        assert!(!vc_compatible("GD", "ko", "GD", "en"));
+    }
+
+    #[test]
+    fn virtual_console_sizes() {
+        assert_eq!(gb_main_size(0x8000), Some(0x8000));
+        assert_eq!(gb_main_size(0x8010), Some(0x8000));
+        assert_eq!(gb_main_size(0x10000), Some(0x10000));
+        assert_eq!(gb_main_size(0x80000), None);
+        assert_eq!(gb_main_size(0x8001), None);
+        // The save's data, the end of the 3DS file.
+        let local = vec![1u8; 0x8000];
+        let mut remote = vec![2u8; 0x8010];
+        remote[0x8000..].fill(9);
+        let merged = vc_merge(&local, &remote).unwrap();
+        assert_eq!(merged.len(), 0x8010);
+        assert!(merged[..0x8000].iter().all(|&b| b == 1));
+        assert!(merged[0x8000..].iter().all(|&b| b == 9));
+        assert!(vc_merge(&vec![0u8; 0x10000], &remote).is_err());
     }
 
     #[test]

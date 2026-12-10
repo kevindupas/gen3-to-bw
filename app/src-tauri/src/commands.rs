@@ -422,3 +422,40 @@ pub async fn console_upload(
     }
     blocking(move || console::upload(&origin, &p, &stamp())).await
 }
+
+/// Checkpoint backups of the Gen 1/2 Virtual Console games on the 3DS.
+#[tauri::command]
+pub async fn console_list_vc(address: String) -> Result<Vec<console::ConsoleGame>, AppError> {
+    blocking(move || console::list_vc(&address)).await
+}
+
+/// Downloads the save of a Virtual Console backup to `3ds/` in the working folder.
+#[tauri::command]
+pub async fn console_download_vc(
+    app: AppHandle,
+    origin: console::ConsoleOrigin,
+) -> Result<console::ConsoleDownload, AppError> {
+    let dir = root_dir(&app)?.join("3ds");
+    blocking(move || console::download_vc(&origin, &dir, &stamp())).await
+}
+
+/// Puts a checked Gen 1/2 save into a Virtual Console game: a copy of one of its Checkpoint
+/// backups, in a new folder, its save replaced, then read back.
+#[tauri::command]
+pub async fn console_upload_vc(
+    origin: console::ConsoleOrigin,
+    path: String,
+    game: String,
+    language: String,
+) -> Result<console::ConsoleUpload, AppError> {
+    let p = PathBuf::from(&path);
+    if !p.is_absolute() || !p.is_file() {
+        return Err(AppError::keyed(
+            "usage",
+            ErrorKey::NotFound,
+            &[("path", &path)],
+            format!("Not found: {path}"),
+        ));
+    }
+    blocking(move || console::upload_vc(&origin, &p, &game, &language, &stamp())).await
+}

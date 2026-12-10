@@ -531,6 +531,22 @@ const de: Dict = {
     ],
     oneWay: 'Ohne Rückweg: Einmal gesendet, kehren die Pokémon nie ins Game-Boy-Spiel zurück.',
     checked: (game: string, trainer: string) => `${game}-Spielstand von ${trainer} geprüft.`,
+    from3ds: 'Vom 3DS',
+    send: 'An den 3DS senden',
+    fromConsole: (backup: string) => `Vom 3DS: Checkpoint-Sicherung ${backup}`,
+    none: 'Keine Sicherung eines Virtual-Console-Spiels der 1./2. Generation in Checkpoint. Starte das Spiel einmal, sichere es (Checkpoint → dein Spiel → Backup) und verbinde dich erneut.',
+    sendTitle: 'Diesen Spielstand in ein Virtual-Console-Spiel legen',
+    sendIntro:
+      'Auf dem 3DS: Installiere das Virtual-Console-Spiel, starte es einmal, sichere es mit <b>Checkpoint</b> und starte dann <b>ftpd</b>. PokeHop kopiert diese Sicherung in einen neuen Ordner, mit deinem Spielstand darin: Auf dem 3DS wird nichts überschrieben.',
+    sendNone:
+      'Kein Virtual-Console-Spiel für diesen Spielstand in Checkpoint. Es muss dasselbe Spiel sein (Rot, Blau und Grün gehören zusammen, Gold und Silber auch), mit einer Checkpoint-Sicherung.',
+    incompatible: (names: string) => `Nicht für diesen Spielstand: ${names}`,
+    langMismatch: (game: string, save: string) =>
+      `Dieses Spiel ist auf ${game}, deine Pokémon scheinen auf ${save} zu sein. Poké Transporter schreibt die Sprache des Spiels: Nimm das in der Sprache deines Moduls.`,
+    sendButton: 'An dieses Spiel senden',
+    sent: (backup: string) =>
+      `Gesendet und geprüft: Sicherung <c>${backup}</c>. Auf dem 3DS: Checkpoint → das Spiel → <c>${backup}</c> → Restore.`,
+    sentToast: (backup: string) => `Spielstand an den 3DS gesendet: Sicherung ${backup}.`,
     fileFilter: 'Spielstände',
   },
 
@@ -622,6 +638,14 @@ const de: Dict = {
       `Der Ordner ${p.backup} existiert bereits auf dem 3DS: Es wird nichts überschrieben.`,
     read_back_mismatch: (p) =>
       `Der vom 3DS zurückgelesene Spielstand weicht vom gesendeten ab (${p.read} statt ${p.sent}). Benutze die Sicherung ${p.backup} in Checkpoint nicht.`,
+    reads_differ: (p) =>
+      `Zwei Lesevorgänge von ${p.path} unterscheiden sich: Prüfe das WLAN und versuche es erneut.`,
+    not_vc_game: (p) => `${p.folder} ist kein Virtual-Console-Spiel der 1./2. Generation.`,
+    vc_save_size: (p) =>
+      `Diese Datei hat ${p.size} Bytes: Ein Game-Boy-Spielstand hat 32 KB (64 KB bei japanischem Gold, Silber und Kristall). Es wird nichts gesendet.`,
+    vc_game_mismatch: () => `Dieser Spielstand passt nicht zu diesem Spiel. Es wird nichts gesendet.`,
+    vc_backup_unexpected: (p) =>
+      `Die Sicherung ${p.backup} ist keine einfache Virtual-Console-Sicherung. Es wird nichts gesendet.`,
   },
 }
 

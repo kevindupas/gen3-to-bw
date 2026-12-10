@@ -544,6 +544,22 @@ const en = {
     ],
     oneWay: 'One way: once sent, the Pokémon can never go back to the Game Boy game.',
     checked: (game: string, trainer: string) => `${game} save of ${trainer} checked.`,
+    from3ds: 'From the 3DS',
+    send: 'Send to the 3DS',
+    fromConsole: (backup: string) => `From the 3DS: Checkpoint backup ${backup}`,
+    none: 'No Gen 1/2 Virtual Console backup found in Checkpoint. Start the game once, back it up (Checkpoint → your game → Backup), then connect again.',
+    sendTitle: 'Put this save in a Virtual Console game',
+    sendIntro:
+      'On the 3DS: install the Virtual Console game, start it once, back it up with <b>Checkpoint</b>, then start <b>ftpd</b>. PokeHop copies that backup to a new folder with your save in it: nothing on the 3DS is overwritten.',
+    sendNone:
+      'No Virtual Console game for this save in Checkpoint. It needs the same game (Red, Blue and Green go together, so do Gold and Silver) and a backup made with Checkpoint.',
+    incompatible: (names: string) => `Not for this save: ${names}`,
+    langMismatch: (game: string, save: string) =>
+      `This game is in ${game}, your Pokémon look ${save}. Poké Transporter writes the language of the game: use the one in the language of your cartridge.`,
+    sendButton: 'Send to this game',
+    sent: (backup: string) =>
+      `Sent and checked: backup <c>${backup}</c>. On the 3DS: Checkpoint → the game → <c>${backup}</c> → Restore.`,
+    sentToast: (backup: string) => `Save sent to the 3DS: backup ${backup}.`,
     fileFilter: 'Saves',
   },
 
@@ -633,6 +649,13 @@ const en = {
     console_folder_exists: (p) => `The folder ${p.backup} already exists on the 3DS: nothing is overwritten.`,
     read_back_mismatch: (p) =>
       `The save read back from the 3DS differs from the one sent (${p.read} instead of ${p.sent}). Don’t use the backup ${p.backup} in Checkpoint.`,
+    reads_differ: (p) => `Two reads of ${p.path} differ: check the Wi-Fi and try again.`,
+    not_vc_game: (p) => `${p.folder} is not a Gen 1/2 Virtual Console game.`,
+    vc_save_size: (p) =>
+      `This file is ${p.size} bytes: a Game Boy save is 32 KB (64 KB for Japanese Gold, Silver and Crystal). Nothing is sent.`,
+    vc_game_mismatch: () => `This save does not go into this game. Nothing is sent.`,
+    vc_backup_unexpected: (p) =>
+      `The backup ${p.backup} is not a plain Virtual Console backup. Nothing is sent.`,
   } satisfies Record<ErrorKey, (p: ErrorParams) => string> as Record<ErrorKey, (p: ErrorParams) => string>,
 }
 

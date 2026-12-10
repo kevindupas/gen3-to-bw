@@ -2,13 +2,16 @@ import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { open } from '@tauri-apps/plugin-dialog'
 import { useEffect, useRef, useState } from 'react'
 import { api, errorMessage } from '../api'
+import type { ConsoleOrigin } from '../bindings/ConsoleOrigin'
+import type { ConsoleUpload } from '../bindings/ConsoleUpload'
 import type { VcMon } from '../bindings/VcMon'
 import type { VcReportDocument } from '../bindings/VcReportDocument'
 import { GbCartridges } from '../components/Cartridges'
+import { ConsoleModal, VcSendModal } from '../components/ConsoleModal'
 import { GameEmblem } from '../components/GameEmblem'
 import { Icon } from '../components/Icon'
 import { EggBadge, Sprite } from '../components/Sprite'
-import { Alert, Button, Spinner } from '../components/ui'
+import { Alert, Button, Rich, Spinner } from '../components/ui'
 import { getT, useLang, useT } from '../i18n'
 import { pad5 } from '../lib/ui'
 import type { VcState } from '../lib/vc'
@@ -19,11 +22,23 @@ const EXTENSIONS = ['sav', 'SAV', 'dat']
  * Gen 1/2 page: a Red, Blue, Yellow, Gold, Silver or Crystal save checked for Poké Transporter.
  * Read only: Poké Transporter does the transfer itself, from the 3DS Virtual Console.
  */
-export function VcScreen({ vc, notify }: { vc: VcState; notify: (message: string, ok?: boolean) => void }) {
+export function VcScreen({
+  vc,
+  notify,
+  plugin3ds,
+}: {
+  vc: VcState
+  notify: (message: string, ok?: boolean) => void
+  plugin3ds: boolean
+}) {
   const t = useT()
   const lang = useLang()
   const [hover, setHover] = useState(false)
   const { path, doc, docLang, busy, check } = vc
+  const [fromConsole, setFromConsole] = useState(false)
+  const [sending, setSending] = useState(false)
+  // Last save sent to the 3DS (path and backup), to show it while that save stays on the page.
+  const [sent, setSent] = useState<{ path: string; up: ConsoleUpload } | null>(null)
 
   // Drag and drop from the Finder: one save at a time (the first file).
   useEffect(() => {
@@ -76,9 +91,16 @@ export function VcScreen({ vc, notify }: { vc: VcState; notify: (message: string
               <h2 className="text-lg font-semibold">{t.vc.title}</h2>
               <p className="text-[12px] text-ink-300">{t.vc.hint}</p>
             </div>
-            <Button className="shrink-0" onClick={() => void pick()} disabled={busy}>
-              {t.vc.pick}
-            </Button>
+            <div className="flex shrink-0 gap-2">
+              {plugin3ds && (
+                <Button onClick={() => setFromConsole(true)} disabled={busy}>
+                  <Icon name="download" size={16} /> {t.vc.from3ds}
+                </Button>
+              )}
+              <Button onClick={() => void pick()} disabled={busy}>
+                {t.vc.pick}
+              </Button>
+            </div>
           </header>
           <div className="flex flex-1 p-4 @5xl:p-5">
             <div
@@ -105,11 +127,38 @@ export function VcScreen({ vc, notify }: { vc: VcState; notify: (message: string
         <Report
           doc={doc}
           busy={busy}
+          origin={vc.origin}
+          sent={sent && sent.path === path ? sent.up : null}
           onRecheck={() => path && void check(path)}
           onPick={() => void pick()}
+          onFrom3ds={plugin3ds ? () => setFromConsole(true) : null}
+          onSend={plugin3ds && !vc.origin ? () => setSending(true) : null}
           onReveal={(dir) =>
             void api.reveal(dir).catch((e: unknown) => notify(errorMessage(e, getT()), false))
           }
+        />
+      )}
+
+      {fromConsole && (
+        <ConsoleModal
+          vc
+          onClose={() => setFromConsole(false)}
+          onLoaded={(d) => {
+            setFromConsole(false)
+            void check(d.path, d.origin)
+          }}
+        />
+      )}
+
+      {sending && doc && path && (
+        <VcSendModal
+          doc={doc}
+          path={path}
+          onClose={() => setSending(false)}
+          onSent={(up) => {
+            setSent({ path, up })
+            notify(getT().vc.sentToast(up.backup))
+          }}
         />
       )}
     </div>
@@ -119,14 +168,24 @@ export function VcScreen({ vc, notify }: { vc: VcState; notify: (message: string
 function Report({
   doc,
   busy,
+  origin,
+  sent,
   onRecheck,
   onPick,
+  onFrom3ds,
+  onSend,
   onReveal,
 }: {
   doc: VcReportDocument
   busy: boolean
+  origin: ConsoleOrigin | null
+  sent: ConsoleUpload | null
   onRecheck: () => void
   onPick: () => void
+  /** `null`: the "Wireless 3DS" plugin is off. */
+  onFrom3ds: (() => void) | null
+  /** `null`: plugin off, or the save already comes from the 3DS. */
+  onSend: (() => void) | null
   onReveal: (dir: string) => void
 }) {
   const t = useT()
@@ -177,10 +236,28 @@ function Report({
           </div>
           <p className="mt-4 text-[13px] text-ink-200">{t.vc.origin(doc.transferGameName, s.language)}</p>
           {!s.languageDetected && <p className="mt-1 text-[12px] text-ink-300">{t.vc.languageGuessed}</p>}
+          {origin && <p className="mt-1 text-[12px] text-ink-300">{t.vc.fromConsole(origin.backup)}</p>}
+          {onSend && (
+            <Button variant="primary" className="mt-4 w-full justify-center" onClick={onSend} disabled={busy}>
+              <Icon name="arrow-right" size={16} strokeWidth={2.4} /> {t.vc.send}
+            </Button>
+          )}
+          {sent && (
+            <div className="mt-3">
+              <Alert tone="ok">
+                <Rich code="text-accent" text={t.vc.sent(sent.backup)} />
+              </Alert>
+            </div>
+          )}
           <div className="mt-4 flex flex-wrap gap-2">
             <Button onClick={onPick} disabled={busy}>
               {t.vc.change}
             </Button>
+            {onFrom3ds && (
+              <Button onClick={onFrom3ds} disabled={busy}>
+                <Icon name="download" size={16} /> {t.vc.from3ds}
+              </Button>
+            )}
             {doc.backupDir && (
               <Button variant="ghost" onClick={() => onReveal(doc.backupDir!)}>
                 <Icon name="folder" size={16} /> {t.common.showInFinder}

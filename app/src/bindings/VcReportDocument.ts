@@ -16,6 +16,10 @@ save: SaveSummary,
  */
 transferGame: string, transferGameName: string, 
 /**
+ * Language of the Virtual Console game (`ja`, `en`, `fr`, `de`, `it`, `es`): guessed unless Japanese.
+ */
+transferLanguage: string, 
+/**
  * Party first, then the boxes.
  */
 mons: Array<VcMon>, summary: VcSummary, warnings: Array<string>, backupDir: string | null, };

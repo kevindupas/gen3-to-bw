@@ -73,6 +73,8 @@ pub struct VcReportDocument {
     /// Origin game written by Poké Transporter (`RD`, `GN`, `BU`, `YW`, `GD`, `SI`, `C`).
     pub transfer_game: String,
     pub transfer_game_name: String,
+    /// Language of the Virtual Console game (`ja`, `en`, `fr`, `de`, `it`, `es`): guessed unless Japanese.
+    pub transfer_language: String,
     /// Party first, then the boxes.
     pub mons: Vec<VcMon>,
     pub summary: VcSummary,
@@ -492,6 +494,11 @@ pub enum ErrorKey {
     UploadedSaveSize,
     ConsoleFolderExists,
     ReadBackMismatch,
+    ReadsDiffer,
+    NotVcGame,
+    VcSaveSize,
+    VcGameMismatch,
+    VcBackupUnexpected,
 }
 
 /// Error returned to the front end.

@@ -47,6 +47,7 @@
   },
   "transferGame": "C",
   "transferGameName": "Crystal",
+  "transferLanguage": "en",
   "mons": [
     {
       "id": "Crystal:party:1",

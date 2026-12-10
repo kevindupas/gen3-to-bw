@@ -527,6 +527,22 @@ const ja: Dict = {
     ],
     oneWay: 'もとには戻せません：送ったポケモンは、ゲームボーイのゲームに二度と戻れません。',
     checked: (game: string, trainer: string) => `${trainer}の${game}のセーブデータをチェックしました。`,
+    from3ds: '3DSから',
+    send: '3DSに送る',
+    fromConsole: (backup: string) => `3DSから：Checkpointのバックアップ ${backup}`,
+    none: 'Checkpointに第1・2世代のバーチャルコンソールのバックアップがありません。ゲームを一度起動し、バックアップしてから（Checkpoint → ゲーム → Backup）、もう一度接続してください。',
+    sendTitle: 'このセーブをバーチャルコンソールのゲームに入れる',
+    sendIntro:
+      '3DSで：バーチャルコンソールのゲームをインストールして一度起動し、<b>Checkpoint</b>でバックアップしてから<b>ftpd</b>を起動してください。PokeHopはそのバックアップを新しいフォルダにコピーし、セーブを入れ替えます。3DS上のものは何も上書きされません。',
+    sendNone:
+      'このセーブに合うバーチャルコンソールのゲームがCheckpointにありません。同じゲーム（赤・緑・青は共通、金・銀も共通）とCheckpointのバックアップが必要です。',
+    incompatible: (names: string) => `このセーブには使えません：${names}`,
+    langMismatch: (game: string, save: string) =>
+      `このゲームは${game}版ですが、ポケモンは${save}のようです。ポケムーバーはゲームの言語を書き込みます。カートリッジと同じ言語のゲームを使ってください。`,
+    sendButton: 'このゲームに送る',
+    sent: (backup: string) =>
+      `送信して確認しました：バックアップ <c>${backup}</c>。3DSで：Checkpoint → ゲーム → <c>${backup}</c> → Restore。`,
+    sentToast: (backup: string) => `セーブを3DSに送りました：バックアップ ${backup}。`,
     fileFilter: 'セーブデータ',
   },
 
@@ -616,6 +632,13 @@ const ja: Dict = {
     console_folder_exists: (p) => `フォルダ${p.backup}はすでに3DSにあります。何も上書きしません。`,
     read_back_mismatch: (p) =>
       `3DSから読み直したセーブデータが、送ったものと違います（${p.sent}のはずが${p.read}）。Checkpointのバックアップ${p.backup}は使わないでください。`,
+    reads_differ: (p) => `${p.path} の2回の読み込みが一致しません。Wi-Fiを確認して、もう一度お試しください。`,
+    not_vc_game: (p) => `${p.folder} は第1・2世代のバーチャルコンソールのゲームではありません。`,
+    vc_save_size: (p) =>
+      `このファイルは${p.size}バイトです。ゲームボーイのセーブは32KB（日本版の金・銀・クリスタルは64KB）です。何も送信されません。`,
+    vc_game_mismatch: () => `このセーブはこのゲームには入りません。何も送信されません。`,
+    vc_backup_unexpected: (p) =>
+      `バックアップ ${p.backup} は通常のバーチャルコンソールのバックアップではありません。何も送信されません。`,
   },
 }
 

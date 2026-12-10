@@ -546,6 +546,22 @@ const es: Dict = {
     ],
     oneWay: 'Sin vuelta atrás: una vez enviados, los Pokémon nunca vuelven al juego de Game Boy.',
     checked: (game: string, trainer: string) => `Partida de ${game} de ${trainer} comprobada.`,
+    from3ds: 'Desde la 3DS',
+    send: 'Enviar a la 3DS',
+    fromConsole: (backup: string) => `Desde la 3DS: copia de Checkpoint ${backup}`,
+    none: 'No hay ninguna copia de un juego de 1.ª/2.ª gen. de Consola Virtual en Checkpoint. Inicia el juego una vez, haz una copia (Checkpoint → tu juego → Backup) y vuelve a conectar.',
+    sendTitle: 'Poner esta partida en un juego de Consola Virtual',
+    sendIntro:
+      'En la 3DS: instala el juego de Consola Virtual, inícialo una vez, haz una copia con <b>Checkpoint</b> y abre <b>ftpd</b>. PokeHop copia esa copia en una carpeta nueva con tu partida dentro: no se sobrescribe nada en la 3DS.',
+    sendNone:
+      'No hay ningún juego de Consola Virtual para esta partida en Checkpoint. Hace falta el mismo juego (Rojo, Azul y Verde van juntos, Oro y Plata también) y una copia hecha con Checkpoint.',
+    incompatible: (names: string) => `No vale para esta partida: ${names}`,
+    langMismatch: (game: string, save: string) =>
+      `Este juego está en ${game}, tus Pokémon parecen en ${save}. Poké Transporter escribe el idioma del juego: usa el del idioma de tu cartucho.`,
+    sendButton: 'Enviar a este juego',
+    sent: (backup: string) =>
+      `Enviada y comprobada: copia <c>${backup}</c>. En la 3DS: Checkpoint → el juego → <c>${backup}</c> → Restore.`,
+    sentToast: (backup: string) => `Partida enviada a la 3DS: copia ${backup}.`,
     fileFilter: 'Partidas',
   },
 
@@ -636,6 +652,13 @@ const es: Dict = {
     console_folder_exists: (p) => `La carpeta ${p.backup} ya existe en la 3DS: no se sobrescribe nada.`,
     read_back_mismatch: (p) =>
       `La partida releída en la 3DS es distinta de la enviada (${p.read} en lugar de ${p.sent}). No uses la copia ${p.backup} en Checkpoint.`,
+    reads_differ: (p) => `Dos lecturas de ${p.path} son distintas: comprueba el wifi y vuelve a intentarlo.`,
+    not_vc_game: (p) => `${p.folder} no es un juego de 1.ª/2.ª gen. de Consola Virtual.`,
+    vc_save_size: (p) =>
+      `Este archivo ocupa ${p.size} bytes: una partida de Game Boy ocupa 32 KB (64 KB para Oro, Plata y Cristal japoneses). No se envía nada.`,
+    vc_game_mismatch: () => `Esta partida no va en este juego. No se envía nada.`,
+    vc_backup_unexpected: (p) =>
+      `La copia ${p.backup} no es una copia simple de Consola Virtual. No se envía nada.`,
   },
 }
 

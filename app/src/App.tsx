@@ -191,7 +191,7 @@ export default function App() {
           )}
 
           <main className="@container min-h-0 flex-1 overflow-hidden rounded-2xl border border-ink-700 bg-ink-950/60">
-            {page === 'vc' && <VcScreen vc={vc} notify={app.notify} />}
+            {page === 'vc' && <VcScreen vc={vc} notify={app.notify} plugin3ds={app.plugin3ds} />}
             {page === 'plugins' && <PluginsScreen app={app} />}
             {page === 'report' && <ReportScreen notify={app.notify} dataLang={app.dataLang} />}
             {page === 'transfer' && screen === 'saves' && (
