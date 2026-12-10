@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use crate::model::{
     AppError, ErrorDocument, ErrorKey, MonFix, ReportDocument, SCHEMA_VERSION, SavesInput,
-    VcReportDocument,
+    SmReportDocument, VcReportDocument,
 };
 
 pub const SIDECAR: &str = "pokehop-cli";
@@ -120,6 +120,7 @@ fn check_save_path(p: &str, save: &str) -> Result<PathBuf, AppError> {
     let what = match save {
         "gen3" => "Gen 3 save",
         "gb" => "Gen 1/2 save",
+        "gen7" => "Sun/Moon save",
         _ => "Black/White save",
     };
     let err = |kind: &str, key: ErrorKey, message: String| {
@@ -289,6 +290,59 @@ pub fn vc_args(save: &str, dirs: &Workdirs, lang: &str) -> Result<Vec<String>, A
     ])
 }
 
+/// `sm` mode: a Gen 1/2 save into a Sun/Moon/Ultra save. Without `output`: simulation (only the
+/// backup is written). With `output`: a new Gen 7 save, which must not exist yet.
+pub fn sm_args(
+    save: &str,
+    target: &str,
+    dirs: &Workdirs,
+    lang: &str,
+    output: Option<&Path>,
+) -> Result<Vec<String>, AppError> {
+    let lang = check_lang(lang)?;
+    let save = check_save_path(save, "gb")?;
+    let target = check_save_path(target, "gen7")?;
+    if canonical(&save) == canonical(&target) {
+        return Err(AppError::keyed(
+            "usage",
+            ErrorKey::SameSaveTwice,
+            &[],
+            "The same file is given twice.",
+        ));
+    }
+    let mut args: Vec<String> = vec![
+        "sm".into(),
+        "--save".into(),
+        save.to_string_lossy().into_owned(),
+        "--target".into(),
+        target.to_string_lossy().into_owned(),
+        "--backups".into(),
+        dirs.backups.to_string_lossy().into_owned(),
+        "--journal".into(),
+        dirs.journal.to_string_lossy().into_owned(),
+        "--lang".into(),
+        lang.into(),
+        "--json".into(),
+    ];
+    if let Some(out) = output {
+        let inputs = SavesInput {
+            gen3: vec![save.to_string_lossy().into_owned()],
+            bw: Some(target.to_string_lossy().into_owned()),
+            games: vec![],
+        };
+        check_output_path(&inputs, out)?;
+        if out.exists() {
+            return Err(already_exists(out));
+        }
+        args.extend([
+            "--yes".into(),
+            "--output".into(),
+            out.to_string_lossy().into_owned(),
+        ]);
+    }
+    Ok(args)
+}
+
 /// `selection`: JSON file already written by the caller (see [`write_selection`]).
 pub fn plan_args(
     saves: &SavesInput,
@@ -440,6 +494,17 @@ pub fn parse_vc_output(
     stderr: &str,
 ) -> Result<VcReportDocument, AppError> {
     parse_json(code, stdout, stderr, |d: &VcReportDocument| {
+        d.schema_version
+    })
+}
+
+/// Output of the `sm` mode.
+pub fn parse_sm_output(
+    code: Option<i32>,
+    stdout: &str,
+    stderr: &str,
+) -> Result<SmReportDocument, AppError> {
+    parse_json(code, stdout, stderr, |d: &SmReportDocument| {
         d.schema_version
     })
 }
@@ -855,6 +920,61 @@ mod tests {
         assert_eq!(
             vc_args(&save, &dirs(), "xx").unwrap_err().key,
             Some(ErrorKey::UnknownLanguage)
+        );
+    }
+
+    #[test]
+    fn parse_sm_fixture() {
+        let doc = parse_sm_output(Some(0), &fixture("sm.json"), "").unwrap();
+        assert_eq!(doc.mode, "sm");
+        assert_eq!(doc.target.kind, "gen7");
+        assert_eq!(doc.summary.ok, 12);
+        assert_eq!(doc.summary.missing, 0);
+        let going: Vec<_> = doc.mons.iter().filter(|m| m.target.is_some()).collect();
+        assert_eq!(going.len(), 12);
+        assert!(going.iter().all(|m| m.status == MonStatus::Ok));
+        assert!(doc.apply.is_none());
+    }
+
+    #[test]
+    fn sm_args_simulation_then_new_output_only() {
+        let save = temp_save("Crystal-sm.sav");
+        let target = temp_save("Moon-sm.sav");
+        let args = sm_args(&save, &target, &dirs(), "fr", None).unwrap();
+        assert_eq!(args[0], "sm");
+        assert!(args.contains(&"--target".to_string()));
+        assert!(args.contains(&"--journal".to_string()));
+        assert!(!args.contains(&"--output".to_string()));
+        assert!(!args.contains(&"--yes".to_string()));
+
+        let out = std::env::temp_dir().join("pokehop-sm-new-output.sav");
+        let _ = std::fs::remove_file(&out);
+        let args = sm_args(&save, &target, &dirs(), "fr", Some(&out)).unwrap();
+        assert!(args.ends_with(&[
+            "--yes".into(),
+            "--output".into(),
+            out.to_string_lossy().into_owned()
+        ]));
+
+        // Never over an input, never over an existing file, never the same save twice.
+        let err = sm_args(&save, &target, &dirs(), "fr", Some(Path::new(&target))).unwrap_err();
+        assert_eq!(err.key, Some(ErrorKey::OutputIsInput));
+        let existing = temp_save("Existing-sm.sav");
+        let err = sm_args(&save, &target, &dirs(), "fr", Some(Path::new(&existing))).unwrap_err();
+        assert_eq!(err.key, Some(ErrorKey::AlreadyExists));
+        let err = sm_args(&save, &save, &dirs(), "fr", None).unwrap_err();
+        assert_eq!(err.key, Some(ErrorKey::SameSaveTwice));
+        assert_eq!(
+            sm_args("Moon.sav", &target, &dirs(), "fr", None)
+                .unwrap_err()
+                .params["save"],
+            "gb"
+        );
+        assert_eq!(
+            sm_args(&save, "Moon.sav", &dirs(), "fr", None)
+                .unwrap_err()
+                .params["save"],
+            "gen7"
         );
     }
 }

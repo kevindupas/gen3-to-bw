@@ -4,6 +4,7 @@ import type { ClassifiedSave } from './bindings/ClassifiedSave'
 import type { JournalInfo } from './bindings/JournalInfo'
 import type { ReportDocument } from './bindings/ReportDocument'
 import type { SavesInput } from './bindings/SavesInput'
+import type { SmReportDocument } from './bindings/SmReportDocument'
 import type { TransferInput } from './bindings/TransferInput'
 import type { VcReportDocument } from './bindings/VcReportDocument'
 import type { Dict, Lang } from './i18n'
@@ -30,6 +31,11 @@ export const api = {
     invoke<ReportDocument>('load_saves', { saves, lang, keepReport }),
   /** Gen 1/2 save checked for Poké Transporter (read only). */
   checkVc: (save: string, lang: Lang) => invoke<VcReportDocument>('check_vc', { save, lang }),
+  // Advanced transfer, Gen 1/2 → Sun/Moon/Ultra: simulation, then a new save written in `out/`.
+  planSm: (save: string, target: string, lang: Lang) =>
+    invoke<SmReportDocument>('plan_sm', { save, target, lang }),
+  applySm: (save: string, target: string, lang: Lang) =>
+    invoke<SmReportDocument>('apply_sm', { save, target, lang }),
   plan: (input: TransferInput, lang: Lang, keepReport = false) =>
     invoke<ReportDocument>('plan', { input, lang, keepReport }),
   apply: (input: TransferInput, output: string, lang: Lang) =>

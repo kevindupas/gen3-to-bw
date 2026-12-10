@@ -1,0 +1,764 @@
+import { getCurrentWebview } from '@tauri-apps/api/webview'
+import { open } from '@tauri-apps/plugin-dialog'
+import { useEffect, useRef, useState } from 'react'
+import { api, errorMessage } from '../api'
+import type { SmReportDocument } from '../bindings/SmReportDocument'
+import type { VcMon } from '../bindings/VcMon'
+import { Console3ds, GbCartridges } from '../components/Cartridges'
+import { GameEmblem } from '../components/GameEmblem'
+import { Icon } from '../components/Icon'
+import { EggBadge, Sprite } from '../components/Sprite'
+import { TransferShow } from '../components/TransferShow'
+import { Alert, Button, Rich, Spinner } from '../components/ui'
+import { getT, useLang, useT } from '../i18n'
+import type { AdvState } from '../lib/adv'
+import { playSound, unlockSound } from '../lib/sound'
+import { pad3, pad5 } from '../lib/ui'
+
+const EXTENSIONS = ['sav', 'SAV', 'dat', 'bin', 'main']
+
+type View = 'party' | number
+
+/** What becomes of a Pokémon: it goes (to a slot), it has no room left, or it is refused. */
+type Fate = 'goes' | 'noRoom' | 'refused'
+const fate = (m: VcMon): Fate => (m.status !== 'ok' ? 'refused' : m.target ? 'goes' : 'noRoom')
+
+const fileName = (p: string) => p.split(/[\\/]/).pop() ?? p
+
+/**
+ * Advanced transfer: from one save straight into another, along the official route, without Poké
+ * Transporter. For now Gen 1/2 → Sun/Moon/Ultra Sun/Ultra Moon. The two saves are never changed: the
+ * result is a new arrival save, read back before it is shown.
+ */
+export function AdvancedScreen({
+  adv,
+  notify,
+}: {
+  adv: AdvState
+  notify: (message: string, ok?: boolean) => void
+}) {
+  const t = useT()
+  const lang = useLang()
+  const { doc, busy } = adv
+  const [show, setShow] = useState<{ ready: boolean; doc: SmReportDocument } | null>(null)
+
+  // Language changed: the simulation is read again (species, natures, reasons). Not after a write.
+  const asked = useRef<string | null>(null)
+  useEffect(() => {
+    if (!doc || busy || doc.mode !== 'sm' || adv.docLang === lang) return
+    const key = `${adv.from}|${adv.to}|${lang}`
+    if (asked.current === key) return
+    asked.current = key
+    void adv.recheck()
+  }, [doc, busy, adv, lang])
+
+  const write = async () => {
+    if (!doc) return
+    unlockSound()
+    setShow({ ready: false, doc })
+    const d = await adv.write()
+    if (d?.apply?.verified) setShow({ ready: true, doc: d })
+    else {
+      setShow(null)
+      playSound('error')
+    }
+  }
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      {adv.error != null && (
+        <div className="px-4 pt-4">
+          <Alert tone="bad">{errorMessage(adv.error, t)}</Alert>
+        </div>
+      )}
+
+      {!doc ? (
+        <Setup adv={adv} />
+      ) : (
+        <Board
+          key={`${adv.from}|${adv.to}`}
+          doc={doc}
+          busy={busy}
+          onChange={() => {
+            adv.setTo(null)
+          }}
+          onChangeFrom={() => {
+            adv.setFrom(null)
+          }}
+          onWrite={() => void write()}
+          onReveal={(p) => void api.reveal(p).catch((e: unknown) => notify(errorMessage(e, getT()), false))}
+        />
+      )}
+
+      {show && (
+        <TransferShow
+          mons={show.doc.mons.filter((m) => m.target)}
+          games={[show.doc.save.game]}
+          bwGame=""
+          bwName=""
+          target={<Console3ds />}
+          texts={{
+            running: t.adv.showRunning,
+            writing: t.adv.showWriting,
+            arrived: t.adv.showArrived(show.doc.apply?.written ?? show.doc.summary.ok),
+            verified: t.adv.showVerified,
+          }}
+          ready={show.ready}
+          onArrived={() => playSound('success')}
+          onClose={() => setShow(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+/** The two saves to choose, and what the official route allows. */
+function Setup({ adv }: { adv: AdvState }) {
+  const t = useT()
+  const [hover, setHover] = useState<'from' | 'to' | null>(null)
+  const fromRef = useRef<HTMLDivElement>(null)
+  const toRef = useRef<HTMLDivElement>(null)
+  const { setFrom, setTo } = adv
+
+  // Drag and drop from the Finder: the file goes to the zone it is dropped on.
+  useEffect(() => {
+    const zoneAt = (x: number, y: number): 'from' | 'to' | null => {
+      const r = window.devicePixelRatio || 1
+      for (const [zone, ref] of [
+        ['from', fromRef],
+        ['to', toRef],
+      ] as const) {
+        const b = ref.current?.getBoundingClientRect()
+        if (b && x / r >= b.left && x / r <= b.right && y / r >= b.top && y / r <= b.bottom) return zone
+      }
+      return null
+    }
+    const un = getCurrentWebview().onDragDropEvent((event) => {
+      const p = event.payload
+      if (p.type === 'enter' || p.type === 'over') setHover(zoneAt(p.position.x, p.position.y))
+      else if (p.type === 'leave') setHover(null)
+      else if (p.type === 'drop') {
+        const zone = zoneAt(p.position.x, p.position.y)
+        setHover(null)
+        if (!zone || p.paths.length === 0) return
+        if (zone === 'from') setFrom(p.paths[0])
+        else setTo(p.paths[0])
+      }
+    })
+    return () => {
+      void un.then((f) => f())
+    }
+  }, [setFrom, setTo])
+
+  const pick = async (zone: 'from' | 'to') => {
+    const picked = await open({
+      multiple: false,
+      directory: false,
+      filters: [{ name: t.adv.fileFilter, extensions: EXTENSIONS }],
+      title: zone === 'from' ? t.adv.pickFrom : t.adv.pickTo,
+    })
+    if (typeof picked !== 'string') return
+    if (zone === 'from') setFrom(picked)
+    else setTo(picked)
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 @5xl:p-6">
+      <div>
+        <h2 className="text-lg font-semibold">{t.adv.title}</h2>
+        <p className="text-[13px] text-ink-300">{t.adv.hint}</p>
+      </div>
+
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-3 @5xl:gap-5">
+        <Zone
+          ref={fromRef}
+          title={t.adv.fromTitle}
+          games={t.adv.fromGames}
+          path={adv.from}
+          hover={hover === 'from'}
+          drop={t.adv.dropFrom}
+          pickLabel={adv.from ? t.adv.change : t.adv.pickFrom}
+          onPick={() => void pick('from')}
+          art={<GbCartridges active={hover === 'from'} />}
+          disabled={adv.busy != null}
+        />
+        <div className="flex items-center text-accent">
+          {adv.busy === 'check' ? <Spinner /> : <Icon name="arrow-right" size={28} strokeWidth={2.4} />}
+        </div>
+        <Zone
+          ref={toRef}
+          title={t.adv.toTitle}
+          games={t.adv.toGames}
+          path={adv.to}
+          hover={hover === 'to'}
+          drop={t.adv.dropTo}
+          pickLabel={adv.to ? t.adv.change : t.adv.pickTo}
+          onPick={() => void pick('to')}
+          art={
+            <svg viewBox="-80 -60 160 120" className="h-[110px] w-auto overflow-visible" aria-hidden="true">
+              <Console3ds />
+            </svg>
+          }
+          disabled={adv.busy != null}
+        />
+      </div>
+      {adv.busy === 'check' && (
+        <p className="flex items-center justify-center gap-2 text-[14px] text-ink-200">
+          <Spinner /> {t.adv.checking}
+        </p>
+      )}
+
+      <section className="rounded-2xl border border-ink-700 bg-ink-900 p-5">
+        <h3 className="mb-3 text-[12px] font-semibold tracking-wider text-ink-300">{t.adv.reachTitle}</h3>
+        <ul className="divide-y divide-ink-800 text-[14px]">
+          {t.adv.reach.map((r) => (
+            <li key={r.from} className="flex min-h-[40px] items-center gap-3 py-1.5">
+              <span className="w-[110px] shrink-0 font-semibold">{r.from}</span>
+              <Icon name="arrow-right" size={16} className="shrink-0 text-ink-500" />
+              <span className="min-w-0 flex-1 text-ink-200">{r.to}</span>
+              <span
+                className={`shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
+                  r.ready ? 'bg-ok/15 text-ok' : 'bg-ink-800 text-ink-300'
+                }`}
+              >
+                {r.ready ? t.adv.available : t.adv.soon}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-[13px] text-ink-300">{t.adv.sameGen}</p>
+      </section>
+    </div>
+  )
+}
+
+function Zone({
+  ref,
+  title,
+  games,
+  path,
+  hover,
+  drop,
+  pickLabel,
+  onPick,
+  art,
+  disabled,
+}: {
+  ref: React.Ref<HTMLDivElement>
+  title: string
+  games: string
+  path: string | null
+  hover: boolean
+  drop: string
+  pickLabel: string
+  onPick: () => void
+  art: React.ReactNode
+  disabled: boolean
+}) {
+  return (
+    <section
+      ref={ref}
+      className={`flex min-w-0 flex-col rounded-2xl border-2 transition ${
+        hover ? 'border-accent bg-accent/10' : 'border-ink-700 bg-ink-900'
+      }`}
+    >
+      <header className="flex items-center justify-between gap-3 border-b border-ink-700 px-5 py-3.5">
+        <div className="min-w-0">
+          <h3 className="text-[16px] font-semibold">{title}</h3>
+          <p className="text-[12px] text-ink-300">{games}</p>
+        </div>
+        <Button onClick={onPick} disabled={disabled} className="shrink-0">
+          {pickLabel}
+        </Button>
+      </header>
+      <div className="flex flex-1 p-4">
+        <div
+          className={`flex min-h-[200px] flex-1 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-3 py-5 text-center transition ${
+            hover
+              ? 'border-accent text-accent'
+              : path
+                ? 'border-ok/50 text-ink-100'
+                : 'border-ink-600 text-ink-300'
+          }`}
+        >
+          {art}
+          {path ? (
+            <span className="mt-2 flex max-w-full items-center gap-2 text-[14px] font-medium">
+              <Icon name="check" size={16} strokeWidth={3} className="shrink-0 text-ok" />
+              <span className="truncate" title={path}>
+                {fileName(path)}
+              </span>
+            </span>
+          ) : (
+            <span className="mt-2 text-[14px] font-medium">{drop}</span>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Board({
+  doc,
+  busy,
+  onChange,
+  onChangeFrom,
+  onWrite,
+  onReveal,
+}: {
+  doc: SmReportDocument
+  busy: AdvState['busy']
+  onChange: () => void
+  onChangeFrom: () => void
+  onWrite: () => void
+  onReveal: (path: string) => void
+}) {
+  const t = useT()
+  const s = doc.save
+  const written = doc.mode === 'sm-apply' && doc.apply?.verified ? doc.apply : null
+  const [view, setView] = useState<View>(1)
+  const [focusId, setFocusId] = useState<string | null>(null)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setFocusId(null)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const party = doc.mons.filter((m) => m.source.box == null)
+  const boxes = Array.from({ length: s.boxCount }, (_, b) => ({
+    index: b + 1,
+    name: s.boxNames[b] || t.common.box(b + 1),
+    mons: doc.mons.filter((m) => m.source.box === b + 1),
+  }))
+  const shown = view === 'party' ? party : (boxes[view - 1]?.mons ?? [])
+  const slots = view === 'party' ? 6 : s.boxSlotCount || 20
+  const title = view === 'party' ? t.common.party : (boxes[view - 1]?.name ?? t.common.box(view))
+  const focus = doc.mons.find((m) => m.id === focusId) ?? null
+  const step = (d: number) => {
+    if (view === 'party') return setView(d > 0 ? 1 : boxes.length)
+    const n = view + d
+    setView(n < 1 || n > boxes.length ? 'party' : n)
+  }
+  const going = doc.mons.filter((m) => m.target).length
+  const canWrite = !written && doc.summary.missing === 0 && going > 0
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* ---- The two saves, and the write ---- */}
+      <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-ink-700 px-4 py-2.5">
+        <SaveTag
+          game={s.game}
+          name={s.gameName}
+          detail={`${s.trainerName} · ${pad5(s.tid)}`}
+          onChange={onChangeFrom}
+        />
+        <Icon name="arrow-right" size={20} strokeWidth={2.4} className="shrink-0 text-accent" />
+        <SaveTag
+          game={doc.target.game}
+          name={doc.target.gameName}
+          detail={`${doc.target.trainerName} · ${pad5(doc.target.tid)}`}
+          onChange={onChange}
+        />
+        <span className="flex-1" />
+        <Chip tone="ok" text={t.adv.goes(going)} />
+        {doc.summary.refused > 0 && <Chip tone="bad" text={t.adv.refused(doc.summary.refused)} />}
+        {!written && (
+          <Button variant="primary" onClick={onWrite} disabled={!canWrite || busy != null}>
+            {busy === 'write' ? <Spinner /> : null}
+            {t.adv.write(doc.target.gameName)} <Icon name="arrow-right" size={16} strokeWidth={2.4} />
+          </Button>
+        )}
+      </div>
+
+      <div className="grid min-h-0 flex-1 grid-cols-[140px_minmax(0,1fr)_280px] gap-3 p-3 @5xl:grid-cols-[170px_minmax(0,1fr)_330px] @6xl:gap-4 @6xl:p-4 @7xl:grid-cols-[190px_minmax(0,1fr)_380px]">
+        {/* ---- Left: the boxes of the starting save ---- */}
+        <nav className="flex min-h-0 flex-col gap-1 overflow-y-auto rounded-2xl border border-ink-700 bg-ink-900 p-1.5">
+          {party.length > 0 && (
+            <BoxRow
+              name={t.common.party}
+              mons={party}
+              active={view === 'party'}
+              onClick={() => setView('party')}
+            />
+          )}
+          {boxes.map((b) => (
+            <BoxRow
+              key={b.index}
+              name={b.name}
+              mons={b.mons}
+              active={view === b.index}
+              onClick={() => setView(b.index)}
+            />
+          ))}
+        </nav>
+
+        {/* ---- Middle: the box ---- */}
+        <section className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-ink-700 bg-ink-900">
+          <header className="flex shrink-0 items-center gap-2 border-b border-ink-700 px-2 py-1.5">
+            <NavButton label={t.pokemon.previousBox} dir="left" onClick={() => step(-1)} />
+            <div className="min-w-0 flex-1 truncate text-center text-[15px] font-semibold">
+              {title} <span className="font-normal text-ink-300">· {shown.length}</span>
+            </div>
+            <NavButton label={t.pokemon.nextBox} dir="right" onClick={() => step(1)} />
+          </header>
+          <div className="box-bg min-h-0 flex-1 p-2 [container-type:size] @6xl:p-3">
+            <div
+              className="mx-auto grid grid-cols-5 gap-1.5"
+              style={{ width: 'min(100cqw, calc(100cqh * 1.2))' }}
+            >
+              {Array.from({ length: slots }, (_, i) => {
+                const m = shown.find((x) => x.source.slot === i + 1)
+                if (!m) return <div key={i} className="aspect-square rounded-lg bg-ink-950/50" />
+                return (
+                  <MonCell key={m.id} mon={m} focused={focusId === m.id} onFocus={() => setFocusId(m.id)} />
+                )
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ---- Right: details, or what happens ---- */}
+        <div className="flex min-h-0 flex-col">
+          {focus ? (
+            <DetailPanel
+              mon={focus}
+              game={s.game}
+              targetName={doc.target.gameName}
+              onClose={() => setFocusId(null)}
+            />
+          ) : (
+            <aside className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto rounded-2xl border border-ink-700 bg-ink-900 p-5">
+              {written ? (
+                <Alert tone="ok">
+                  <Rich code="text-accent break-all" text={t.adv.done(written.outputPath)} />
+                </Alert>
+              ) : doc.summary.missing > 0 ? (
+                <Alert tone="bad">{t.adv.noRoom(doc.summary.missing)}</Alert>
+              ) : going === 0 ? (
+                <Alert tone="warn">{t.adv.noneGo}</Alert>
+              ) : null}
+              <p className="flex items-center gap-2 text-[13px] text-ink-300">
+                <Icon name="pointer" size={16} className="shrink-0 text-ink-500" /> {t.pokemon.clickOne}
+              </p>
+              <div>
+                <h3 className="mb-3 text-[12px] font-semibold tracking-wider text-ink-300">
+                  {t.adv.nextTitle}
+                </h3>
+                <ol className="space-y-2.5 text-[13px] leading-relaxed text-ink-200">
+                  {t.adv.next.map((r, i) => (
+                    <li key={r} className="flex gap-2.5">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-800 text-[11px] font-semibold text-ink-300">
+                        {i + 1}
+                      </span>
+                      <span>{r}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              {doc.warnings.map((w) => (
+                <Alert key={w} tone="warn">
+                  {w}
+                </Alert>
+              ))}
+              <div className="mt-auto flex items-center gap-2">
+                <p className="flex-1 text-[12px] text-ink-300">{t.adv.safe}</p>
+                {(written?.outputPath ?? doc.backupDir) && (
+                  <Button
+                    variant="ghost"
+                    className="shrink-0"
+                    onClick={() => onReveal((written?.outputPath ?? doc.backupDir)!)}
+                  >
+                    <Icon name="folder" size={16} /> {t.common.showInFinder}
+                  </Button>
+                )}
+              </div>
+            </aside>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function SaveTag({
+  game,
+  name,
+  detail,
+  onChange,
+}: {
+  game: string
+  name: string
+  detail: string
+  onChange: () => void
+}) {
+  const t = useT()
+  return (
+    <button
+      type="button"
+      onClick={onChange}
+      title={t.adv.change}
+      className="flex min-h-[40px] min-w-0 items-center gap-2.5 rounded-xl px-2 py-1 text-left transition hover:bg-ink-850"
+    >
+      <GameEmblem game={game} size={34} />
+      <span className="min-w-0">
+        <span className="block truncate font-semibold">{name}</span>
+        <span className="block truncate text-[12px] text-ink-300">{detail}</span>
+      </span>
+    </button>
+  )
+}
+
+function Chip({ tone, text }: { tone: 'ok' | 'bad'; text: string }) {
+  return (
+    <span
+      className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${
+        tone === 'ok' ? 'bg-ok/15 text-ok' : 'bg-bad/15 text-bad'
+      }`}
+    >
+      {text}
+    </span>
+  )
+}
+
+function NavButton({ label, dir, onClick }: { label: string; dir: 'left' | 'right'; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-200 transition hover:bg-ink-800 hover:text-ink-100"
+    >
+      <Icon name={dir === 'left' ? 'chevron-left' : 'chevron-right'} size={18} strokeWidth={2.4} />
+    </button>
+  )
+}
+
+function BoxRow({
+  name,
+  mons,
+  active,
+  onClick,
+}: {
+  name: string
+  mons: VcMon[]
+  active: boolean
+  onClick: () => void
+}) {
+  const t = useT()
+  const goes = mons.filter((m) => fate(m) === 'goes').length
+  const bad = mons.length - goes
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex min-h-[34px] shrink-0 items-center gap-2 rounded-lg px-2.5 text-left text-[13px] transition ${
+        active ? 'bg-ink-700 font-semibold text-ink-100' : 'text-ink-300 hover:bg-ink-850 hover:text-ink-100'
+      } ${mons.length === 0 ? 'opacity-45' : ''}`}
+    >
+      <span className="min-w-0 flex-1 truncate">{name}</span>
+      {bad > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-bad" title={t.adv.refused(bad)} />}
+      <span className="shrink-0 text-[12px] font-normal text-ink-300 tabular-nums">{mons.length}</span>
+    </button>
+  )
+}
+
+function statusText(t: ReturnType<typeof useT>, f: Fate) {
+  return f === 'goes' ? t.adv.statusGoes : f === 'noRoom' ? t.adv.statusNoRoom : t.adv.statusRefused
+}
+
+function MonCell({ mon, focused, onFocus }: { mon: VcMon; focused: boolean; onFocus: () => void }) {
+  const t = useT()
+  const f = fate(mon)
+  const ok = f === 'goes'
+  const i = mon.info
+  return (
+    <button
+      type="button"
+      onClick={onFocus}
+      title={`${i.isEgg ? t.common.eggOf(i.speciesName) : i.speciesName} · ${statusText(t, f)}`}
+      className={`group @container relative flex aspect-square cursor-pointer select-none flex-col items-center justify-center rounded-lg border-2 transition ${
+        focused
+          ? 'border-accent bg-ink-700'
+          : 'border-transparent bg-ink-800/80 hover:border-ink-500 hover:bg-ink-700'
+      }`}
+    >
+      <span
+        className={`absolute top-1 left-1 z-10 flex h-[18px] w-[18px] items-center justify-center rounded-full text-ink-950 ${
+          ok ? 'bg-ok' : 'bg-bad'
+        }`}
+      >
+        <Icon name={ok ? 'check' : 'x'} size={12} strokeWidth={3} />
+      </span>
+      {i.isShiny && (
+        <Icon
+          name="sparkle"
+          size={15}
+          className="absolute top-1 right-1 z-10 text-yellow-300"
+          title={t.common.shiny}
+        />
+      )}
+      {i.isEgg && <EggBadge size={20} />}
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden p-1">
+        <Sprite
+          species={i.species}
+          shiny={i.isShiny}
+          name={i.speciesName}
+          size={64}
+          fill
+          className="scale-[1.15]"
+        />
+      </div>
+      <span className="absolute bottom-1 left-1 z-10 rounded-md border border-ink-600/70 bg-ink-950/75 px-1 text-[11px] leading-[16px] font-semibold whitespace-nowrap text-ink-100">
+        <span className="@[56px]:hidden">{i.level}</span>
+        <span className="hidden @[56px]:inline">{t.common.lv(i.level)}</span>
+      </span>
+      <span className={`absolute inset-x-2 -bottom-0.5 h-[3px] rounded-full ${ok ? 'bg-ok' : 'bg-bad'}`} />
+    </button>
+  )
+}
+
+function DetailPanel({
+  mon,
+  game,
+  targetName,
+  onClose,
+}: {
+  mon: VcMon
+  game: string
+  targetName: string
+  onClose: () => void
+}) {
+  const t = useT()
+  const i = mon.info
+  const f = fate(mon)
+  const tr = mon.transported
+  return (
+    <aside
+      key={mon.id}
+      className="rise flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-ink-700 bg-ink-900"
+    >
+      <div className="relative flex flex-col items-center border-b border-ink-700 bg-ink-850 px-5 pt-5 pb-4">
+        <div className="absolute top-3 left-3" title={i.originGame}>
+          <GameEmblem game={game} size={30} />
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t.common.close}
+          title={t.common.close}
+          className="absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-lg text-ink-300 transition hover:bg-ink-800 hover:text-ink-100"
+        >
+          <Icon name="x" size={16} />
+        </button>
+        <div className="relative flex h-28 items-end">
+          <Sprite species={i.species} shiny={i.isShiny} name={i.speciesName} size={112} animated />
+        </div>
+        <div className="relative mt-2 text-center">
+          <div className="text-xl font-bold">
+            {i.isEgg
+              ? t.common.eggOf(i.speciesName)
+              : i.isNicknamed
+                ? `${i.nickname} (${i.speciesName})`
+                : i.speciesName}{' '}
+            {i.isShiny && <Icon name="sparkle" size={18} className="inline align-[-2px] text-yellow-300" />}
+          </div>
+          <div className="text-[13px] text-ink-300">
+            #{pad3(i.species)} · {t.common.level(i.level)}
+          </div>
+        </div>
+        <span
+          className={`relative mt-3 flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold text-ink-950 ${
+            f === 'goes' ? 'bg-ok' : 'bg-bad'
+          }`}
+        >
+          <Icon name={f === 'goes' ? 'check' : 'x'} size={13} strokeWidth={3} /> {statusText(t, f)}
+        </span>
+      </div>
+
+      <div className="min-h-0 flex-1 space-y-4 overflow-auto px-5 pt-4 pb-5">
+        {mon.target && (
+          <div className="rounded-lg border border-ok/30 bg-ok/5 p-3 text-[13px]">
+            <span className="text-ink-300">{t.adv.goesTo} </span>
+            <span className="font-semibold">
+              {targetName} · {t.pokemon.inBox(mon.target.box, mon.target.slot)}
+            </span>
+          </div>
+        )}
+        {mon.reasons.length > 0 && (
+          <div className="space-y-2">
+            {mon.reasons.map((r, k) => (
+              <div
+                key={k}
+                className="rounded-lg border border-ink-700 bg-ink-850 p-3 text-[13px] leading-relaxed"
+              >
+                <p>{r.message}</p>
+                {r.details && r.details.length > 0 && (
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-[12px] text-ink-300">
+                    {r.details.map((d) => (
+                      <li key={d}>{d}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tr && (
+          <div className="rounded-lg border border-accent/30 bg-accent/5 p-3">
+            <h4 className="mb-2 text-[12px] font-semibold tracking-wider text-accent">{t.adv.after}</h4>
+            <dl className="grid grid-cols-[90px_1fr] gap-x-3 gap-y-1.5 text-[13px]">
+              <dt className="text-ink-300">{t.vc.natureLabel}</dt>
+              <dd>{tr.nature}</dd>
+              <dt className="text-ink-300">{t.vc.ability}</dt>
+              <dd>
+                {tr.ability}
+                {tr.hiddenAbility && (
+                  <span className="ml-1.5 rounded bg-accent/15 px-1.5 py-0.5 text-[11px] font-semibold text-accent">
+                    {t.vc.hidden}
+                  </span>
+                )}
+              </dd>
+              <dt className="text-ink-300">{t.vc.ivsLabel}</dt>
+              <dd>{t.vc.ivs(tr.guaranteedPerfectIvs)}</dd>
+            </dl>
+          </div>
+        )}
+
+        {i.moves.length > 0 && (
+          <div>
+            <h4 className="mb-2 text-[13px] font-semibold text-ink-200">{t.pokemon.moves}</h4>
+            <div className="grid grid-cols-2 gap-1.5">
+              {i.moves.map((mv) => (
+                <span key={mv.id} className="truncate rounded-md bg-ink-800 px-2.5 py-1.5 text-[13px]">
+                  {mv.name}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <dl className="grid grid-cols-[100px_1fr] gap-x-3 gap-y-1.5 text-[13px]">
+          <dt className="text-ink-300">{t.pokemon.location}</dt>
+          <dd>
+            {mon.source.box
+              ? t.pokemon.inBox(mon.source.box, mon.source.slot)
+              : t.pokemon.inParty(mon.source.slot)}
+          </dd>
+          <dt className="text-ink-300">{t.pokemon.item}</dt>
+          <dd>{i.heldItem ?? '—'}</dd>
+          <dt className="text-ink-300">{t.pokemon.trainer}</dt>
+          <dd>
+            {i.otName} <span className="font-mono text-[12px] text-ink-300">{pad5(i.tid)}</span>
+          </dd>
+          <dt className="text-ink-300">{t.pokemon.origin}</dt>
+          <dd>{i.originGame}</dd>
+          <dt className="text-ink-300">{t.pokemon.language}</dt>
+          <dd>{i.language}</dd>
+        </dl>
+      </div>
+    </aside>
+  )
+}

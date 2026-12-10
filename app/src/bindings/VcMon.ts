@@ -3,6 +3,7 @@ import type { MonInfo } from "./MonInfo";
 import type { MonStatus } from "./MonStatus";
 import type { Reason } from "./Reason";
 import type { SlotRef } from "./SlotRef";
+import type { TargetSlot } from "./TargetSlot";
 import type { VcTransported } from "./VcTransported";
 
 export type VcMon = { id: string, source: SlotRef, info: MonInfo, 
@@ -17,4 +18,8 @@ inBox1: boolean,
 /**
  * What Poké Transporter makes of it (null for an Egg).
  */
-transported: VcTransported | null, };
+transported: VcTransported | null, 
+/**
+ * `sm` mode: slot of the Sun/Moon save it goes to (null if it stays).
+ */
+target: TargetSlot | null, };

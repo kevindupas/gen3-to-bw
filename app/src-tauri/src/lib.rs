@@ -13,6 +13,8 @@ pub fn run() {
             commands::classify_saves,
             commands::load_saves,
             commands::check_vc,
+            commands::plan_sm,
+            commands::apply_sm,
             commands::plan,
             commands::apply,
             commands::default_output_path,

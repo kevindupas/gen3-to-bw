@@ -1,0 +1,934 @@
+{
+  "schemaVersion": 2,
+  "mode": "sm",
+  "generatedAt": "2026-12-11T00:25:44.958857+01:00",
+  "save": {
+    "id": "Cristal-test",
+    "path": "/tmp/pokehop/Cristal-test.sav",
+    "kind": "gen2",
+    "game": "C",
+    "gameName": "Cristal",
+    "gameAmbiguous": false,
+    "trainerName": "KEVIN",
+    "tid": 12345,
+    "sid": 0,
+    "language": "anglais",
+    "languageDetected": true,
+    "playTime": "0h00",
+    "pokemonCount": 15,
+    "checksumsValid": true,
+    "sha256": "5eab5cf03882226b14e19a1661a4cd1e782be4d171e55b963c01c70fb2d6ccef",
+    "boxCount": 14,
+    "boxSlotCount": 20,
+    "boxNames": [
+      "Boîte 1",
+      "Boîte 2",
+      "Boîte 3",
+      "Boîte 4",
+      "Boîte 5",
+      "Boîte 6",
+      "Boîte 7",
+      "Boîte 8",
+      "Boîte 9",
+      "Boîte 10",
+      "Boîte 11",
+      "Boîte 12",
+      "Boîte 13",
+      "Boîte 14"
+    ],
+    "trainerGender": 0,
+    "money": 0,
+    "badges": 0,
+    "dexSeen": 13,
+    "dexCaught": 13,
+    "dexMax": 251,
+    "nationalDex": null,
+    "warnings": []
+  },
+  "target": {
+    "id": "usum-blank",
+    "path": "/tmp/pokehop/usum-blank.sav",
+    "kind": "gen7",
+    "game": "Any",
+    "gameName": "Any",
+    "gameAmbiguous": false,
+    "trainerName": "Kevin",
+    "tid": 4242,
+    "sid": 1717,
+    "language": "anglais",
+    "languageDetected": true,
+    "playTime": "0h00",
+    "pokemonCount": 0,
+    "checksumsValid": true,
+    "sha256": "b43abdfc3fa8677ba886e5431eefbe827c6e9998462dc2757fe9d28b2465cd0c",
+    "boxCount": 32,
+    "boxSlotCount": 30,
+    "boxNames": [
+      "Boîte 1",
+      "Boîte 2",
+      "Boîte 3",
+      "Boîte 4",
+      "Boîte 5",
+      "Boîte 6",
+      "Boîte 7",
+      "Boîte 8",
+      "Boîte 9",
+      "Boîte 10",
+      "Boîte 11",
+      "Boîte 12",
+      "Boîte 13",
+      "Boîte 14",
+      "Boîte 15",
+      "Boîte 16",
+      "Boîte 17",
+      "Boîte 18",
+      "Boîte 19",
+      "Boîte 20",
+      "Boîte 21",
+      "Boîte 22",
+      "Boîte 23",
+      "Boîte 24",
+      "Boîte 25",
+      "Boîte 26",
+      "Boîte 27",
+      "Boîte 28",
+      "Boîte 29",
+      "Boîte 30",
+      "Boîte 31",
+      "Boîte 32"
+    ],
+    "trainerGender": 0,
+    "money": 0,
+    "badges": 0,
+    "dexSeen": 0,
+    "dexCaught": 0,
+    "dexMax": 807,
+    "nationalDex": null,
+    "warnings": []
+  },
+  "transferGame": "C",
+  "transferGameName": "Cristal",
+  "transferLanguage": "en",
+  "mons": [
+    {
+      "id": "Cristal-test:party:1",
+      "source": {
+        "saveId": "Cristal-test",
+        "location": "party",
+        "box": null,
+        "slot": 1,
+        "id": "Cristal-test:party:1"
+      },
+      "info": {
+        "species": 158,
+        "speciesName": "Kaiminus",
+        "nickname": "TOTODILE",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Hardi",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 10,
+            "name": "Griffe"
+          },
+          {
+            "id": 43,
+            "name": "Groz’Yeux"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 0,
+        "pid": 0,
+        "originGame": "GSC",
+        "language": "anglais"
+      },
+      "status": "ok",
+      "reasons": [],
+      "inBox1": false,
+      "transported": {
+        "speciesName": "Kaiminus",
+        "level": 5,
+        "nature": "Timide",
+        "ability": "Sans Limite",
+        "hiddenAbility": true,
+        "isShiny": false,
+        "guaranteedPerfectIvs": 3
+      },
+      "target": {
+        "box": 1,
+        "slot": 1
+      }
+    },
+    {
+      "id": "Cristal-test:1:1",
+      "source": {
+        "saveId": "Cristal-test",
+        "location": "box",
+        "box": 1,
+        "slot": 1,
+        "id": "Cristal-test:1:1"
+      },
+      "info": {
+        "species": 25,
+        "speciesName": "Pikachu",
+        "nickname": "PIKACHU",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 25,
+        "nature": "Hardi",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 86,
+            "name": "Cage Éclair"
+          },
+          {
+            "id": 98,
+            "name": "Vive-Attaque"
+          },
+          {
+            "id": 104,
+            "name": "Reflet"
+          },
+          {
+            "id": 21,
+            "name": "Souplesse"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 0,
+        "pid": 0,
+        "originGame": "GSC",
+        "language": "anglais"
+      },
+      "status": "ok",
+      "reasons": [],
+      "inBox1": false,
+      "transported": {
+        "speciesName": "Pikachu",
+        "level": 25,
+        "nature": "Hardi",
+        "ability": "Paratonnerre",
+        "hiddenAbility": true,
+        "isShiny": false,
+        "guaranteedPerfectIvs": 3
+      },
+      "target": {
+        "box": 1,
+        "slot": 2
+      }
+    },
+    {
+      "id": "Cristal-test:1:2",
+      "source": {
+        "saveId": "Cristal-test",
+        "location": "box",
+        "box": 1,
+        "slot": 2,
+        "id": "Cristal-test:1:2"
+      },
+      "info": {
+        "species": 152,
+        "speciesName": "Germignon",
+        "nickname": "CHIKORITA",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Hardi",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 33,
+            "name": "Charge"
+          },
+          {
+            "id": 45,
+            "name": "Rugissement"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 0,
+        "pid": 0,
+        "originGame": "GSC",
+        "language": "anglais"
+      },
+      "status": "ok",
+      "reasons": [],
+      "inBox1": false,
+      "transported": {
+        "speciesName": "Germignon",
+        "level": 5,
+        "nature": "Timide",
+        "ability": "Feuille Garde",
+        "hiddenAbility": true,
+        "isShiny": false,
+        "guaranteedPerfectIvs": 3
+      },
+      "target": {
+        "box": 1,
+        "slot": 3
+      }
+    },
+    {
+      "id": "Cristal-test:1:3",
+      "source": {
+        "saveId": "Cristal-test",
+        "location": "box",
+        "box": 1,
+        "slot": 3,
+        "id": "Cristal-test:1:3"
+      },
+      "info": {
+        "species": 163,
+        "speciesName": "Hoothoot",
+        "nickname": "HOOTHOOT",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Hardi",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 33,
+            "name": "Charge"
+          },
+          {
+            "id": 45,
+            "name": "Rugissement"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 0,
+        "pid": 0,
+        "originGame": "GSC",
+        "language": "anglais"
+      },
+      "status": "ok",
+      "reasons": [],
+      "inBox1": false,
+      "transported": {
+        "speciesName": "Hoothoot",
+        "level": 5,
+        "nature": "Hardi",
+        "ability": "Lentiteintée",
+        "hiddenAbility": true,
+        "isShiny": false,
+        "guaranteedPerfectIvs": 3
+      },
+      "target": {
+        "box": 1,
+        "slot": 4
+      }
+    },
+    {
+      "id": "Cristal-test:1:4",
+      "source": {
+        "saveId": "Cristal-test",
+        "location": "box",
+        "box": 1,
+        "slot": 4,
+        "id": "Cristal-test:1:4"
+      },
+      "info": {
+        "species": 161,
+        "speciesName": "Fouinette",
+        "nickname": "SENTRET",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Hardi",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 33,
+            "name": "Charge"
+          },
+          {
+            "id": 111,
+            "name": "Boul’Armure"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 0,
+        "pid": 0,
+        "originGame": "GSC",
+        "language": "anglais"
+      },
+      "status": "ok",
+      "reasons": [],
+      "inBox1": false,
+      "transported": {
+        "speciesName": "Fouinette",
+        "level": 5,
+        "nature": "Hardi",
+        "ability": "Fouille",
+        "hiddenAbility": true,
+        "isShiny": false,
+        "guaranteedPerfectIvs": 3
+      },
+      "target": {
+        "box": 1,
+        "slot": 5
+      }
+    },
+    {
+      "id": "Cristal-test:1:5",
+      "source": {
+        "saveId": "Cristal-test",
+        "location": "box",
+        "box": 1,
+        "slot": 5,
+        "id": "Cristal-test:1:5"
+      },
+      "info": {
+        "species": 74,
+        "speciesName": "Racaillou",
+        "nickname": "GEODUDE",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Hardi",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 33,
+            "name": "Charge"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 0,
+        "pid": 0,
+        "originGame": "GSC",
+        "language": "anglais"
+      },
+      "status": "ok",
+      "reasons": [],
+      "inBox1": false,
+      "transported": {
+        "speciesName": "Racaillou",
+        "level": 5,
+        "nature": "Timide",
+        "ability": "Voile Sable",
+        "hiddenAbility": true,
+        "isShiny": false,
+        "guaranteedPerfectIvs": 3
+      },
+      "target": {
+        "box": 1,
+        "slot": 6
+      }
+    },
+    {
+      "id": "Cristal-test:1:6",
+      "source": {
+        "saveId": "Cristal-test",
+        "location": "box",
+        "box": 1,
+        "slot": 6,
+        "id": "Cristal-test:1:6"
+      },
+      "info": {
+        "species": 41,
+        "speciesName": "Nosferapti",
+        "nickname": "ZUBAT",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Hardi",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 141,
+            "name": "Vampirisme"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 0,
+        "pid": 0,
+        "originGame": "GSC",
+        "language": "anglais"
+      },
+      "status": "ok",
+      "reasons": [],
+      "inBox1": false,
+      "transported": {
+        "speciesName": "Nosferapti",
+        "level": 5,
+        "nature": "Hardi",
+        "ability": "Infiltration",
+        "hiddenAbility": true,
+        "isShiny": false,
+        "guaranteedPerfectIvs": 3
+      },
+      "target": {
+        "box": 1,
+        "slot": 7
+      }
+    },
+    {
+      "id": "Cristal-test:1:7",
+      "source": {
+        "saveId": "Cristal-test",
+        "location": "box",
+        "box": 1,
+        "slot": 7,
+        "id": "Cristal-test:1:7"
+      },
+      "info": {
+        "species": 179,
+        "speciesName": "Wattouat",
+        "nickname": "MAREEP",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Hardi",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 33,
+            "name": "Charge"
+          },
+          {
+            "id": 45,
+            "name": "Rugissement"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 0,
+        "pid": 0,
+        "originGame": "GSC",
+        "language": "anglais"
+      },
+      "status": "ok",
+      "reasons": [],
+      "inBox1": false,
+      "transported": {
+        "speciesName": "Wattouat",
+        "level": 5,
+        "nature": "Timide",
+        "ability": "Plus",
+        "hiddenAbility": true,
+        "isShiny": false,
+        "guaranteedPerfectIvs": 3
+      },
+      "target": {
+        "box": 1,
+        "slot": 8
+      }
+    },
+    {
+      "id": "Cristal-test:1:8",
+      "source": {
+        "saveId": "Cristal-test",
+        "location": "box",
+        "box": 1,
+        "slot": 8,
+        "id": "Cristal-test:1:8"
+      },
+      "info": {
+        "species": 175,
+        "speciesName": "Togepi",
+        "nickname": "TOGEPI",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Hardi",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 45,
+            "name": "Rugissement"
+          },
+          {
+            "id": 204,
+            "name": "Charme"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 0,
+        "pid": 0,
+        "originGame": "GSC",
+        "language": "anglais"
+      },
+      "status": "ok",
+      "reasons": [],
+      "inBox1": false,
+      "transported": {
+        "speciesName": "Togepi",
+        "level": 5,
+        "nature": "Hardi",
+        "ability": "Chanceux",
+        "hiddenAbility": true,
+        "isShiny": false,
+        "guaranteedPerfectIvs": 3
+      },
+      "target": {
+        "box": 1,
+        "slot": 9
+      }
+    },
+    {
+      "id": "Cristal-test:1:9",
+      "source": {
+        "saveId": "Cristal-test",
+        "location": "box",
+        "box": 1,
+        "slot": 9,
+        "id": "Cristal-test:1:9"
+      },
+      "info": {
+        "species": 167,
+        "speciesName": "Mimigal",
+        "nickname": "SPINARAK",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Hardi",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 40,
+            "name": "Dard-Venin"
+          },
+          {
+            "id": 81,
+            "name": "Sécrétion"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 0,
+        "pid": 0,
+        "originGame": "GSC",
+        "language": "anglais"
+      },
+      "status": "ok",
+      "reasons": [],
+      "inBox1": false,
+      "transported": {
+        "speciesName": "Mimigal",
+        "level": 5,
+        "nature": "Hardi",
+        "ability": "Sniper",
+        "hiddenAbility": true,
+        "isShiny": false,
+        "guaranteedPerfectIvs": 3
+      },
+      "target": {
+        "box": 1,
+        "slot": 10
+      }
+    },
+    {
+      "id": "Cristal-test:1:10",
+      "source": {
+        "saveId": "Cristal-test",
+        "location": "box",
+        "box": 1,
+        "slot": 10,
+        "id": "Cristal-test:1:10"
+      },
+      "info": {
+        "species": 161,
+        "speciesName": "Fouinette",
+        "nickname": "SENTRET",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Hardi",
+        "isShiny": false,
+        "heldItemId": 173,
+        "heldItem": "Baie",
+        "moves": [
+          {
+            "id": 33,
+            "name": "Charge"
+          },
+          {
+            "id": 111,
+            "name": "Boul’Armure"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 0,
+        "pid": 0,
+        "originGame": "GSC",
+        "language": "anglais"
+      },
+      "status": "refused",
+      "reasons": [
+        {
+          "code": "held_item",
+          "message": "Tient un objet (Baie) : Poké Transporter refuse les Pokémon qui tiennent un objet. Reprends-le dans le jeu avant.",
+          "details": null
+        }
+      ],
+      "inBox1": false,
+      "transported": {
+        "speciesName": "Fouinette",
+        "level": 5,
+        "nature": "Hardi",
+        "ability": "Fouille",
+        "hiddenAbility": true,
+        "isShiny": false,
+        "guaranteedPerfectIvs": 3
+      },
+      "target": null
+    },
+    {
+      "id": "Cristal-test:1:11",
+      "source": {
+        "saveId": "Cristal-test",
+        "location": "box",
+        "box": 1,
+        "slot": 11,
+        "id": "Cristal-test:1:11"
+      },
+      "info": {
+        "species": 152,
+        "speciesName": "Germignon",
+        "nickname": "CHIKORITA",
+        "isNicknamed": false,
+        "isEgg": true,
+        "level": 5,
+        "nature": "Hardi",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 33,
+            "name": "Charge"
+          },
+          {
+            "id": 45,
+            "name": "Rugissement"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 0,
+        "pid": 0,
+        "originGame": "GSC",
+        "language": "anglais"
+      },
+      "status": "refused",
+      "reasons": [
+        {
+          "code": "egg",
+          "message": "Œuf : Poké Transporter ne déplace pas les œufs. Fais-le éclore dans le jeu avant.",
+          "details": null
+        }
+      ],
+      "inBox1": false,
+      "transported": null,
+      "target": null
+    },
+    {
+      "id": "Cristal-test:1:12",
+      "source": {
+        "saveId": "Cristal-test",
+        "location": "box",
+        "box": 1,
+        "slot": 12,
+        "id": "Cristal-test:1:12"
+      },
+      "info": {
+        "species": 19,
+        "speciesName": "Rattata",
+        "nickname": "RATTATA",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Hardi",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 147,
+            "name": "Spore"
+          },
+          {
+            "id": 39,
+            "name": "Mimi-Queue"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 0,
+        "pid": 0,
+        "originGame": "GSC",
+        "language": "anglais"
+      },
+      "status": "refused",
+      "reasons": [
+        {
+          "code": "illegal",
+          "message": "Refusé par le contrôle de légalité (PKHeX), avec les règles de la Console virtuelle : quelque chose ne correspond pas à un Pokémon obtenu normalement. Détail :",
+          "details": [
+            "Invalide Capacité 1 : Capacité non valide.",
+            "Invalide : Les PP de la capacité 1 sont supérieures à la quantité attendue (35)."
+          ]
+        }
+      ],
+      "inBox1": false,
+      "transported": {
+        "speciesName": "Rattata",
+        "level": 5,
+        "nature": "Hardi",
+        "ability": "Agitation",
+        "hiddenAbility": true,
+        "isShiny": false,
+        "guaranteedPerfectIvs": 3
+      },
+      "target": null
+    },
+    {
+      "id": "Cristal-test:2:1",
+      "source": {
+        "saveId": "Cristal-test",
+        "location": "box",
+        "box": 2,
+        "slot": 1,
+        "id": "Cristal-test:2:1"
+      },
+      "info": {
+        "species": 165,
+        "speciesName": "Coxy",
+        "nickname": "LEDYBA",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Hardi",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 33,
+            "name": "Charge"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 0,
+        "pid": 0,
+        "originGame": "GSC",
+        "language": "anglais"
+      },
+      "status": "ok",
+      "reasons": [],
+      "inBox1": false,
+      "transported": {
+        "speciesName": "Coxy",
+        "level": 5,
+        "nature": "Hardi",
+        "ability": "Phobique",
+        "hiddenAbility": true,
+        "isShiny": false,
+        "guaranteedPerfectIvs": 3
+      },
+      "target": {
+        "box": 1,
+        "slot": 11
+      }
+    },
+    {
+      "id": "Cristal-test:2:2",
+      "source": {
+        "saveId": "Cristal-test",
+        "location": "box",
+        "box": 2,
+        "slot": 2,
+        "id": "Cristal-test:2:2"
+      },
+      "info": {
+        "species": 194,
+        "speciesName": "Axoloto",
+        "nickname": "WOOPER",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Hardi",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 55,
+            "name": "Pistolet à O"
+          },
+          {
+            "id": 39,
+            "name": "Mimi-Queue"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 0,
+        "pid": 0,
+        "originGame": "GSC",
+        "language": "anglais"
+      },
+      "status": "ok",
+      "reasons": [],
+      "inBox1": false,
+      "transported": {
+        "speciesName": "Axoloto",
+        "level": 5,
+        "nature": "Hardi",
+        "ability": "Inconscient",
+        "hiddenAbility": true,
+        "isShiny": false,
+        "guaranteedPerfectIvs": 3
+      },
+      "target": {
+        "box": 1,
+        "slot": 12
+      }
+    }
+  ],
+  "summary": {
+    "total": 15,
+    "ok": 12,
+    "refused": 3,
+    "freeSlots": 960,
+    "missing": 0
+  },
+  "apply": null,
+  "warnings": [],
+  "backupDir": "/tmp/pokehop/backups/20261211-002544"
+}

@@ -10,8 +10,8 @@ use tauri_plugin_shell::ShellExt;
 use crate::cli::{self, Workdirs};
 use crate::console;
 use crate::model::{
-    AppError, ClassifiedSave, ErrorKey, JournalInfo, ReportDocument, SavesInput, TransferInput,
-    VcReportDocument,
+    AppError, ClassifiedSave, ErrorKey, JournalInfo, ReportDocument, SavesInput, SmReportDocument,
+    TransferInput, VcReportDocument,
 };
 
 /// Working folder: `~/Documents/PokeHop/`, or `~/Documents/gen3-to-bw/` (the app's former name) if it
@@ -138,6 +138,45 @@ pub async fn check_vc(
     let dirs = workdirs(&app)?;
     let (code, stdout, stderr) = run_cli(&app, cli::vc_args(&save, &dirs, &lang)?).await?;
     cli::parse_vc_output(code, &stdout, &stderr)
+}
+
+/// Advanced transfer: a Gen 1/2 save checked against a Sun/Moon/Ultra save. Nothing is written but
+/// the backups: each Pokémon gets the free slot it would go to.
+#[tauri::command]
+pub async fn plan_sm(
+    app: AppHandle,
+    save: String,
+    target: String,
+    lang: String,
+) -> Result<SmReportDocument, AppError> {
+    let dirs = workdirs(&app)?;
+    let (code, stdout, stderr) =
+        run_cli(&app, cli::sm_args(&save, &target, &dirs, &lang, None)?).await?;
+    cli::parse_sm_output(code, &stdout, &stderr)
+}
+
+/// Advanced transfer: writes a new Sun/Moon/Ultra save in `out/` (the two inputs are never changed),
+/// reads it back, and records the Pokémon in the journal.
+#[tauri::command]
+pub async fn apply_sm(
+    app: AppHandle,
+    save: String,
+    target: String,
+    lang: String,
+) -> Result<SmReportDocument, AppError> {
+    let dirs = workdirs(&app)?;
+    let stem = Path::new(&target)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .filter(|s| !s.is_empty())
+        .unwrap_or("main");
+    let output = dirs.out.join(format!("{stem}-pokehop-{}.sav", stamp()));
+    let (code, stdout, stderr) = run_cli(
+        &app,
+        cli::sm_args(&save, &target, &dirs, &lang, Some(&output))?,
+    )
+    .await?;
+    cli::parse_sm_output(code, &stdout, &stderr)
 }
 
 /// "Saves" screen: contents of the Gen 3 saves, and Black/White boxes if that save is given.

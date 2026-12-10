@@ -4,12 +4,20 @@ import { Icon } from '../components/Icon'
 import { useT } from '../i18n'
 
 /** Home: the two things PokeHop does, each explained in one sentence and three steps. */
-export function HomeScreen({ onGen3, onVc }: { onGen3: () => void; onVc: () => void }) {
+export function HomeScreen({
+  onGen3,
+  onVc,
+  onAdv,
+}: {
+  onGen3: () => void
+  onVc: () => void
+  onAdv: () => void
+}) {
   const t = useT().home
   return (
     <div className="flex h-full min-h-0 flex-col justify-center overflow-y-auto p-4 @5xl:p-6">
       <h1 className="mb-4 text-center text-[22px] font-bold @5xl:mb-6 @5xl:text-[26px]">{t.title}</h1>
-      <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-2 @5xl:gap-6">
+      <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-3 @5xl:gap-6">
         <Choice
           title={t.gen3Title}
           games={t.gen3Games}
@@ -35,6 +43,21 @@ export function HomeScreen({ onGen3, onVc }: { onGen3: () => void; onVc: () => v
           }
           home
         />
+        <Choice
+          title={t.advTitle}
+          games={t.advGames}
+          text={t.advText}
+          steps={t.advSteps}
+          start={t.start}
+          onStart={onAdv}
+          from={['GS', 'C', 'YW']}
+          to={
+            <g transform="scale(0.82)">
+              <Console3ds />
+            </g>
+          }
+          badge={t.advBadge}
+        />
       </div>
     </div>
   )
@@ -50,6 +73,7 @@ function Choice({
   from,
   to,
   home = false,
+  badge,
 }: {
   title: string
   games: string
@@ -63,6 +87,8 @@ function Choice({
   to: ReactNode
   /** Adds the last stop, HOME, after the arrival. */
   home?: boolean
+  /** Small label next to the title. */
+  badge?: string
 }) {
   return (
     <button
@@ -129,7 +155,14 @@ function Choice({
       </div>
       <div className="flex flex-1 flex-col gap-3 p-5 @5xl:p-6">
         <div>
-          <h2 className="text-[19px] font-bold">{title}</h2>
+          <h2 className="flex items-center gap-2 text-[19px] font-bold">
+            {title}
+            {badge && (
+              <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-accent">
+                {badge}
+              </span>
+            )}
+          </h2>
           <p className="text-[13px] text-ink-300">{games}</p>
         </div>
         <p className="text-[14px] leading-relaxed text-ink-200">{text}</p>

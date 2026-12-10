@@ -181,6 +181,38 @@ const GAMES: Record<string, GameInfo> = {
     kind: 'ds',
     ball: ['#f4d3c6'],
   },
+  SN: {
+    mascot: 791,
+    from: '#f39a2b',
+    to: '#7a3a05',
+    fg: '#fff',
+    kind: 'ds',
+    ball: ['#f39a2b'],
+  },
+  MN: {
+    mascot: 792,
+    from: '#7b6cf0',
+    to: '#1e1450',
+    fg: '#fff',
+    kind: 'ds',
+    ball: ['#7b6cf0'],
+  },
+  US: {
+    mascot: 800,
+    from: '#f07a2b',
+    to: '#4a1a00',
+    fg: '#fff',
+    kind: 'ds',
+    ball: ['#f07a2b'],
+  },
+  UM: {
+    mascot: 800,
+    from: '#8a4fd8',
+    to: '#160a3a',
+    fg: '#fff',
+    kind: 'ds',
+    ball: ['#8a4fd8'],
+  },
 }
 
 export function gameInfo(code: string): GameInfo {
