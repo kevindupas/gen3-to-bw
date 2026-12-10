@@ -6,7 +6,7 @@ import type { SaveSummary } from '../bindings/SaveSummary'
 import { ConsoleModal } from '../components/ConsoleModal'
 import { Icon } from '../components/Icon'
 import { SaveCard } from '../components/SaveCard'
-import { Alert, Button, Toast } from '../components/ui'
+import { Alert, Button } from '../components/ui'
 import { fileName } from '../lib/ui'
 import type { AppState } from '../state'
 
@@ -21,10 +21,9 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
   // Plusieurs saves 3G : une seule carte dépliée à la fois (la dernière ajoutée par défaut).
   const [openPath, setOpenPath] = useState<string | null>(null)
   // Confirmation « ajoutée » : affichée une fois la save réellement lue (nom du jeu connu).
-  const [toast, setToast] = useState<string | null>(null)
+  const { notify } = app
   const [fromConsole, setFromConsole] = useState(false)
   const pending = useRef(new Set<string>())
-  const hideToast = useCallback(() => setToast(null), [])
   const expect = useCallback((paths: string[]) => {
     for (const p of paths) pending.current.add(p)
     if (paths.length) setOpenPath(paths[paths.length - 1])
@@ -37,12 +36,12 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
     const done = all.filter((sv) => pending.current.has(sv.path))
     if (done.length === 0) return
     for (const sv of done) pending.current.delete(sv.path)
-    setToast(
+    notify(
       done.length === 1
         ? `${done[0].gameName} ajoutée${done[0].trainerName ? ` · ${done[0].trainerName}` : ''}`
         : `${done.length} saves ajoutées : ${done.map((sv) => sv.gameName).join(', ')}`,
     )
-  }, [inventory, app.error])
+  }, [inventory, app.error, notify])
 
   // Glisser-déposer depuis le Finder. La colonne survolée s'allume ; Rust confirme le type
   // de chaque fichier d'après sa taille (128 Ko → 3G, 512 Ko → Noir/Blanc).
@@ -92,7 +91,7 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
     if (!picked) return
     const list = Array.isArray(picked) ? picked : [picked]
     const fresh = list.filter((p) => !saves.gen3.includes(p))
-    if (fresh.length === 0) return setToast('Cette save est déjà dans la liste.')
+    if (fresh.length === 0) return notify('Cette save est déjà dans la liste.')
     expect(fresh)
     updateSaves((s) => ({ ...s, gen3: [...new Set([...s.gen3, ...list])] }))
   }
@@ -105,7 +104,7 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
       title: 'Save Noir/Blanc',
     })
     if (typeof picked !== 'string') return
-    if (picked === saves.bw) return setToast('Cette save est déjà chargée.')
+    if (picked === saves.bw) return notify('Cette save est déjà chargée.')
     expect([picked])
     updateSaves((s) => ({ ...s, bw: picked }))
   }
@@ -147,14 +146,18 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
               summary={summaryFor(path)}
               mons={app.mons.filter((m) => m.source.saveId === summaryFor(path)?.id)}
               game={saves.games[path]}
-              onGame={(g) => updateSaves((s) => ({ ...s, games: { ...s.games, [path]: g } }))}
-              onRemove={() =>
+              onGame={(g) => {
+                updateSaves((s) => ({ ...s, games: { ...s.games, [path]: g } }))
+                notify('Jeu de la save précisé.')
+              }}
+              onRemove={() => {
                 updateSaves((s) => {
                   const games = { ...s.games }
                   delete games[path]
                   return { ...s, gen3: s.gen3.filter((p) => p !== path), games }
                 })
-              }
+                notify('Save retirée de la liste (le fichier est intact).')
+              }}
             />
           ))}
         </Column>
@@ -191,7 +194,10 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
               summary={summaryFor(saves.bw)}
               boxes={inventory?.bwBoxes ?? null}
               bw
-              onRemove={() => updateSaves((s) => ({ ...s, bw: null }))}
+              onRemove={() => {
+                updateSaves((s) => ({ ...s, bw: null }))
+                notify('Save Noir/Blanc retirée (le fichier est intact).')
+              }}
             />
           )}
         </Column>
@@ -212,13 +218,12 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
           onLoaded={(d) => {
             setFromConsole(false)
             app.setBwConsole({ path: d.path, origin: d.origin })
+            notify(`Save récupérée sur la 3DS : « ${d.origin.backup} ».`)
             expect([d.path])
             updateSaves((s) => ({ ...s, bw: d.path }))
           }}
         />
       )}
-
-      {toast && <Toast message={toast} onDone={hideToast} />}
     </div>
   )
 }

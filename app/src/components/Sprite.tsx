@@ -2,6 +2,7 @@ import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { api } from '../api'
 import { SpritesContext } from '../lib/settings'
 import { pad3 } from '../lib/ui'
+import { Icon } from './Icon'
 
 const cache = new Map<string, Promise<string | null>>()
 
@@ -28,6 +29,18 @@ type Props = {
   fallback?: ReactNode
   /** Remplit son conteneur (la taille suit la case) au lieu d'une taille fixe. */
   fill?: boolean
+}
+
+/** Pastille « œuf », en bas à droite d'une case (conteneur en `relative`). */
+export function EggBadge({ size = 18 }: { size?: number }) {
+  return (
+    <span
+      className="absolute right-0.5 bottom-0.5 z-10 flex items-center justify-center rounded-full bg-amber-100 text-amber-700"
+      style={{ width: size, height: size }}
+    >
+      <Icon name="egg" size={Math.round(size * 0.75)} strokeWidth={2.6} title="Œuf" />
+    </span>
+  )
 }
 
 /** Sprite Noir/Blanc si activé et disponible, sinon numéro de Pokédex + nom. */

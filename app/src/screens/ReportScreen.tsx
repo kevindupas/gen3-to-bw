@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm'
 import { api, errorMessage } from '../api'
 import { Icon } from '../components/Icon'
 import { Alert, Button, Spinner } from '../components/ui'
+import type { AppState } from '../state'
 
 /** Balise HTML avec ses classes, sans la prop `node` de react-markdown. */
 function mk(Tag: ElementType, className: string) {
@@ -38,10 +39,9 @@ const MD: Components = {
 }
 
 /** Page Rapport : rapport du dernier traitement, pleine largeur, avec téléchargement en .md. */
-export function ReportScreen() {
+export function ReportScreen({ notify }: { notify: AppState['notify'] }) {
   const [text, setText] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
-  const [saved, setSaved] = useState<string | null>(null)
 
   useEffect(() => {
     api
@@ -59,7 +59,7 @@ export function ReportScreen() {
       })
       if (!dest) return
       await api.exportReport(dest)
-      setSaved(dest)
+      notify(`Rapport enregistré : ${dest}`)
     } catch (e) {
       setErr(errorMessage(e))
     }
@@ -77,11 +77,6 @@ export function ReportScreen() {
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 @5xl:px-6">
         {err && <Alert tone="bad">{err}</Alert>}
-        {saved && (
-          <div className="mb-3">
-            <Alert tone="ok">Rapport enregistré : {saved}</Alert>
-          </div>
-        )}
         {!text && !err && (
           <p className="flex items-center gap-2 text-ink-300">
             <Spinner /> Lecture du rapport…

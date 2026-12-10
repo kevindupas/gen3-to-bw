@@ -17,6 +17,11 @@ public sealed record EngineOptions
     /// </summary>
     public int StartBox { get; init; } = DefaultStartBox;
     public const int DefaultStartBox = 2;
+    /// <summary>
+    /// Commence dans la boîte 1. Si elle est occupée, son contenu est d'abord échangé, tel quel, avec la
+    /// dernière boîte vide et débloquée. Prioritaire sur <see cref="StartBox"/>.
+    /// </summary>
+    public bool FreeBox1 { get; init; }
     /// <summary>Journal des Pokémon déjà transférés (clé PID + TID/SID).</summary>
     public IReadOnlyDictionary<(uint, ushort, ushort), JournalEntry> AlreadyTransferred { get; init; } =
         new Dictionary<(uint, ushort, ushort), JournalEntry>();
@@ -117,8 +122,9 @@ public static class Engine
         var (saves, mons, empty) = Inventory(o);
         ParseSettings.InitFromSaveFileData(bw.Sav); // Inventory() ne le touche pas, mais on reste explicite.
 
-        if (o.StartBox < 1 || o.StartBox > bw.Sav.BoxCount)
-            throw new SaveLoadException($"--start-box {o.StartBox} : la save Noir/Blanc a des boîtes de 1 à {bw.Sav.BoxCount}.");
+        int startBox = o.FreeBox1 ? 1 : o.StartBox;
+        if (startBox < 1 || startBox > bw.Sav.BoxCount)
+            throw new SaveLoadException($"--start-box {startBox} : la save Noir/Blanc a des boîtes de 1 à {bw.Sav.BoxCount}.");
 
         // Pokémon déjà présents dans Noir/Blanc (boîtes + équipe), pour ne pas les transférer deux fois.
         var existing = new HashSet<(uint, ushort, ushort)>();
@@ -199,7 +205,18 @@ public static class Engine
         // Placement par fournées de 30 pour Poké Transporter : uniquement dans des boîtes entièrement vides
         // et débloquées, à partir de la boîte de départ, chaque boîte remplie avant la suivante,
         // dans l'ordre save → boîte → emplacement.
-        var (batchBoxes, skipped) = Transporter.BatchBoxes(bw.Sav, o.StartBox);
+        var (batchBoxes, skipped) = Transporter.BatchBoxes(bw.Sav, startBox);
+        int box1 = Transporter.Box1Occupied(bw.Sav);
+        int? box1MovedTo = null;
+        if (o.FreeBox1 && box1 > 0 && results.Any(r => r.Status == MonStatus.Ok)
+            && batchBoxes.Count > 0 && Transporter.CanMoveBox1(bw.Sav))
+        {
+            // Une boîte vide prise, la boîte 1 libérée : même capacité.
+            box1MovedTo = batchBoxes[^1];
+            batchBoxes.RemoveAt(batchBoxes.Count - 1);
+            batchBoxes.Insert(0, 1);
+            skipped.Remove(1);
+        }
         int slots = bw.Sav.BoxSlotCount;
         int capacity = batchBoxes.Count * slots;
         int needed = results.Count(r => r.Status == MonStatus.Ok);
@@ -216,8 +233,7 @@ public static class Engine
             }
         }
         int unlocked = Transporter.UnlockedBoxes(bw.Sav);
-        int box1 = Transporter.Box1Occupied(bw.Sav);
-        var transporter = Transporter.Build(results, box1, unlocked, skipped);
+        var transporter = Transporter.Build(results, box1, missing == 0 ? box1MovedTo : null, unlocked, skipped);
 
         var warnings = saves.SelectMany(s => s.Summary.Warnings).ToList();
         bool national = bw.Sav is SAV5 s5 && s5.Zukan.IsNationalDexUnlocked;
@@ -225,12 +241,12 @@ public static class Engine
             warnings.Add(NationalDexWarning);
         foreach (var s in saves.Where(s => s.Summary.GameAmbiguous))
             warnings.Add($"{s.Summary.Id} : jeu ambigu ({s.Summary.GameName}). Précise-le avec --game {Path.GetFileName(s.Summary.Path)}=FR|LG|R|S, ou renomme le fichier (ex. « Rouge Feu.sav »).");
-        if (box1 > 0)
+        if (box1 > 0 && transporter.Box1MovedTo is null)
             warnings.Add($"La boîte 1 de ta save Noir/Blanc contient déjà {box1} Pokémon : Poké Transporter les enverrait aussi au premier passage. Vide-la en jeu avant de commencer.");
         if (unlocked < bw.Sav.BoxCount)
             warnings.Add($"Seules les {unlocked} premières boîtes sont débloquées dans ta save Noir/Blanc : les boîtes {unlocked + 1} à {bw.Sav.BoxCount} ne sont pas utilisées.");
         if (missing > 0)
-            warnings.Add($"Pas assez de place dans Noir/Blanc : {needed} Pokémon à placer, soit {(needed + slots - 1) / slots} boîte(s) vide(s), mais seulement {batchBoxes.Count} boîte(s) entièrement vide(s) et débloquée(s) à partir de la boîte {o.StartBox}. Il manque {missing} place(s) : décoche des Pokémon, ou fais le transfert en plusieurs fois.");
+            warnings.Add($"Pas assez de place dans Noir/Blanc : {needed} Pokémon à placer, soit {(needed + slots - 1) / slots} boîte(s) vide(s), mais seulement {batchBoxes.Count} boîte(s) entièrement vide(s) et débloquée(s) à partir de la boîte {startBox}. Il manque {missing} place(s) : décoche des Pokémon, ou fais le transfert en plusieurs fois.");
 
         return new PlanResult
         {
@@ -243,7 +259,7 @@ public static class Engine
             Missing = missing,
             NationalDexUnlocked = national,
             Warnings = warnings,
-            StartBox = o.StartBox,
+            StartBox = startBox,
             Transporter = transporter,
             Bw = bw,
             Gen3 = saves,

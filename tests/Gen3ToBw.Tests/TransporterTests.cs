@@ -80,6 +80,67 @@ public class TransporterTests : IDisposable
     }
 
     [Fact]
+    public void Boite_1_occupee_deplacee_intacte_dans_la_derniere_boite_vide()
+    {
+        Setup(31, unlocked: 5, fill: bw =>
+        {
+            bw.SetBoxSlotAtIndex(Filler(), 0, 4);
+            bw.SetBoxSlotAtIndex(Filler(), 0, 29);
+            bw.SetBoxSlotAtIndex(Filler(), 4, 0); // boîte 5 occupée : la dernière vide est la 4
+            bw.SetBoxName(0, "Equipe A");
+        });
+        var hash = Hashing.Sha256File(_ws.BwPath);
+        var before = SaveLoader.LoadBw(_ws.BwPath).Sav;
+
+        var plan = Engine.Plan(_ws.Options() with { FreeBox1 = true });
+        var result = Applier.Apply(plan, _ws.OutputPath);
+
+        Assert.Equal(4, plan.Transporter.Box1MovedTo);
+        Assert.Equal([1, 2], plan.Transporter.Passes.Select(p => p.Box));
+        Assert.Equal(90, plan.FreeSlots); // même capacité que sans déplacement (boîtes 2, 3, 4)
+        Assert.DoesNotContain(plan.Warnings, w => w.Contains("boîte 1"));
+        Assert.True(result.Verified, string.Join("\n", result.VerificationErrors));
+        Assert.Equal(hash, Hashing.Sha256File(_ws.BwPath));
+
+        var after = SaveLoader.LoadBw(_ws.OutputPath).Sav;
+        for (int s = 0; s < 30; s++)
+        {
+            Assert.Equal(before.GetBoxSlotAtIndex(0, s).Data.ToArray(), after.GetBoxSlotAtIndex(3, s).Data.ToArray());
+            Assert.Equal((ushort)Species.Zigzagoon, after.GetBoxSlotAtIndex(0, s).Species);
+        }
+        Assert.Equal(before.GetBoxSlotAtIndex(4, 0).Data.ToArray(), after.GetBoxSlotAtIndex(4, 0).Data.ToArray());
+        Assert.Equal("Envoi 1", ((IBoxDetailNameRead)after).GetBoxName(0));
+        Assert.Equal("Equipe A", ((IBoxDetailNameRead)after).GetBoxName(3));
+    }
+
+    [Fact]
+    public void Boite_1_occupee_sans_aucune_boite_vide_rien_ne_bouge()
+    {
+        Setup(1, unlocked: 2, fill: bw =>
+        {
+            bw.SetBoxSlotAtIndex(Filler(), 0, 0);
+            bw.SetBoxSlotAtIndex(Filler(), 1, 0);
+        });
+
+        var plan = Engine.Plan(_ws.Options() with { FreeBox1 = true });
+
+        Assert.False(plan.CanApply);
+        Assert.Null(plan.Transporter.Box1MovedTo);
+        Assert.Contains(plan.Warnings, w => w.Contains("La boîte 1"));
+    }
+
+    [Fact]
+    public void Boite_1_vide_premiere_fournee_dedans()
+    {
+        Setup(1);
+
+        var plan = Engine.Plan(_ws.Options() with { FreeBox1 = true });
+
+        Assert.Null(plan.Transporter.Box1MovedTo);
+        Assert.Equal(new TargetSlot(1, 1), plan.Mons[0].Target);
+    }
+
+    [Fact]
     public void Ecriture_renomme_les_boites_et_relit()
     {
         Setup(31);

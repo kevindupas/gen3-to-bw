@@ -196,6 +196,10 @@ pub fn plan_args(
     }
     args.push("--start-box".to_string());
     args.push(start_box.to_string());
+    if start_box == 1 {
+        // Boîte 1 occupée : son contenu part, inchangé, dans une boîte vide.
+        args.push("--free-box1".to_string());
+    }
     args.push("--journal".to_string());
     args.push(dirs.journal.to_string_lossy().into_owned());
     Ok(args)

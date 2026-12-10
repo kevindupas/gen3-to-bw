@@ -8,7 +8,11 @@ export type TransporterPlan = { passCount: number, passes: Array<TransporterPass
 /**
  * Pokémon déjà dans la boîte 1 (Transporter les enverrait aussi).
  */
-box1Occupied: number, unlockedBoxes: number, 
+box1Occupied: number, 
+/**
+ * Boîte où le contenu de la boîte 1 est déplacé à l'écriture ; `None` : elle ne bouge pas.
+ */
+box1MovedTo: number | null, unlockedBoxes: number, 
 /**
  * Boîtes sautées car déjà occupées.
  */

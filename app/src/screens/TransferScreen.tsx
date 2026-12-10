@@ -9,7 +9,7 @@ import type { SaveSummary } from '../bindings/SaveSummary'
 import type { TransporterPlan } from '../bindings/TransporterPlan'
 import { GameEmblem } from '../components/GameEmblem'
 import { Icon, type IconName } from '../components/Icon'
-import { Sprite } from '../components/Sprite'
+import { EggBadge, Sprite } from '../components/Sprite'
 import { Alert, Button, Modal, Spinner } from '../components/ui'
 import { gameInfo } from '../lib/games'
 import { fileName, monLabel } from '../lib/ui'
@@ -25,6 +25,7 @@ export function TransferScreen({ app }: { app: AppState }) {
       <DoneScreen
         doc={app.result}
         gen3={app.inventory?.gen3Saves ?? []}
+        notify={app.notify}
         origin={
           app.plugin3ds && app.bwConsole && app.bwConsole.path === app.saves.bw ? app.bwConsole.origin : null
         }
@@ -40,6 +41,9 @@ export function TransferScreen({ app }: { app: AppState }) {
   const count = s?.transferred ?? app.selected.size
   const tp = sim?.transporterPlan ?? null
   const box1 = tp?.box1Occupied ?? app.inventory?.bwBoxes?.[0]?.occupied.length ?? null
+  const movedTo = tp?.box1MovedTo ?? null
+  // Déplacement prévu mais pas encore simulé : ni bon ni mauvais.
+  const box1Pending = !tp && app.startBox === 1 && !!box1
 
   const chooseOutput = async () => {
     if (!app.saves.bw) return
@@ -92,12 +96,16 @@ export function TransferScreen({ app }: { app: AppState }) {
                   }
                 />
                 <Check
-                  state={box1 === null ? 'todo' : box1 === 0 ? 'ok' : 'warn'}
-                  title="Boîte 1 vide"
+                  state={box1 === null || box1Pending ? 'todo' : box1 === 0 || movedTo ? 'ok' : 'warn'}
+                  title="Boîte 1"
                   text={
-                    box1
-                      ? `Elle contient ${box1} Pokémon : vide-la en jeu avant le premier passage, Poké Transporter envoie tout son contenu.`
-                      : 'Laissée libre : c’est la seule boîte que Poké Transporter envoie.'
+                    movedTo
+                      ? `Libérée : ses ${box1} Pokémon vont dans la boîte ${movedTo}, inchangés.`
+                      : box1Pending
+                        ? `Ses ${box1} Pokémon seront déplacés, inchangés, dans une boîte vide.`
+                        : box1
+                          ? `Elle contient ${box1} Pokémon : vide-la en jeu avant le premier passage, Poké Transporter envoie tout son contenu.`
+                          : 'Vide : c’est la seule boîte que Poké Transporter envoie.'
                   }
                 />
                 <Check
@@ -495,10 +503,11 @@ function Placement({ sim }: { sim: ReportDocument }) {
                     return (
                       <div
                         key={i}
-                        title={`Déjà là : ${o.speciesName}`}
-                        className="flex aspect-square items-center justify-center rounded-md bg-ink-700/50"
+                        title={`Déjà là : ${o.isEgg ? `Œuf (${o.speciesName})` : o.speciesName}`}
+                        className="relative flex aspect-square items-center justify-center rounded-md bg-ink-700/50"
                       >
                         <Sprite species={o.species} shiny={o.isShiny} name={o.speciesName} size={30} dim />
+                        {o.isEgg && <EggBadge size={14} />}
                       </div>
                     )
                   return <div key={i} className="aspect-square rounded-md bg-ink-950/50" />
@@ -618,10 +627,12 @@ function DoneScreen({
   doc,
   gen3,
   origin,
+  notify,
 }: {
   doc: ReportDocument
   gen3: SaveSummary[]
   origin: ConsoleOrigin | null
+  notify: AppState['notify']
 }) {
   const a = doc.apply!
   const [err, setErr] = useState<string | null>(null)
@@ -636,7 +647,9 @@ function DoneScreen({
     setSending(true)
     setSendErr(null)
     try {
-      setSent(await api.consoleUpload(origin, a.outputPath))
+      const up = await api.consoleUpload(origin, a.outputPath)
+      setSent(up)
+      notify(`Save envoyée sur la 3DS et vérifiée : « ${up.backup} » dans Checkpoint.`)
     } catch (e) {
       setSendErr(errorMessage(e))
     } finally {
@@ -681,7 +694,10 @@ function DoneScreen({
     {
       icon: 'gamepad',
       title: 'Vérifie en jeu',
-      text: 'Lance le jeu, regarde tes boîtes « Envoi », vide la boîte 1, puis sauvegarde.',
+      text:
+        doc.transporterPlan?.passes[0]?.box === 1
+          ? 'Lance le jeu, regarde tes boîtes : « Envoi 1 » est déjà dans la boîte 1.'
+          : 'Lance le jeu, regarde tes boîtes « Envoi », vide la boîte 1, puis sauvegarde.',
     },
     {
       icon: 'cloud',
@@ -867,7 +883,13 @@ function TransporterChecklist({ plan, storageKey }: { plan: TransporterPlan; sto
         </div>
       </div>
 
-      {plan.box1Occupied > 0 && (
+      {plan.box1MovedTo && (
+        <p className="mt-3 text-[13px] text-ink-200">
+          Les {plan.box1Occupied} Pokémon de ton ancienne boîte 1 sont maintenant dans la boîte{' '}
+          {plan.box1MovedTo}.
+        </p>
+      )}
+      {plan.box1Occupied > 0 && !plan.box1MovedTo && (
         <div className="mt-4">
           <Alert tone="warn">
             <strong>Avant le premier passage :</strong> ta boîte 1 contient {plan.box1Occupied} Pokémon.
@@ -907,8 +929,9 @@ function TransporterChecklist({ plan, storageKey }: { plan: TransporterPlan; sto
                     Passage {p.pass}/{n} · {p.mons.length} Pokémon
                   </div>
                   <div className="text-[13px] leading-snug text-ink-300">
-                    En jeu, déplace la boîte « {p.boxName} » (boîte {p.box}) vers la boîte 1, sauvegarde, puis
-                    lance Poké Transporter.
+                    {p.box === 1
+                      ? `« ${p.boxName} » est déjà dans la boîte 1 : lance directement Poké Transporter.`
+                      : `En jeu, déplace la boîte « ${p.boxName} » (boîte ${p.box}) vers la boîte 1, sauvegarde, puis lance Poké Transporter.`}
                   </div>
                 </div>
                 <div className="hidden max-w-[45%] shrink flex-wrap justify-end gap-0.5 overflow-hidden xl:flex">

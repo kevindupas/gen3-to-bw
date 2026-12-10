@@ -3,7 +3,7 @@ import type { MonFix } from '../bindings/MonFix'
 import type { MonResult } from '../bindings/MonResult'
 import { FixDialog } from '../components/FixDialog'
 import { Icon } from '../components/Icon'
-import { Sprite } from '../components/Sprite'
+import { EggBadge, Sprite } from '../components/Sprite'
 import { Button, Modal, Toggle } from '../components/ui'
 import { BADGES, badgeOf, FILTERS, monLabel, pad3, pad5, type Filter } from '../lib/ui'
 import { GameEmblem } from '../components/GameEmblem'
@@ -71,6 +71,11 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
     return { selected: sel.length, ok: sel.filter((m) => m.status === 'ok').length }
   }, [mons, selected])
 
+  const { capacity } = app
+  const transferable = useMemo(() => mons.filter(selectable).length, [mons])
+  const full = capacity !== null && selected.size >= capacity
+  const over = capacity !== null && selected.size > capacity
+
   const toggle = (list: MonResult[], on: boolean) =>
     setSelection((s) => {
       for (const m of list) {
@@ -80,6 +85,15 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
       }
       return s
     })
+
+  const toggleAll = (on: boolean) => {
+    toggle(mons, on)
+    if (!on) return app.notify('Tous les Pokémon sont décochés.')
+    const n = Math.min(transferable, capacity ?? transferable)
+    app.notify(
+      `${n} Pokémon cochés${n < transferable ? ` sur ${transferable} : toutes les places sont prises` : ''}.`,
+    )
+  }
 
   if (!current) return <p className="p-10 text-ink-300">Ajoute d'abord tes saves.</p>
 
@@ -245,6 +259,7 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
                     mon={m}
                     dim={!matches(m)}
                     checked={selected.has(m.id)}
+                    full={full}
                     focused={focusId === m.id}
                     fixed={app.fixes[m.id] !== undefined}
                     onFocus={() => setFocusId(m.id)}
@@ -261,6 +276,7 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
           <DetailPanel
             mon={focus}
             checked={focus ? selected.has(focus.id) : false}
+            full={full}
             fixed={focus ? app.fixes[focus.id] !== undefined : false}
             canFix={!!app.inventory?.bwSave && !app.busy}
             onToggle={(on) => focus && toggle([focus], on)}
@@ -272,16 +288,36 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
       {/* ---- Barre du bas ---- */}
       <footer className="flex flex-wrap items-center gap-4 border-t border-ink-700 bg-ink-950 px-6 py-3 [@media(max-height:760px)]:py-2">
         <div className="flex items-baseline gap-2">
-          <span className="text-2xl font-bold text-accent tabular-nums">{totals.selected}</span>
+          <span
+            className={`text-2xl font-bold tabular-nums ${over ? 'text-bad' : full ? 'text-warn' : 'text-accent'}`}
+          >
+            {totals.selected}
+            {capacity !== null && <span className="text-[16px] text-ink-300"> / {capacity}</span>}
+          </span>
           <span className="text-[13px] text-ink-300">
-            Pokémon cochés{app.analysis ? `, dont ${totals.ok} transférables` : ''}
+            {capacity !== null
+              ? 'places dans Noir/Blanc'
+              : `Pokémon cochés${app.analysis ? `, dont ${totals.ok} transférables` : ''}`}
           </span>
         </div>
+        {capacity !== null && (
+          <span className={`text-[13px] ${full ? 'text-warn' : 'text-ink-300'}`}>
+            {capacity === 0
+              ? 'Aucune boîte vide : vide une boîte entière en jeu.'
+              : over
+                ? `Décoche ${selected.size - capacity} Pokémon : il n’y a pas la place.`
+                : full && transferable > capacity
+                  ? `Plus de place : ${transferable - capacity} Pokémon à garder pour un prochain transfert.`
+                  : full
+                    ? 'Toutes les places sont prises.'
+                    : `Encore ${capacity - selected.size} places libres (boîtes entièrement vides).`}
+          </span>
+        )}
         <div className="ml-auto flex items-center gap-2">
-          <Button variant="ghost" onClick={() => toggle(mons, true)}>
+          <Button variant="ghost" onClick={() => toggleAll(true)}>
             Tout cocher
           </Button>
-          <Button variant="ghost" onClick={() => toggle(mons, false)}>
+          <Button variant="ghost" onClick={() => toggleAll(false)}>
             Tout décocher
           </Button>
           <Button variant="primary" disabled={totals.selected === 0} onClick={onNext}>
@@ -378,6 +414,7 @@ function MonCell({
   mon,
   dim,
   checked,
+  full,
   focused,
   fixed,
   onFocus,
@@ -386,6 +423,8 @@ function MonCell({
   mon: MonResult
   dim: boolean
   checked: boolean
+  /** Plus de place dans Noir/Blanc : on ne peut plus que décocher. */
+  full: boolean
   focused: boolean
   fixed: boolean
   onFocus: () => void
@@ -416,6 +455,8 @@ function MonCell({
         <button
           type="button"
           aria-label={checked ? 'Décocher' : 'Cocher'}
+          disabled={full && !checked}
+          title={full && !checked ? 'Plus de place dans Noir/Blanc' : undefined}
           onClick={(e) => {
             e.stopPropagation()
             onToggle(!checked)
@@ -444,6 +485,7 @@ function MonCell({
           title="Chromatique"
         />
       )}
+      {mon.info.isEgg && <EggBadge size={20} />}
       {fixed && (
         <Icon
           name="wrench"
@@ -515,6 +557,7 @@ function BoxRow({
 function DetailPanel({
   mon,
   checked,
+  full,
   fixed,
   canFix,
   onToggle,
@@ -522,6 +565,7 @@ function DetailPanel({
 }: {
   mon: MonResult | null
   checked: boolean
+  full: boolean
   fixed: boolean
   canFix: boolean
   onToggle: (on: boolean) => void
@@ -554,6 +598,7 @@ function DetailPanel({
         <div className="relative mt-2 text-center">
           <div className="text-xl font-bold">
             {monLabel(mon)}{' '}
+            {i.isEgg && <Icon name="egg" size={18} className="inline align-[-2px] text-amber-100" />}
             {i.isShiny && <Icon name="sparkle" size={18} className="inline align-[-2px] text-yellow-300" />}
           </div>
           <div className="text-[13px] text-ink-300">
@@ -571,8 +616,8 @@ function DetailPanel({
       <div className="min-h-0 flex-1 space-y-4 overflow-auto px-5 pt-4 pb-5">
         {selectable(mon) && (
           <label className="flex min-h-[40px] cursor-pointer items-center justify-between rounded-lg bg-ink-850 px-3 text-[14px]">
-            Inclure dans le transfert
-            <Toggle checked={checked} onChange={onToggle} />
+            {full && !checked ? 'Plus de place dans Noir/Blanc' : 'Inclure dans le transfert'}
+            <Toggle checked={checked} disabled={full && !checked} onChange={onToggle} />
           </label>
         )}
 

@@ -58,6 +58,7 @@ Options :
 | `--only <ids>` | Ne traiter qu'une sélection : `save:boîte:emplacement` ou `save:equipe:n`, séparés par des virgules (`save` = nom du fichier sans `.sav`) |
 | `--selection <fichier.json>` | Pareil, depuis un fichier JSON (`["Emeraude:1:1", …]`) |
 | `--start-box <N>` | Première boîte de placement (2 par défaut : la boîte 1 reste libre pour Poké Transporter) |
+| `--free-box1` | Commencer dans la boîte 1 ; si elle est occupée, son contenu est déplacé tel quel dans la dernière boîte vide |
 | `--journal <fichier>` | Journal des transferts : les Pokémon déjà transférés sont ignorés, ceux écrits par `apply` y sont ajoutés |
 | `--game <fichier>=FR\|LG\|R\|S` | Préciser le jeu d'une save ambiguë |
 | `--gen3-dir`, `--bw`, `--out`, `--output`, `--backups` | Changer les chemins par défaut |

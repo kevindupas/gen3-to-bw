@@ -5,7 +5,7 @@ import type { SaveSummary } from '../bindings/SaveSummary'
 import { BADGES, badgeOf, fileName, monLabel, pad5 } from '../lib/ui'
 import { GameEmblem } from './GameEmblem'
 import { Icon, type IconName } from './Icon'
-import { Sprite } from './Sprite'
+import { EggBadge, Sprite } from './Sprite'
 
 const GAME_NAMES: Record<string, string> = { R: 'Rubis', S: 'Saphir', FR: 'Rouge Feu', LG: 'Vert Feuille' }
 
@@ -241,6 +241,7 @@ function Gen3Content({ mons }: { mons: MonResult[] }) {
                       name={m.info.speciesName}
                       size={52}
                     />
+                    {m.info.isEgg && <EggBadge size={18} />}
                     <span className="absolute -bottom-1 rounded-full bg-ink-700 px-1.5 text-[10px] font-semibold">
                       {m.info.level}
                     </span>

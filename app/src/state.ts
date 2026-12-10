@@ -29,6 +29,14 @@ function toInput(s: Saves): SavesInput {
  * - `result` : `apply`.
  * - `fixes` : corrections demandées (CS, Lettre), appliquées par le CLI sur une copie de chaque Pokémon.
  */
+/** Sélection ramenée au nombre de places : ce qui était déjà coché reste, le surplus ajouté est ignoré. */
+function limit(prev: Set<string>, next: Set<string>, capacity: number | null): Set<string> {
+  if (capacity === null || next.size <= capacity || next.size <= prev.size) return next
+  const kept = [...next].filter((id) => prev.has(id))
+  const added = [...next].filter((id) => !prev.has(id))
+  return new Set([...kept, ...added.slice(0, Math.max(0, capacity - kept.length))])
+}
+
 const PLUGIN_3DS_KEY = 'gen3-to-bw.plugin-3ds'
 
 export function useAppState() {
@@ -38,8 +46,19 @@ export function useAppState() {
   const [simulation, setSimulation] = useState<ReportDocument | null>(null)
   const [result, setResult] = useState<ReportDocument | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
-  // Boîte 1 laissée libre : c'est la seule que Poké Transporter envoie.
+  // 2 (par défaut) : la boîte 1 n'est pas touchée. 1, au choix de l'utilisateur : premier envoi directement
+  // dans la boîte 1 ; si elle est occupée, le CLI déplace son contenu dans une boîte vide.
   const [startBox, setStartBoxRaw] = useState(2)
+  /** Messages brefs en bas de l'écran, les 3 derniers au plus. */
+  const [toasts, setToasts] = useState<{ id: number; message: string; ok: boolean }[]>([])
+  const toastId = useRef(0)
+  const notify = useCallback((message: string, ok = true) => {
+    const id = ++toastId.current
+    setToasts((list) => [...list.filter((t) => t.message !== message), { id, message, ok }].slice(-3))
+  }, [])
+  const hideToast = useCallback((id: number) => setToasts((list) => list.filter((t) => t.id !== id)), [])
+  /** Option boîte 1 tout juste activée : la prochaine simulation annonce le résultat. */
+  const announceBox1 = useRef(false)
   const [fixes, setFixesRaw] = useState<Fixes>({})
   /** Save 3G affichée sur l'écran Pokémon (choisie dans la liste de gauche). */
   const [currentSave, setCurrentSave] = useState(0)
@@ -47,15 +66,29 @@ export function useAppState() {
   const [pokemonFilter, setPokemonFilter] = useState<Filter>('tous')
   /** Plugin 3DS (ftpd + Checkpoint) : désactivé par défaut, activable dans les réglages. */
   const [plugin3ds, setPlugin3dsState] = useState(() => localStorage.getItem(PLUGIN_3DS_KEY) === '1')
-  const setPlugin3ds = useCallback((on: boolean) => {
-    setPlugin3dsState(on)
-    localStorage.setItem(PLUGIN_3DS_KEY, on ? '1' : '0')
-  }, [])
+  const setPlugin3ds = useCallback(
+    (on: boolean) => {
+      setPlugin3dsState(on)
+      localStorage.setItem(PLUGIN_3DS_KEY, on ? '1' : '0')
+      notify(on ? 'Plugin « 3DS sans fil » activé.' : 'Plugin « 3DS sans fil » désactivé.')
+    },
+    [notify],
+  )
   /** Save Noir/Blanc récupérée sur la 3DS (ftpd) : d'où elle vient, pour y renvoyer la save écrite. */
   const [bwConsole, setBwConsole] = useState<{ path: string; origin: ConsoleOrigin } | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const loadId = useRef(0)
+
+  /** Places disponibles : boîtes entièrement vides et débloquées. Null sans save Noir/Blanc analysée. */
+  const capacity = useMemo(() => {
+    const unlocked = analysis?.transporterPlan?.unlockedBoxes
+    if (!analysis?.bwBoxes || unlocked === undefined) return null
+    const empty = analysis.bwBoxes.filter(
+      (b) => b.box >= startBox && b.box <= unlocked && b.occupied.length === 0,
+    )
+    return empty.length * (analysis.bwSave?.boxSlotCount || 30)
+  }, [analysis, startBox])
 
   const reload = useCallback(
     async (next: Saves, box = startBox, fx: Fixes = fixes) => {
@@ -76,19 +109,25 @@ export function useAppState() {
         if (id !== loadId.current) return
         setInventory(inv)
         let source: MonResult[] = inv.mons
+        let places: number | null = null
         if (next.bw) {
           setBusy('Analyse : conversion et légalité de chaque Pokémon…')
           const all = await api.plan({ saves: toInput(next), only: null, startBox: box, fixes: fx })
           if (id !== loadId.current) return
           setAnalysis(all)
           source = all.mons
+          places = all.summary?.freeSlotsBefore ?? null
         } else {
           setAnalysis(null)
         }
-        // Par défaut : tout ce qui peut passer.
-        setSelected(
-          new Set(source.filter((m) => m.status === 'ok' || m.status === 'inventaire').map((m) => m.id)),
-        )
+        // Par défaut : tout ce qui peut passer, dans la limite des places.
+        const all = source.filter((m) => m.status === 'ok' || m.status === 'inventaire').map((m) => m.id)
+        setSelected(limit(new Set(), new Set(all), places))
+        if (places !== null)
+          notify(
+            `Analyse terminée : ${all.length} Pokémon transférables, ${places} places dans Noir/Blanc.`,
+            places > 0,
+          )
       } catch (e) {
         if (id !== loadId.current) return
         setError(errorMessage(e))
@@ -98,16 +137,19 @@ export function useAppState() {
         if (id === loadId.current) setBusy(null)
       }
     },
-    [startBox, fixes],
+    [startBox, fixes, notify],
   )
 
   const updateSaves = useCallback(
     (fn: (s: Saves) => Saves) => {
       const next = fn(saves)
       setSaves(next)
-      void reload(next)
+      // Autre save Noir/Blanc : l'option boîte 1 doit être choisie à nouveau.
+      const box = next.bw === saves.bw ? startBox : 2
+      setStartBoxRaw(box)
+      void reload(next, box)
     },
-    [saves, reload],
+    [saves, reload, startBox],
   )
 
   const transferInput = useCallback(
@@ -144,28 +186,57 @@ export function useAppState() {
             if (m.status === 'ok') s.add(m.id)
             else s.delete(m.id)
           }
-          return s
+          return limit(prev, s, capacity)
         })
+        const asked = Object.keys(changes).filter((k) => changes[k])
+        const ok = all.mons.filter((m) => asked.includes(m.id) && m.status === 'ok').length
+        const ko = asked.length - ok
+        if (ok > 0) notify(`${ok} Pokémon corrigé${ok > 1 ? 's' : ''} : transférable${ok > 1 ? 's' : ''}.`)
+        if (ko > 0)
+          notify(
+            `${ko} Pokémon corrigé${ko > 1 ? 's' : ''}, mais toujours pas transférable${ko > 1 ? 's' : ''}.`,
+            false,
+          )
+        if (asked.length === 0) notify('Correction annulée.')
       } catch (e) {
         if (id === loadId.current) setError(errorMessage(e))
       } finally {
         if (id === loadId.current) setBusy(null)
       }
     },
-    [fixes, saves, startBox],
+    [fixes, saves, startBox, capacity, notify],
   )
 
   const simulate = useCallback(async () => {
     setBusy('Simulation…')
     setError(null)
     try {
-      setSimulation(await api.plan(transferInput()))
+      const doc = await api.plan(transferInput())
+      setSimulation(doc)
+      if (announceBox1.current) {
+        const tp = doc.transporterPlan
+        if (tp?.box1MovedTo)
+          notify(
+            `Boîte 1 libérée dans l’aperçu : ses ${tp.box1Occupied} Pokémon iront dans la boîte ${tp.box1MovedTo}.`,
+          )
+        else if (tp && tp.box1Occupied > 0)
+          notify('Impossible de libérer la boîte 1 : pas assez de boîtes vides.', false)
+        else notify('Le premier envoi ira directement dans la boîte 1.')
+      } else if (doc.summary && doc.summary.missing > 0) {
+        notify(`Il manque ${doc.summary.missing} places dans Noir/Blanc.`, false)
+      } else if (doc.summary) {
+        const n = doc.transporterPlan?.passCount ?? 0
+        notify(
+          `Simulation réussie : ${doc.summary.transferred} Pokémon placés dans ${n} boîte${n > 1 ? 's' : ''}.`,
+        )
+      }
     } catch (e) {
       setError(errorMessage(e))
     } finally {
+      announceBox1.current = false
       setBusy(null)
     }
-  }, [transferInput])
+  }, [transferInput, notify])
 
   const write = useCallback(
     async (output: string) => {
@@ -174,6 +245,13 @@ export function useAppState() {
       try {
         const doc = await api.apply(transferInput(), output)
         setResult(doc)
+        if (doc.apply?.verified) {
+          const n = doc.apply.written
+          const moved = doc.transporterPlan?.box1MovedTo
+          notify(
+            `Save écrite et vérifiée : ${n} Pokémon ajouté${n > 1 ? 's' : ''}${moved ? `, ancienne boîte 1 rangée dans la boîte ${moved}` : ''}.`,
+          )
+        } else if (doc.apply) notify('La vérification de la save écrite a échoué : ne l’utilise pas.', false)
         return doc
       } catch (e) {
         setError(errorMessage(e))
@@ -182,16 +260,20 @@ export function useAppState() {
         setBusy(null)
       }
     },
-    [transferInput],
+    [transferInput, notify],
   )
 
-  const setSelection = useCallback((fn: (s: Set<string>) => Set<string>) => {
-    setSelected((prev) => fn(new Set(prev)))
-    setSimulation(null)
-    setResult(null)
-  }, [])
+  const setSelection = useCallback(
+    (fn: (s: Set<string>) => Set<string>) => {
+      setSelected((prev) => limit(prev, fn(new Set(prev)), capacity))
+      setSimulation(null)
+      setResult(null)
+    },
+    [capacity],
+  )
 
   const setStartBox = useCallback((n: number) => {
+    announceBox1.current = n === 1
     setStartBoxRaw(n)
     setSimulation(null)
     setResult(null)
@@ -211,6 +293,7 @@ export function useAppState() {
     mons,
     selected,
     setSelection,
+    capacity,
     startBox,
     setStartBox,
     currentSave,
@@ -225,6 +308,9 @@ export function useAppState() {
     setPlugin3ds,
     bwConsole,
     setBwConsole,
+    toasts,
+    notify,
+    hideToast,
     busy,
     error,
     clearError: () => setError(null),

@@ -93,6 +93,9 @@ pub struct TransporterPlan {
     pub passes: Vec<TransporterPass>,
     /// Pokémon déjà dans la boîte 1 (Transporter les enverrait aussi).
     pub box1_occupied: u32,
+    /// Boîte où le contenu de la boîte 1 est déplacé à l'écriture ; `None` : elle ne bouge pas.
+    #[serde(default)]
+    pub box1_moved_to: Option<u32>,
     pub unlocked_boxes: u32,
     /// Boîtes sautées car déjà occupées.
     pub skipped_boxes: Vec<u32>,

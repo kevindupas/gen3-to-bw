@@ -1,4 +1,4 @@
-import { useEffect, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { Icon } from './Icon'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
@@ -143,19 +143,26 @@ export function Toggle({
   )
 }
 
-/** Petit message de confirmation en bas de la fenêtre, qui disparaît seul. */
-export function Toast({ message, onDone }: { message: string; onDone: () => void }) {
+/** Petit message de confirmation, qui disparaît seul (empilés en bas de la fenêtre par App). */
+export function Toast({ message, ok = true, onDone }: { message: string; ok?: boolean; onDone: () => void }) {
+  // Une seule minuterie par message, même si `onDone` change à chaque rendu.
+  const done = useRef(onDone)
   useEffect(() => {
-    const t = setTimeout(onDone, 3500)
+    done.current = onDone
+  }, [onDone])
+  useEffect(() => {
+    const t = setTimeout(() => done.current(), 5000)
     return () => clearTimeout(t)
-  }, [message, onDone])
+  }, [])
   return (
     <div
       role="status"
-      className="rise fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2.5 rounded-xl border border-ok/40 bg-ink-850 px-4 py-3 text-[14px] text-ink-100 shadow-2xl"
+      className={`rise flex items-center gap-2.5 rounded-xl border bg-ink-850 px-4 py-3 text-[14px] text-ink-100 shadow-2xl ${ok ? 'border-ok/40' : 'border-bad/50'}`}
     >
-      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ok/20 text-ok">
-        <Icon name="check" size={14} strokeWidth={3} />
+      <span
+        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${ok ? 'bg-ok/20 text-ok' : 'bg-bad/20 text-bad'}`}
+      >
+        <Icon name={ok ? 'check' : 'x'} size={14} strokeWidth={3} />
       </span>
       {message}
     </div>

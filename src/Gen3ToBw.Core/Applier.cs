@@ -13,6 +13,7 @@ public static class Applier
     /// Seuls réglages actifs à l'écriture : mise à jour du Pokédex (vu + capturé, comme la vraie voie)
     /// et checksum du Pokémon. Pas d'adaptation au dresseur, pas de soins, pas de records.
     /// En plus des Pokémon et du Pokédex, seuls les noms des boîtes de fournée changent (« Envoi 1 »…).
+    /// Sur demande, le contenu de la boîte 1 est échangé tel quel avec une boîte vide.
     /// </summary>
     public static readonly EntityImportSettings WriteSettings =
         EntityImportSettings.FromFlags(EntityImportFlags.Dex | EntityImportFlags.Checksum);
@@ -29,6 +30,8 @@ public static class Applier
 
         // Copie de travail : la save chargée n'est jamais modifiée.
         var sav = plan.Bw.Sav.Clone();
+        if (plan.Transporter.Box1MovedTo is { } movedTo)
+            SwapBox1(sav, movedTo - 1);
         int written = 0;
         foreach (var mon in plan.ToTransfer)
         {
@@ -61,6 +64,25 @@ public static class Applier
         return new ApplyResult(full, Hashing.Sha256(bytes), written, errors);
     }
 
+    /// <summary>
+    /// Échange la boîte 1 avec une boîte vide, emplacement par emplacement, sans modifier les Pokémon.
+    /// Le nom de la boîte 1 suit son contenu.
+    /// </summary>
+    private static void SwapBox1(SaveFile sav, int dest)
+    {
+        for (int s = 0; s < sav.BoxSlotCount; s++)
+        {
+            var empty = sav.GetBoxSlotAtIndex(dest, s);
+            if (empty.Species != 0 || sav.IsBoxSlotOverwriteProtected(dest, s) || sav.IsBoxSlotOverwriteProtected(0, s))
+                throw new InvalidOperationException($"Boîte {dest + 1}, emplacement {s + 1} : pas libre, refus d'y déplacer la boîte 1. Rien n'a été écrit.");
+            var mon = sav.GetBoxSlotAtIndex(0, s);
+            sav.SetBoxSlotAtIndex(mon, dest, s, EntityImportSettings.None);
+            sav.SetBoxSlotAtIndex(empty, 0, s, EntityImportSettings.None);
+        }
+        if (sav is IBoxDetailName names)
+            names.SetBoxName(dest, names.GetBoxName(0));
+    }
+
     private static bool PathsEqual(string a, string b)
         => string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
 }
@@ -88,11 +110,14 @@ public static class Verifier
             errors.Add($"Type de save changé : {before.GetType().Name} → {sav.GetType().Name}.");
 
         var targets = plan.ToTransfer.ToDictionary(m => (m.Target!.Box - 1, m.Target.Slot - 1));
+        // Boîte 1 échangée avec une boîte vide : chaque Pokémon est attendu, identique, à sa nouvelle place.
+        int? moved = plan.Transporter.Box1MovedTo - 1;
+        int Origin(int b) => moved is not { } d ? b : b == 0 ? d : b == d ? 0 : b;
         for (int b = 0; b < before.BoxCount; b++)
         {
             for (int s = 0; s < before.BoxSlotCount; s++)
             {
-                var old = before.GetBoxSlotAtIndex(b, s);
+                var old = before.GetBoxSlotAtIndex(Origin(b), s);
                 var now = sav.GetBoxSlotAtIndex(b, s);
                 if (targets.TryGetValue((b, s), out var mon))
                 {
@@ -109,13 +134,13 @@ public static class Verifier
             }
         }
 
-        // Noms des boîtes : « Envoi N » pour les boîtes de fournée, inchangés ailleurs.
+        // Noms des boîtes : « Envoi N » pour les boîtes de fournée, celui de la boîte 1 pour sa remplaçante, inchangés ailleurs.
         if (before is IBoxDetailNameRead nb && sav is IBoxDetailNameRead na)
         {
             var renamed = plan.Transporter.Passes.ToDictionary(p => p.Box - 1, p => p.BoxName);
             for (int b = 0; b < before.BoxCount; b++)
             {
-                var expected = renamed.TryGetValue(b, out var n) ? n : nb.GetBoxName(b);
+                var expected = renamed.TryGetValue(b, out var n) ? n : nb.GetBoxName(b == moved ? 0 : b);
                 if (na.GetBoxName(b) != expected)
                     errors.Add($"Boîte {b + 1} : nom « {na.GetBoxName(b)} », attendu « {expected} ».");
             }

@@ -3,7 +3,7 @@ import { SpritesContext } from './lib/settings'
 import { Icon, type IconName } from './components/Icon'
 import { JournalSettings } from './components/JournalSettings'
 import { Rail, type Page } from './components/Rail'
-import { Alert, Button, Modal, Spinner, Toggle } from './components/ui'
+import { Alert, Button, Modal, Spinner, Toast, Toggle } from './components/ui'
 import { BwScreen } from './screens/BwScreen'
 import { PokemonScreen } from './screens/PokemonScreen'
 import { PluginsScreen } from './screens/PluginsScreen'
@@ -81,6 +81,7 @@ export default function App() {
   const toggleSprites = (on: boolean) => {
     setSprites(on)
     localStorage.setItem(SPRITES_KEY, on ? '1' : '0')
+    app.notify(on ? 'Sprites activés.' : 'Sprites désactivés.')
   }
 
   return (
@@ -163,7 +164,7 @@ export default function App() {
 
           <main className="@container min-h-0 flex-1 overflow-hidden rounded-2xl border border-ink-700 bg-ink-950/60">
             {page === 'plugins' && <PluginsScreen app={app} />}
-            {page === 'report' && <ReportScreen />}
+            {page === 'report' && <ReportScreen notify={app.notify} />}
             {page === 'transfer' && screen === 'saves' && (
               <SavesScreen app={app} onNext={() => setScreen('pokemon')} />
             )}
@@ -176,6 +177,12 @@ export default function App() {
             {page === 'transfer' && screen === 'transfer' && <TransferScreen app={app} />}
           </main>
         </div>
+      </div>
+
+      <div className="pointer-events-none fixed top-4 right-6 z-60 flex max-w-[460px] flex-col items-end gap-2">
+        {app.toasts.map((t) => (
+          <Toast key={t.id} message={t.message} ok={t.ok} onDone={() => app.hideToast(t.id)} />
+        ))}
       </div>
 
       {help && (
@@ -191,12 +198,12 @@ export default function App() {
           <ol className="list-decimal space-y-2.5 pl-5 text-[14px] leading-relaxed">
             <li>Ajoute tes saves 3G et la save Noir/Blanc extraite avec Checkpoint.</li>
             <li>Coche les Pokémon à transférer ; corrige ceux qui ont une CS ou une Lettre.</li>
-            <li>Vérifie l’aperçu : boîte 1 laissée libre, une boîte « Envoi N » par fournée de 30.</li>
+            <li>Vérifie l’aperçu : une boîte « Envoi N » par fournée de 30. Tu peux y libérer la boîte 1.</li>
             <li>Simule, puis écris la save. Tes saves d’origine ne sont jamais modifiées.</li>
             <li>Remets la save sur la cartouche avec Checkpoint (Restore).</li>
             <li>
-              En jeu, pour chaque boîte « Envoi N » : déplace-la vers la boîte 1, sauvegarde, puis lance Poké
-              Transporter. Ensuite Pokémon Bank → HOME → Écarlate/Violet.
+              En jeu, pour chaque boîte « Envoi N » : déplace-la vers la boîte 1 (sauf si elle y est déjà),
+              sauvegarde, puis lance Poké Transporter. Ensuite Pokémon Bank → HOME → Écarlate/Violet.
             </li>
           </ol>
         </Modal>
@@ -225,7 +232,12 @@ export default function App() {
               </span>
             </span>
           </label>
-          <JournalSettings onCleared={() => void app.reload()} />
+          <JournalSettings
+            onCleared={() => {
+              app.notify('Journal vidé : l’ancien est archivé à côté.')
+              void app.reload()
+            }}
+          />
         </Modal>
       )}
     </SpritesContext.Provider>

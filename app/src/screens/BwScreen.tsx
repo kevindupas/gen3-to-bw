@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import type { MonResult } from '../bindings/MonResult'
-import { Sprite } from '../components/Sprite'
+import { EggBadge, Sprite } from '../components/Sprite'
 import { Alert, Button, Panel, Spinner, Toggle } from '../components/ui'
 import { GameEmblem } from '../components/GameEmblem'
 import { Icon } from '../components/Icon'
@@ -47,7 +47,9 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
 
   if (!bw) return <p className="p-10 text-ink-300">Ajoute d'abord la save Noir/Blanc.</p>
   const g = gameInfo(bw.game)
-  const box1Busy = (boxes[0]?.occupied.length ?? 0) > 0
+  const box1Count = boxes[0]?.occupied.length ?? 0
+  const movedTo = tp?.box1MovedTo ?? null
+  const firstInBox1 = tp?.passes[0]?.box === 1
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -81,25 +83,30 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
               )}
             </p>
             <p className="text-[13px] text-ink-300">
-              En jeu, pour chaque boîte « Envoi » : mets ses Pokémon dans la boîte 1, sauvegarde, puis lance
-              Poké Transporter.
+              {firstInBox1
+                ? tp!.passCount > 1
+                  ? '« Envoi 1 » est déjà dans la boîte 1 : lance Poké Transporter. Ensuite, pour chaque autre boîte « Envoi » : mets ses Pokémon dans la boîte 1, sauvegarde, relance Poké Transporter.'
+                  : '« Envoi 1 » est déjà dans la boîte 1 : rien à déplacer en jeu, lance Poké Transporter.'
+                : 'En jeu, pour chaque boîte « Envoi » : mets ses Pokémon dans la boîte 1, sauvegarde, puis lance Poké Transporter.'}
             </p>
           </div>
-          <label
-            className={`flex max-w-[340px] items-start gap-3 ${box1Busy ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
-          >
+          <label className="flex max-w-[340px] cursor-pointer items-start gap-3">
             <span className="mt-0.5">
               <Toggle
                 checked={app.startBox === 1}
-                disabled={box1Busy || !!app.busy}
+                disabled={!!app.busy}
                 onChange={(on) => app.setStartBox(on ? 1 : 2)}
               />
             </span>
             <span>
-              <span className="block text-[14px] font-medium">Commencer dans la boîte 1</span>
+              <span className="block text-[14px] font-medium">
+                {box1Count > 0 ? 'Libérer la boîte 1' : 'Commencer dans la boîte 1'}
+              </span>
               <span className="block text-[12px] text-ink-300">
-                {box1Busy
-                  ? 'Impossible : la boîte 1 contient déjà des Pokémon.'
+                {box1Count > 0
+                  ? movedTo
+                    ? `Ses ${box1Count} Pokémon vont dans la boîte ${movedTo}, inchangés. Le premier envoi prend leur place.`
+                    : `Déplace ses ${box1Count} Pokémon, inchangés, dans une boîte vide.`
                   : 'Le premier envoi est déjà dans la boîte 1 : un déplacement de moins en jeu.'}
               </span>
             </span>
@@ -113,29 +120,40 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
             boîtes dans le jeu, ou décoche des Pokémon.
           </Alert>
         )}
-        {box1Busy && (
+        {tp && box1Count > 0 && !movedTo && missing === 0 && wanted > 0 && (
           <Alert tone="warn">
-            <strong>La boîte 1 contient déjà {boxes[0].occupied.length} Pokémon.</strong> Poké Transporter
-            envoie tout ce qu'elle contient : vide-la en jeu avant le premier passage.
+            <strong>La boîte 1 contient déjà {box1Count} Pokémon.</strong> Poké Transporter envoie tout ce
+            qu'elle contient : active « Libérer la boîte 1 » ci-dessus, ou vide-la en jeu avant le premier
+            passage.
           </Alert>
         )}
 
         <div className="grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(250px,1fr))] content-start gap-4 overflow-auto p-1 pr-2 pb-4">
           {boxes.map((b) => {
-            const occupied = new Map(b.occupied.map((o) => [o.slot, o]))
+            // Aperçu après écriture : le contenu de la boîte 1 est affiché dans sa nouvelle boîte.
+            const content = movedTo
+              ? b.box === 1
+                ? []
+                : b.box === movedTo
+                  ? boxes[0].occupied
+                  : b.occupied
+              : b.occupied
+            const occupied = new Map(content.map((o) => [o.slot, o]))
             const before = b.box < app.startBox
             const locked = b.box > unlocked
             const batch = batchName.get(b.box)
             const ignored = !before && !locked && (skipped.has(b.box) || (!tp && b.occupied.length > 0))
             const tag = batch
               ? { text: `→ « ${batch} »`, cls: 'bg-accent/20 text-accent' }
-              : locked
-                ? { text: 'Verrouillée', cls: 'bg-ink-700 text-ink-300' }
-                : ignored
-                  ? { text: 'Déjà occupée', cls: 'bg-ink-700 text-ink-300' }
-                  : b.box === 1
-                    ? { text: 'Boîte Transporter', cls: 'bg-warn/15 text-warn' }
-                    : null
+              : b.box === movedTo
+                ? { text: '← Ancienne boîte 1', cls: 'bg-ok/15 text-ok' }
+                : locked
+                  ? { text: 'Verrouillée', cls: 'bg-ink-700 text-ink-300' }
+                  : ignored
+                    ? { text: 'Déjà occupée', cls: 'bg-ink-700 text-ink-300' }
+                    : b.box === 1
+                      ? { text: 'Boîte Transporter', cls: 'bg-warn/15 text-warn' }
+                      : null
             return (
               <Panel
                 key={b.box}
@@ -143,7 +161,7 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
               >
                 <header className="mb-2 flex items-center justify-between gap-2 px-1 text-[13px]">
                   <span className="truncate font-semibold">
-                    {b.box}. {b.name}
+                    {b.box}. {b.box === movedTo ? boxes[0].name : b.name}
                   </span>
                   {tag ? (
                     <span
@@ -152,7 +170,7 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
                       {tag.text}
                     </span>
                   ) : (
-                    <span className="shrink-0 text-ink-300">{slots - b.occupied.length} libres</span>
+                    <span className="shrink-0 text-ink-300">{slots - content.length} libres</span>
                   )}
                 </header>
                 <div className="box-bg grid grid-cols-6 gap-1 rounded-lg p-1">
@@ -163,10 +181,11 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
                       return (
                         <div
                           key={i}
-                          title={`Déjà présent : ${o.speciesName} N.${o.level}`}
-                          className="flex aspect-square items-center justify-center overflow-hidden rounded bg-ink-700/60"
+                          title={`Déjà présent : ${o.isEgg ? `Œuf (${o.speciesName})` : `${o.speciesName} N.${o.level}`}`}
+                          className="relative flex aspect-square items-center justify-center overflow-hidden rounded bg-ink-700/60"
                         >
                           <Sprite species={o.species} shiny={o.isShiny} name={o.speciesName} size={36} dim />
+                          {o.isEgg && <EggBadge size={15} />}
                         </div>
                       )
                     }

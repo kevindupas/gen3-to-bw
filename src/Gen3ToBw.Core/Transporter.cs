@@ -19,6 +19,8 @@ public sealed record TransporterPlan
     public required IReadOnlyList<TransporterPass> Passes { get; init; }
     /// <summary>Pokémon déjà présents dans la boîte 1 : Transporter les enverrait aussi au premier passage.</summary>
     public required int Box1Occupied { get; init; }
+    /// <summary>Boîte (1-indexée) où le contenu de la boîte 1 est déplacé à l'écriture. Null : la boîte 1 ne bouge pas.</summary>
+    public int? Box1MovedTo { get; init; }
     /// <summary>Boîtes débloquées dans la save (les suivantes sont invisibles en jeu, donc jamais utilisées).</summary>
     public required int UnlockedBoxes { get; init; }
     /// <summary>Boîtes sautées parce qu'elles contiennent déjà des Pokémon (numéros 1-indexés).</summary>
@@ -35,9 +37,12 @@ public static class Transporter
     /// <summary>Nom de la boîte de la fournée n (1-indexée) : « Envoi 1 » … « Envoi 24 ».</summary>
     public static string BoxName(int pass) => $"Envoi {pass}";
 
-    public static readonly IReadOnlyList<string> Procedure =
+    /// <summary>Étapes en jeu. <paramref name="firstInBox1"/> : la première fournée est déjà dans la boîte 1.</summary>
+    public static IReadOnlyList<string> Procedure(bool firstInBox1) =>
     [
-        "Avant le premier passage : vide la boîte 1 en jeu (Poké Transporter envoie tout son contenu).",
+        firstInBox1
+            ? "Premier passage : « Envoi 1 » est déjà dans la boîte 1, lance directement Poké Transporter. Pour les suivants :"
+            : "Avant le premier passage : vide la boîte 1 en jeu (Poké Transporter envoie tout son contenu).",
         "En jeu, ouvre le PC et déplace tout le contenu de la boîte « Envoi N » vers la boîte 1.",
         "Sauvegarde, puis quitte le jeu.",
         "Lance Poké Transporter : il envoie la boîte 1 vers Pokémon Bank.",
@@ -73,6 +78,10 @@ public static class Transporter
         return (boxes, skipped);
     }
 
+    /// <summary>Faux si un emplacement de la boîte 1 est protégé.</summary>
+    public static bool CanMoveBox1(SaveFile sav)
+        => Enumerable.Range(0, sav.BoxSlotCount).All(s => !sav.IsBoxSlotOverwriteProtected(0, s));
+
     public static int Box1Occupied(SaveFile sav)
     {
         int n = 0;
@@ -83,7 +92,7 @@ public static class Transporter
     }
 
     /// <summary>Plan des passages, d'après les emplacements cibles déjà attribués.</summary>
-    public static TransporterPlan Build(IEnumerable<MonResult> placed, int box1Occupied, int unlocked, IReadOnlyList<int> skipped)
+    public static TransporterPlan Build(IEnumerable<MonResult> placed, int box1Occupied, int? box1MovedTo, int unlocked, IReadOnlyList<int> skipped)
     {
         var passes = placed
             .Where(m => m.Status == MonStatus.Ok && m.Target is not null)
@@ -100,9 +109,10 @@ public static class Transporter
             PassCount = passes.Count,
             Passes = passes,
             Box1Occupied = box1Occupied,
+            Box1MovedTo = box1MovedTo,
             UnlockedBoxes = unlocked,
             SkippedBoxes = skipped,
-            Procedure = Procedure,
+            Procedure = Procedure(passes.Count > 0 && passes[0].Box == 1),
         };
     }
 }

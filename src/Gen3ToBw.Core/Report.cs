@@ -265,7 +265,12 @@ public static class Report
         sb.AppendLine();
         sb.AppendLine($"Poké Transporter n'envoie que la **boîte 1** (30 Pokémon maximum). **{tp.PassCount} passage{(tp.PassCount > 1 ? "s" : "")}** nécessaire{(tp.PassCount > 1 ? "s" : "")}.");
         sb.AppendLine();
-        if (tp.Box1Occupied > 0)
+        if (tp.Box1MovedTo is { } moved)
+        {
+            sb.AppendLine($"> Les {tp.Box1Occupied} Pokémon de la boîte 1 sont déplacés, inchangés, dans la boîte {moved}.");
+            sb.AppendLine();
+        }
+        else if (tp.Box1Occupied > 0)
         {
             sb.AppendLine($"> ⚠️ La boîte 1 contient déjà {tp.Box1Occupied} Pokémon : vide-la en jeu avant le premier passage, sinon Transporter les enverra aussi.");
             sb.AppendLine();
