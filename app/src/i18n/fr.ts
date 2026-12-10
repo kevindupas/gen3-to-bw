@@ -132,7 +132,7 @@ const fr: Dict = {
     advTitle: 'Transfert avancé',
     advGames: "D'une save directement à une autre",
     advText:
-      "Tu choisis la save de départ et le jeu d'arrivée. PokeHop suit la voie officielle et écrit une nouvelle save, sans Poké Transporter.",
+      "Tu choisis la save de départ et le jeu d'arrivée. PokeHop suit la voie officielle et écrit une nouvelle save.",
     advBadge: 'NOUVEAU',
     advSteps: ['Choisis la save de départ', "Choisis la save d'arrivée", 'PokeHop écrit une nouvelle save'],
     start: 'Commencer',

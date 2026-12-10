@@ -139,7 +139,7 @@ const en = {
     advTitle: 'Advanced transfer',
     advGames: 'From one save straight to another',
     advText:
-      'You pick the starting save and the arrival game. PokeHop follows the official route and writes a new save, without Poké Transporter.',
+      'You pick the starting save and the arrival game. PokeHop follows the official route and writes a new save.',
     advBadge: 'NEW',
     advSteps: ['Choose the starting save', 'Choose the arrival save', 'PokeHop writes a new save'],
     start: 'Start',

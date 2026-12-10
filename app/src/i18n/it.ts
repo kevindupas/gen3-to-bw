@@ -143,7 +143,7 @@ const it: Dict = {
     advTitle: 'Trasferimento avanzato',
     advGames: 'Da un salvataggio direttamente a un altro',
     advText:
-      'Scegli il salvataggio di partenza e il gioco di arrivo. PokeHop segue il percorso ufficiale e scrive un nuovo salvataggio, senza Poké Transporter.',
+      'Scegli il salvataggio di partenza e il gioco di arrivo. PokeHop segue il percorso ufficiale e scrive un nuovo salvataggio.',
     advBadge: 'NUOVO',
     advSteps: [
       'Scegli il salvataggio di partenza',

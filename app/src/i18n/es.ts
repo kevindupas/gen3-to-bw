@@ -140,7 +140,7 @@ const es: Dict = {
     advTitle: 'Transferencia avanzada',
     advGames: 'De una partida directamente a otra',
     advText:
-      'Eliges la partida de origen y el juego de destino. PokeHop sigue la ruta oficial y escribe una partida nueva, sin Poké Transporter.',
+      'Eliges la partida de origen y el juego de destino. PokeHop sigue la ruta oficial y escribe una partida nueva.',
     advBadge: 'NUEVO',
     advSteps: [
       'Elige la partida de origen',

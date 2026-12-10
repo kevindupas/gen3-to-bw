@@ -127,7 +127,7 @@ const de: Dict = {
     advTitle: 'Erweiterter Transfer',
     advGames: 'Von einem Spielstand direkt in einen anderen',
     advText:
-      'Du wählst den Start-Spielstand und das Zielspiel. PokeHop folgt dem offiziellen Weg und schreibt einen neuen Spielstand, ohne Poké Transporter.',
+      'Du wählst den Start-Spielstand und das Zielspiel. PokeHop folgt dem offiziellen Weg und schreibt einen neuen Spielstand.',
     advBadge: 'NEU',
     advSteps: [
       'Start-Spielstand wählen',
