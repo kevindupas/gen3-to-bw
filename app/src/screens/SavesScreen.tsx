@@ -7,7 +7,7 @@ import { Cartridges } from '../components/Cartridges'
 import { ConsoleModal } from '../components/ConsoleModal'
 import { Icon } from '../components/Icon'
 import { SaveCard } from '../components/SaveCard'
-import { Alert, Button } from '../components/ui'
+import { Alert, Button, Spinner } from '../components/ui'
 import { fileName } from '../lib/ui'
 import type { AppState } from '../state'
 
@@ -24,6 +24,9 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
   // Confirmation « ajoutée » : affichée une fois la save réellement lue (nom du jeu connu).
   const { notify } = app
   const [fromConsole, setFromConsole] = useState(false)
+  /** Dernière copie de sécurité faite avec le bouton. */
+  const [backup, setBackup] = useState<{ dir: string; at: string } | null>(null)
+  const [backingUp, setBackingUp] = useState(false)
   const pending = useRef(new Set<string>())
   const expect = useCallback((paths: string[]) => {
     for (const p of paths) pending.current.add(p)
@@ -108,6 +111,29 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
     if (picked === saves.bw) return notify('Cette save est déjà chargée.')
     expect([picked])
     updateSaves((s) => ({ ...s, bw: picked }))
+  }
+
+  // La lecture des saves par le CLI commence toujours par une copie horodatée, vérifiée (SHA-256).
+  const createBackup = async () => {
+    setBackingUp(true)
+    try {
+      const doc = await api.loadSaves({
+        gen3: saves.gen3,
+        bw: saves.bw,
+        games: Object.entries(saves.games).map(([path, game]) => ({ path, game })),
+      })
+      if (!doc.backupDir) throw new Error('aucune copie créée')
+      const n = saves.gen3.length + (saves.bw ? 1 : 0)
+      setBackup({
+        dir: doc.backupDir,
+        at: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+      })
+      notify(`Sauvegarde créée et vérifiée : ${n} save${n > 1 ? 's' : ''} copiée${n > 1 ? 's' : ''}.`)
+    } catch (e) {
+      notify(`Sauvegarde impossible : ${errorMessage(e)}`, false)
+    } finally {
+      setBackingUp(false)
+    }
   }
 
   const summaryFor = (path: string): SaveSummary | undefined =>
@@ -208,11 +234,32 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
 
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <span className="text-[13px] text-ink-300">
-          Tes saves ne sont jamais modifiées : une copie de sauvegarde est faite à chaque traitement.
+          {backup
+            ? `Dernière sauvegarde créée à ${backup.at}.`
+            : 'Tes saves ne sont jamais modifiées : une copie de sauvegarde est faite à chaque traitement.'}
         </span>
-        <Button variant="primary" disabled={!canContinue} onClick={onNext}>
-          Voir les Pokémon <Icon name="arrow-right" size={16} strokeWidth={2.4} />
-        </Button>
+        <div className="ml-auto flex items-center gap-2">
+          {backup && (
+            <Button
+              variant="ghost"
+              onClick={() =>
+                void api.reveal(backup.dir).catch((e: unknown) => notify(errorMessage(e), false))
+              }
+            >
+              <Icon name="folder" size={16} /> Voir dans le Finder
+            </Button>
+          )}
+          <Button
+            onClick={() => void createBackup()}
+            disabled={!inventory || !!app.busy || backingUp}
+            title="Copie tes saves chargées dans un dossier daté, sur le Mac"
+          >
+            {backingUp ? <Spinner /> : <Icon name="shield" size={16} />} Créer une sauvegarde
+          </Button>
+          <Button variant="primary" disabled={!canContinue} onClick={onNext}>
+            Voir les Pokémon <Icon name="arrow-right" size={16} strokeWidth={2.4} />
+          </Button>
+        </div>
       </div>
 
       {fromConsole && (
