@@ -1,9 +1,10 @@
+import { useT } from '../i18n'
 import { Icon, type IconName } from './Icon'
 import { Logo } from './Logo'
 
 export type Page = 'transfer' | 'plugins' | 'report'
 
-/** Rail d'icônes (actions globales), façon barre latérale d'appli de bureau. */
+/** Icon rail (global actions), like the sidebar of a desktop app. */
 export function Rail({
   page,
   onPage,
@@ -15,9 +16,10 @@ export function Rail({
   onHelp: () => void
   onSettings: () => void
 }) {
+  const t = useT().nav
   return (
     <div className="flex w-[76px] shrink-0 flex-col">
-      {/* Place des feux macOS (barre de titre intégrée), sur le fond : on y saisit la fenêtre. */}
+      {/* Space for the macOS window buttons (built-in title bar), on the background: the window is dragged from here. */}
       <div data-tauri-drag-region className="h-8 shrink-0" />
       <nav className="flex min-h-0 flex-1 flex-col items-center gap-1 rounded-2xl border border-ink-700 bg-ink-900/85 py-3">
         <div className="mb-3">
@@ -25,20 +27,20 @@ export function Rail({
         </div>
         <RailItem
           icon="swap"
-          label="Transfert"
+          label={t.transfer}
           active={page === 'transfer'}
           onClick={() => onPage('transfer')}
         />
         <RailItem
           icon="puzzle"
-          label="Plugins"
+          label={t.plugins}
           active={page === 'plugins'}
           onClick={() => onPage('plugins')}
         />
-        <RailItem icon="file" label="Rapport" active={page === 'report'} onClick={() => onPage('report')} />
-        <RailItem icon="book" label="Aide" onClick={onHelp} />
+        <RailItem icon="file" label={t.report} active={page === 'report'} onClick={() => onPage('report')} />
+        <RailItem icon="book" label={t.help} onClick={onHelp} />
         <div className="flex-1" />
-        <RailItem icon="gear" label="Réglages" onClick={onSettings} />
+        <RailItem icon="gear" label={t.settings} onClick={onSettings} />
       </nav>
     </div>
   )

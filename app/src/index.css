@@ -1,12 +1,13 @@
 @import 'tailwindcss';
 
 @theme {
+  /* Source Sans 3 has no Japanese: the next fonts take over for it. */
   --font-sans:
-    'Source Sans 3 Variable', ui-sans-serif, -apple-system, BlinkMacSystemFont, 'SF Pro Text',
-    'Helvetica Neue', sans-serif;
+    'Source Sans 3 Variable', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Noto Sans JP',
+    ui-sans-serif, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
 
-  /* Fond et panneaux, façon PC de Noir/Blanc */
+  /* Background and panels, in the style of the Black/White PC */
   --color-ink-950: #0a0e17;
   --color-ink-900: #0f1522;
   --color-ink-850: #131b2b;
@@ -24,7 +25,7 @@
   --color-bad: #f87171;
   --color-dup: #a78bfa;
 
-  /* Couleurs des jeux */
+  /* Game colours */
   --color-game-r: #d1344b;
   --color-game-s: #3471d1;
   --color-game-e: #2fa36b;
@@ -40,7 +41,7 @@ body,
   height: 100%;
 }
 
-/* Taille minimale de l'interface (la fenêtre a la même, voir tauri.conf.json) : en dessous, on défile. */
+/* Minimum size of the interface (same as the window, see tauri.conf.json): below it, the page scrolls. */
 #root {
   min-width: 820px;
   min-height: 560px;
@@ -57,7 +58,7 @@ body {
   user-select: none;
 }
 
-/* Listes déroulantes : flèche dessinée à 11 px du bord, texte jamais dessous */
+/* Selects: arrow drawn 11px from the edge, never over the text */
 select.field {
   appearance: none;
   background-color: var(--color-ink-800);
@@ -87,7 +88,7 @@ select.field:focus {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 25%, transparent);
 }
 
-/* Fond des boîtes : aplat */
+/* Box background: flat colour */
 .box-bg {
   background-color: var(--color-ink-850);
 }
@@ -102,8 +103,8 @@ select.field:focus {
   border: 2px solid var(--color-ink-950);
 }
 
-/* Entrée douce : seulement un léger glissement, jamais d'opacité nulle
-   (WebKit met les animations en pause quand la fenêtre est masquée). */
+/* Soft entrance: only a slight slide, never a zero opacity
+   (WebKit pauses animations when the window is hidden). */
 @keyframes rise {
   from {
     transform: translateY(6px);
@@ -116,7 +117,7 @@ select.field:focus {
   animation: rise 0.25s ease-out;
 }
 
-/* Fond de l'appli : bleu uni + grille de points. Aucun dégradé, aucun halo. */
+/* App background: plain blue + a grid of dots. No gradient, no glow. */
 .app-bg {
   position: fixed;
   inset: 0;
@@ -136,7 +137,7 @@ select.field:focus {
   }
 }
 
-/* Spectacle du transfert (TransferShow) : les Poké Balls volent d'une cartouche à l'autre. */
+/* Transfer animation (TransferShow): the Poké Balls fly from one cartridge to the other. */
 @keyframes show-fly-x {
   to {
     transform: translateX(520px);
@@ -207,7 +208,7 @@ select.field:focus {
 .show-spin {
   animation: show-spin linear infinite;
 }
-/* Une ball part (ou arrive) toutes les 350 ms. */
+/* A ball leaves (or arrives) every 350ms. */
 .show-kick {
   animation: show-kick 350ms ease-out infinite;
 }

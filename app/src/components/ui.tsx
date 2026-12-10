@@ -101,13 +101,33 @@ export function Modal({
   )
 }
 
+/** Text from i18n with `<b>…</b>` (bold) and `<c>…</c>` (file or folder name) parts. */
+export function Rich({ text, bold, code }: { text: string; bold?: string; code?: string }) {
+  return text.split(/(<b>.*?<\/b>|<c>.*?<\/c>)/).map((part, i) => {
+    const inner = part.slice(3, -4)
+    if (part.startsWith('<b>'))
+      return (
+        <strong key={i} className={bold}>
+          {inner}
+        </strong>
+      )
+    if (part.startsWith('<c>'))
+      return (
+        <span key={i} className={`font-mono ${code ?? ''}`}>
+          {inner}
+        </span>
+      )
+    return part
+  })
+}
+
 export function Spinner() {
   return (
     <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
   )
 }
 
-/** Interrupteur (à la place des cases à cocher). */
+/** Switch (instead of checkboxes). */
 export function Toggle({
   checked,
   onChange,
@@ -143,9 +163,9 @@ export function Toggle({
   )
 }
 
-/** Petit message de confirmation, qui disparaît seul (empilés en bas de la fenêtre par App). */
+/** Short confirmation message that goes away on its own (stacked by App). */
 export function Toast({ message, ok = true, onDone }: { message: string; ok?: boolean; onDone: () => void }) {
-  // Une seule minuterie par message, même si `onDone` change à chaque rendu.
+  // One timer per message, even if `onDone` changes on every render.
   const done = useRef(onDone)
   useEffect(() => {
     done.current = onDone

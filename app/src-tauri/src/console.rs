@@ -1,10 +1,10 @@
-//! Saves Noir/Blanc sur la 3DS, via ftpd (FTP) et les sauvegardes de Checkpoint.
+//! Black/White saves on the 3DS, through ftpd (FTP) and Checkpoint's backups.
 //!
-//! - Lecture : liste les sauvegardes Checkpoint des jeux Noir/Blanc et Noir 2/Blanc 2, et en
-//!   télécharge une dans `~/Documents/gen3-to-bw/3ds/`.
-//! - Dépôt : la save modifiée part dans un **nouveau** dossier de sauvegarde Checkpoint
-//!   (`gen3-to-bw-AAAAMMJJ-HHMMSS`). Rien n'est jamais écrasé ni supprimé sur la 3DS. Le fichier
-//!   déposé est relu et comparé (SHA-256). Il ne reste qu'à faire « Restore » dans Checkpoint.
+//! - Reading: lists the Checkpoint backups of Black/White and Black 2/White 2, and downloads one
+//!   to `~/Documents/gen3-to-bw/3ds/`.
+//! - Sending: the modified save goes to a **new** Checkpoint backup folder
+//!   (`gen3-to-bw-YYYYMMDD-HHMMSS`). Nothing is ever overwritten or deleted on the 3DS. The file is
+//!   read back and compared (SHA-256). All that is left is "Restore" in Checkpoint.
 
 use std::io::Cursor;
 use std::net::{SocketAddr, ToSocketAddrs};
@@ -19,41 +19,42 @@ use suppaftp::types::FileType;
 use suppaftp::{FtpError, FtpStream, Status};
 use ts_rs::TS;
 
-use crate::model::AppError;
+use crate::cli::already_exists;
+use crate::model::{AppError, ErrorKey};
 
-/// Dossier des sauvegardes de Checkpoint sur la carte SD.
+/// Checkpoint's backup folder on the SD card.
 const SAVES_DIR: &str = "/3ds/Checkpoint/saves";
-/// Taille d'une save Noir/Blanc ou Noir 2/Blanc 2.
+/// Size of a Black/White or Black 2/White 2 save.
 const SAVE_SIZE: usize = 0x80000;
 pub const DEFAULT_PORT: u16 = 5000;
 
-/// Une sauvegarde Checkpoint (un dossier contenant le `.sav`).
+/// A Checkpoint backup (a folder holding the `.sav`).
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct ConsoleBackup {
-    /// Nom du dossier de sauvegarde (souvent une date).
+    /// Name of the backup folder (often a date).
     pub name: String,
-    /// Nom du fichier `.sav` dedans.
+    /// Name of the `.sav` file inside.
     pub file: String,
     pub size: u32,
 }
 
-/// Un jeu Noir/Blanc vu dans les sauvegardes Checkpoint.
+/// A Black/White game found in the Checkpoint backups.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct ConsoleGame {
-    /// Dossier Checkpoint du jeu, par exemple `IRBF POKEMON B`.
+    /// Checkpoint folder of the game, for example `IRBF POKEMON B`.
     pub folder: String,
-    /// Code de jeu (`IRBF`) et jeu (`B`, `W`, `B2`, `W2`).
+    /// Game code (`IRBF`) and game (`B`, `W`, `B2`, `W2`).
     pub code: String,
     pub game: String,
-    /// Sauvegardes, la plus récente en premier.
+    /// Backups, newest first.
     pub backups: Vec<ConsoleBackup>,
 }
 
-/// D'où vient une save téléchargée : pour y renvoyer la save modifiée.
+/// Where a downloaded save comes from, to send the modified save back there.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -77,14 +78,19 @@ pub struct ConsoleDownload {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct ConsoleUpload {
-    /// Nom du nouveau dossier de sauvegarde, à choisir dans Checkpoint.
+    /// Name of the new backup folder, to pick in Checkpoint.
     pub backup: String,
     pub remote_path: String,
     pub sha256: String,
 }
 
 fn net(e: impl std::fmt::Display) -> AppError {
-    AppError::new("reseau", format!("3DS : {e}"))
+    AppError::keyed(
+        "network",
+        ErrorKey::ConsoleError,
+        &[("detail", &e)],
+        format!("3DS: {e}"),
+    )
 }
 
 pub fn sha256(data: &[u8]) -> String {
@@ -94,7 +100,7 @@ pub fn sha256(data: &[u8]) -> String {
         .collect()
 }
 
-/// Jeu Noir/Blanc d'après le code (`IRBx` Noir, `IRAx` Blanc, `IREx` Noir 2, `IRDx` Blanc 2).
+/// Black/White game from its code (`IRBx` Black, `IRAx` White, `IREx` Black 2, `IRDx` White 2).
 pub fn bw_game(code: &str) -> Option<&'static str> {
     match code.get(..3)? {
         "IRB" => Some("B"),
@@ -105,11 +111,16 @@ pub fn bw_game(code: &str) -> Option<&'static str> {
     }
 }
 
-/// `hôte` ou `hôte:port` (port 5000 par défaut, celui de ftpd). IPv4 de préférence.
+/// `host` or `host:port` (port 5000 by default, ftpd's own). IPv4 preferred.
 pub fn resolve(address: &str) -> Result<SocketAddr, AppError> {
     let a = address.trim();
     if a.is_empty() {
-        return Err(AppError::new("usage", "Adresse de la 3DS vide."));
+        return Err(AppError::keyed(
+            "usage",
+            ErrorKey::ConsoleAddressEmpty,
+            &[],
+            "The 3DS address is empty.",
+        ));
     }
     let with_port = if a
         .rsplit_once(':')
@@ -121,22 +132,38 @@ pub fn resolve(address: &str) -> Result<SocketAddr, AppError> {
     };
     let addrs: Vec<SocketAddr> = with_port
         .to_socket_addrs()
-        .map_err(|_| AppError::new("reseau", format!("Adresse introuvable : {a}. Vérifie que ftpd tourne sur la 3DS et que le Mac est sur le même Wi-Fi.")))?
+        .map_err(|_| {
+            AppError::keyed(
+                "network",
+                ErrorKey::ConsoleAddressNotFound,
+                &[("address", &a)],
+                format!("Address not found: {a}. Check that ftpd is running on the 3DS and that the Mac is on the same Wi-Fi."),
+            )
+        })?
         .collect();
     addrs
         .iter()
         .find(|s| s.is_ipv4())
         .or(addrs.first())
         .copied()
-        .ok_or_else(|| AppError::new("reseau", format!("Adresse introuvable : {a}")))
+        .ok_or_else(|| {
+            AppError::keyed(
+                "network",
+                ErrorKey::ConsoleAddressUnresolved,
+                &[("address", &a)],
+                format!("Address not found: {a}"),
+            )
+        })
 }
 
 fn connect(address: &str) -> Result<FtpStream, AppError> {
     let addr = resolve(address)?;
     let mut ftp = FtpStream::connect_timeout(addr, Duration::from_secs(5)).map_err(|e| {
-        AppError::new(
-            "reseau",
-            format!("Pas de réponse de la 3DS ({addr}) : lance ftpd et vérifie le Wi-Fi. ({e})"),
+        AppError::keyed(
+            "network",
+            ErrorKey::ConsoleNoAnswer,
+            &[("address", &addr), ("detail", &e)],
+            format!("No answer from the 3DS ({addr}): start ftpd and check the Wi-Fi. ({e})"),
         )
     })?;
     ftp.get_ref()
@@ -147,7 +174,7 @@ fn connect(address: &str) -> Result<FtpStream, AppError> {
     Ok(ftp)
 }
 
-/// Dernier élément d'un chemin (ftpd renvoie parfois des chemins complets).
+/// Last part of a path (ftpd sometimes returns full paths).
 fn base(name: &str) -> &str {
     name.trim_end_matches('/')
         .rsplit('/')
@@ -155,7 +182,7 @@ fn base(name: &str) -> &str {
         .unwrap_or(name)
 }
 
-/// Contenu d'un dossier : (nom, dossier ?, taille).
+/// Contents of a folder: (name, is a folder, size).
 fn entries(ftp: &mut FtpStream, dir: &str) -> Result<Vec<(String, bool, usize)>, AppError> {
     let lines = ftp.list(Some(dir)).map_err(net)?;
     Ok(lines
@@ -166,13 +193,15 @@ fn entries(ftp: &mut FtpStream, dir: &str) -> Result<Vec<(String, bool, usize)>,
         .collect())
 }
 
-/// Jeux Noir/Blanc et leurs sauvegardes Checkpoint.
+/// Black/White games and their Checkpoint backups.
 pub fn list(address: &str) -> Result<Vec<ConsoleGame>, AppError> {
     let mut ftp = connect(address)?;
     let games = entries(&mut ftp, SAVES_DIR).map_err(|_| {
-        AppError::new(
-            "reseau",
-            format!("Dossier {SAVES_DIR} introuvable sur la 3DS : Checkpoint est-il installé ?"),
+        AppError::keyed(
+            "network",
+            ErrorKey::CheckpointNotFound,
+            &[("folder", &SAVES_DIR)],
+            format!("Folder {SAVES_DIR} not found on the 3DS: is Checkpoint installed?"),
         )
     })?;
     let mut out = Vec::new();
@@ -216,12 +245,17 @@ fn remote(folder: &str, backup: &str, file: &str) -> String {
 
 fn check_name(s: &str) -> Result<(), AppError> {
     if s.is_empty() || s.contains('/') || s.contains("..") {
-        return Err(AppError::new("securite", format!("Nom refusé : {s}")));
+        return Err(AppError::keyed(
+            "security",
+            ErrorKey::NameRefused,
+            &[("name", &s)],
+            format!("Name refused: {s}"),
+        ));
     }
     Ok(())
 }
 
-/// Télécharge une sauvegarde dans `dest_dir` (nouveau fichier horodaté, jamais d'écrasement).
+/// Downloads a backup to `dest_dir` (new timestamped file, nothing overwritten).
 pub fn download(
     origin: &ConsoleOrigin,
     dest_dir: &Path,
@@ -237,10 +271,12 @@ pub fn download(
         .into_inner();
     ftp.quit().ok();
     if data.len() != SAVE_SIZE {
-        return Err(AppError::new(
-            "erreur",
+        return Err(AppError::keyed(
+            "error",
+            ErrorKey::DownloadedSaveSize,
+            &[("size", &data.len())],
             format!(
-                "Save de {} octets : une save Noir/Blanc fait 512 Ko.",
+                "This save is {} bytes: a Black/White save is 512 KB.",
                 data.len()
             ),
         ));
@@ -249,10 +285,7 @@ pub fn download(
     let code: String = origin.folder.chars().take(4).collect();
     let dest = dest_dir.join(format!("{stamp} {code} {}.sav", origin.backup));
     if dest.exists() {
-        return Err(AppError::new(
-            "io",
-            format!("{} existe déjà.", dest.display()),
-        ));
+        return Err(already_exists(&dest));
     }
     std::fs::write(&dest, &data).map_err(|e| AppError::new("io", e.to_string()))?;
     Ok(ConsoleDownload {
@@ -262,8 +295,8 @@ pub fn download(
     })
 }
 
-/// Crée un dossier. Certaines versions de ftpd répondent « 250 OK » au lieu du 257 de la norme :
-/// le dossier est bien créé, ce n'est pas une erreur.
+/// Creates a folder. Some versions of ftpd answer "250 OK" instead of the standard 257:
+/// the folder is created all right, it is not an error.
 fn create_dir(ftp: &mut FtpStream, dir: &str) -> Result<(), AppError> {
     match ftp.mkdir(dir) {
         Err(FtpError::UnexpectedResponse(r)) if r.status == Status::RequestedFileActionOk => Ok(()),
@@ -271,7 +304,7 @@ fn create_dir(ftp: &mut FtpStream, dir: &str) -> Result<(), AppError> {
     }
 }
 
-/// Dépose `local` dans un nouveau dossier de sauvegarde Checkpoint, puis relit et compare.
+/// Puts `local` in a new Checkpoint backup folder, then reads it back and compares.
 pub fn upload(
     origin: &ConsoleOrigin,
     local: &Path,
@@ -281,10 +314,12 @@ pub fn upload(
     check_name(&origin.file)?;
     let data = std::fs::read(local).map_err(|e| AppError::new("io", e.to_string()))?;
     if data.len() != SAVE_SIZE {
-        return Err(AppError::new(
-            "securite",
+        return Err(AppError::keyed(
+            "security",
+            ErrorKey::UploadedSaveSize,
+            &[("size", &data.len())],
             format!(
-                "Fichier de {} octets : une save Noir/Blanc fait 512 Ko. Rien n'est envoyé.",
+                "This file is {} bytes: a Black/White save is 512 KB. Nothing is sent.",
                 data.len()
             ),
         ));
@@ -294,24 +329,28 @@ pub fn upload(
     let backup = format!("gen3-to-bw-{stamp}");
     let existing = entries(&mut ftp, &game_dir)?;
     if existing.iter().any(|(n, _, _)| *n == backup) {
-        return Err(AppError::new(
-            "securite",
-            format!("Le dossier {backup} existe déjà sur la 3DS : rien n'est écrasé."),
+        return Err(AppError::keyed(
+            "security",
+            ErrorKey::ConsoleFolderExists,
+            &[("backup", &backup)],
+            format!("The folder {backup} already exists on the 3DS: nothing is overwritten."),
         ));
     }
     let dir = format!("{game_dir}/{backup}");
     create_dir(&mut ftp, &dir)?;
     let path = format!("{dir}/{}", origin.file);
     ftp.put_file(&path, &mut Cursor::new(&data)).map_err(net)?;
-    // Relecture : le fichier sur la carte SD doit être identique, octet pour octet.
+    // Read back: the file on the SD card must be identical, byte for byte.
     let back = ftp.retr_as_buffer(&path).map_err(net)?.into_inner();
     ftp.quit().ok();
     let (sent, read) = (sha256(&data), sha256(&back));
     if sent != read {
-        return Err(AppError::new(
-            "securite",
+        return Err(AppError::keyed(
+            "security",
+            ErrorKey::ReadBackMismatch,
+            &[("read", &read), ("sent", &sent), ("backup", &backup)],
             format!(
-                "La save relue sur la 3DS diffère de celle envoyée ({read} au lieu de {sent}). N'utilise pas la sauvegarde {backup} dans Checkpoint."
+                "The save read back from the 3DS differs from the one sent ({read} instead of {sent}). Don't use the backup {backup} in Checkpoint."
             ),
         ));
     }
@@ -327,7 +366,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn codes_noir_blanc() {
+    fn black_white_codes() {
         assert_eq!(bw_game("IRBF"), Some("B"));
         assert_eq!(bw_game("IRAO"), Some("W"));
         assert_eq!(bw_game("IREF"), Some("B2"));
@@ -337,7 +376,7 @@ mod tests {
     }
 
     #[test]
-    fn noms_dangereux_refuses() {
+    fn dangerous_names_refused() {
         assert!(check_name("../x").is_err());
         assert!(check_name("a/b").is_err());
         assert!(check_name("").is_err());
@@ -345,7 +384,7 @@ mod tests {
     }
 
     #[test]
-    fn chemins_ftpd() {
+    fn ftpd_paths() {
         assert_eq!(
             base("/3ds/Checkpoint/saves/IRBF POKEMON B/"),
             "IRBF POKEMON B"
@@ -354,13 +393,13 @@ mod tests {
     }
 
     #[test]
-    fn adresse_avec_ou_sans_port() {
+    fn address_with_or_without_port() {
         assert_eq!(resolve("127.0.0.1").unwrap().port(), DEFAULT_PORT);
         assert_eq!(resolve("127.0.0.1:2121").unwrap().port(), 2121);
         assert!(resolve("").is_err());
     }
 
-    /// Fausse 3DS : répond comme ftpd, avec « 250 OK » à la création d'un dossier.
+    /// Fake 3DS: answers like ftpd, with "250 OK" when a folder is created.
     fn fake_ftpd() -> SocketAddr {
         use std::collections::HashMap;
         use std::io::{BufRead, BufReader, Read, Write};
@@ -399,7 +438,7 @@ mod tests {
                         ctl.write_all(b"150 Ready\r\n").unwrap();
                         if cmd == "STOR" {
                             let parent = arg.rsplit_once('/').unwrap().0;
-                            assert!(dirs.iter().any(|x| x == parent), "dossier non créé");
+                            assert!(dirs.iter().any(|x| x == parent), "folder not created");
                             let mut buf = Vec::new();
                             d.read_to_end(&mut buf).unwrap();
                             files.insert(arg.to_string(), buf);
@@ -418,14 +457,14 @@ mod tests {
     }
 
     #[test]
-    fn envoi_accepte_le_250_de_ftpd() {
+    fn upload_accepts_ftpd_250() {
         let local = std::env::temp_dir().join(format!("gen3-ftpd-{}.sav", std::process::id()));
         let data: Vec<u8> = (0..SAVE_SIZE).map(|i| (i % 251) as u8).collect();
         std::fs::write(&local, &data).unwrap();
         let origin = ConsoleOrigin {
             address: fake_ftpd().to_string(),
             folder: "IRAF POKEMON W".into(),
-            backup: "avant".into(),
+            backup: "before".into(),
             file: "POKEMON W.sav".into(),
         };
         let up = upload(&origin, &local, "20261210-150000");
@@ -435,13 +474,13 @@ mod tests {
         assert_eq!(up.sha256, sha256(&data));
     }
 
-    /// Test réel, en lecture seule : `GEN3_3DS=192.168.1.12 cargo test console -- --ignored`.
+    /// Real test, read-only: `GEN3_3DS=192.168.1.12 cargo test console -- --ignored`.
     #[test]
     #[ignore]
-    fn liste_reelle_3ds() {
+    fn list_real_3ds() {
         let addr = std::env::var("GEN3_3DS").expect("GEN3_3DS");
         for g in list(&addr).unwrap() {
-            println!("{} ({}) : {:?}", g.folder, g.game, g.backups);
+            println!("{} ({}): {:?}", g.folder, g.game, g.backups);
         }
     }
 }

@@ -2,6 +2,6 @@
 
 export type ConsoleUpload = { 
 /**
- * Nom du nouveau dossier de sauvegarde, à choisir dans Checkpoint.
+ * Name of the new backup folder, to pick in Checkpoint.
  */
 backup: string, remotePath: string, sha256: string, };

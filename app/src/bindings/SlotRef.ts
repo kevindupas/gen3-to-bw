@@ -2,6 +2,6 @@
 
 export type SlotRef = { saveId: string, 
 /**
- * `equipe` ou `boite`
+ * `party` or `box`
  */
 location: string, box: number | null, slot: number, id: string, };

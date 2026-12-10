@@ -1,21 +1,21 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "mode": "plan",
   "generatedAt": "2026-12-07T22:55:00.43311+01:00",
   "gen3Saves": [
     {
-      "id": "Pokemon Emeraude",
-      "path": "/Users/exemple/gen3-to-bw/demo/saves/gen3/Pokemon Emeraude.sav",
+      "id": "Pokemon Emerald",
+      "path": "/Users/example/gen3-to-bw/demo/saves/gen3/Pokemon Emerald.sav",
       "kind": "gen3",
       "game": "E",
-      "gameName": "Émeraude",
+      "gameName": "Emerald",
       "gameAmbiguous": false,
       "trainerName": "KEVIN",
       "tid": 12345,
       "sid": 54321,
-      "language": "français",
+      "language": "French",
       "languageDetected": true,
-      "playTime": "0h00",
+      "playTime": "0:00",
       "pokemonCount": 5,
       "checksumsValid": true,
       "sha256": "44adc39f12c2b9213230a49506fb8883d5f7943babcfcacf29be432bda4fda21",
@@ -40,18 +40,18 @@
       "warnings": []
     },
     {
-      "id": "Pokemon Emeraude copie",
-      "path": "/Users/exemple/gen3-to-bw/demo/saves/gen3/Pokemon Emeraude copie.sav",
+      "id": "Pokemon Emerald copy",
+      "path": "/Users/example/gen3-to-bw/demo/saves/gen3/Pokemon Emerald copy.sav",
       "kind": "gen3",
       "game": "E",
-      "gameName": "Émeraude",
+      "gameName": "Emerald",
       "gameAmbiguous": false,
       "trainerName": "KEVIN",
       "tid": 12345,
       "sid": 54321,
-      "language": "français",
+      "language": "French",
       "languageDetected": true,
-      "playTime": "0h00",
+      "playTime": "0:00",
       "pokemonCount": 5,
       "checksumsValid": true,
       "sha256": "44adc39f12c2b9213230a49506fb8883d5f7943babcfcacf29be432bda4fda21",
@@ -78,17 +78,17 @@
   ],
   "bwSave": {
     "id": "bw",
-    "path": "/Users/exemple/gen3-to-bw/demo/saves/bw.sav",
+    "path": "/Users/example/gen3-to-bw/demo/saves/bw.sav",
     "kind": "gen5",
     "game": "B",
-    "gameName": "Noir",
+    "gameName": "Black",
     "gameAmbiguous": false,
     "trainerName": "Kevin",
     "tid": 11111,
     "sid": 22222,
-    "language": "français",
+    "language": "French",
     "languageDetected": true,
-    "playTime": "0h00",
+    "playTime": "0:00",
     "pokemonCount": 0,
     "checksumsValid": true,
     "sha256": "faea168428ce8578c4f28aae5847ce0a98f26131000ed361a274171a5685bef4",
@@ -124,45 +124,45 @@
   },
   "mons": [
     {
-      "id": "Pokemon Emeraude:1:1",
+      "id": "Pokemon Emerald:1:1",
       "source": {
-        "saveId": "Pokemon Emeraude",
-        "location": "boite",
+        "saveId": "Pokemon Emerald",
+        "location": "box",
         "box": 1,
         "slot": 1,
-        "id": "Pokemon Emeraude:1:1"
+        "id": "Pokemon Emerald:1:1"
       },
       "info": {
         "species": 263,
-        "speciesName": "Zigzaton",
+        "speciesName": "Zigzagoon",
         "nickname": "ZIGZATON",
         "isNicknamed": false,
         "isEgg": false,
         "level": 5,
-        "nature": "Sérieux",
+        "nature": "Serious",
         "isShiny": false,
         "heldItemId": 0,
         "heldItem": null,
         "moves": [
           {
             "id": 33,
-            "name": "Charge"
+            "name": "Tackle"
           },
           {
             "id": 45,
-            "name": "Rugissement"
+            "name": "Growl"
           },
           {
             "id": 39,
-            "name": "Mimi-Queue"
+            "name": "Tail Whip"
           }
         ],
         "otName": "KEVIN",
         "tid": 12345,
         "sid": 54321,
         "pid": 926493462,
-        "originGame": "Émeraude",
-        "language": "français"
+        "originGame": "Emerald",
+        "language": "French"
       },
       "status": "ok",
       "reasons": [],
@@ -175,45 +175,45 @@
       }
     },
     {
-      "id": "Pokemon Emeraude:1:2",
+      "id": "Pokemon Emerald:1:2",
       "source": {
-        "saveId": "Pokemon Emeraude",
-        "location": "boite",
+        "saveId": "Pokemon Emerald",
+        "location": "box",
         "box": 1,
         "slot": 2,
-        "id": "Pokemon Emeraude:1:2"
+        "id": "Pokemon Emerald:1:2"
       },
       "info": {
         "species": 265,
-        "speciesName": "Chenipotte",
+        "speciesName": "Wurmple",
         "nickname": "CHENIPOTTE",
         "isNicknamed": false,
         "isEgg": false,
         "level": 5,
-        "nature": "Rigide",
+        "nature": "Adamant",
         "isShiny": false,
         "heldItemId": 13,
         "heldItem": "Potion",
         "moves": [
           {
             "id": 33,
-            "name": "Charge"
+            "name": "Tackle"
           },
           {
             "id": 81,
-            "name": "Sécrétion"
+            "name": "String Shot"
           },
           {
             "id": 40,
-            "name": "Dard-Venin"
+            "name": "Poison Sting"
           }
         ],
         "otName": "KEVIN",
         "tid": 12345,
         "sid": 54321,
         "pid": 2654625903,
-        "originGame": "Émeraude",
-        "language": "français"
+        "originGame": "Emerald",
+        "language": "French"
       },
       "status": "ok",
       "reasons": [],
@@ -232,17 +232,17 @@
       }
     },
     {
-      "id": "Pokemon Emeraude:1:3",
+      "id": "Pokemon Emerald:1:3",
       "source": {
-        "saveId": "Pokemon Emeraude",
-        "location": "boite",
+        "saveId": "Pokemon Emerald",
+        "location": "box",
         "box": 1,
         "slot": 3,
-        "id": "Pokemon Emeraude:1:3"
+        "id": "Pokemon Emerald:1:3"
       },
       "info": {
         "species": 261,
-        "speciesName": "Medhyèna",
+        "speciesName": "Poochyena",
         "nickname": "MEDHYENA",
         "isNicknamed": false,
         "isEgg": false,
@@ -254,94 +254,94 @@
         "moves": [
           {
             "id": 33,
-            "name": "Charge"
+            "name": "Tackle"
           },
           {
             "id": 336,
-            "name": "Grondement"
+            "name": "Howl"
           },
           {
             "id": 70,
-            "name": "Force"
+            "name": "Strength"
           }
         ],
         "otName": "KEVIN",
         "tid": 12345,
         "sid": 54321,
         "pid": 1985263127,
-        "originGame": "Émeraude",
-        "language": "français"
+        "originGame": "Emerald",
+        "language": "French"
       },
-      "status": "refuse",
+      "status": "refused",
       "reasons": [
         {
-          "code": "cs",
-          "message": "Connaît une CS (Force) : le Parc des Amis le refuse. Fais-la oublier dans le jeu 3G (Effaceur de capacités), puis relance.",
+          "code": "hm",
+          "message": "Knows an HM move (Strength): Pal Park refuses it. Make it forget the move in the Gen 3 game (Move Deleter), then try again.",
           "details": [
-            "Force"
+            "Strength"
           ]
         }
       ],
       "hmMoves": [
-        "Force"
+        "Strength"
       ],
       "item": null,
       "duplicateOf": null,
       "target": null
     },
     {
-      "id": "Pokemon Emeraude:2:1",
+      "id": "Pokemon Emerald:2:1",
       "source": {
-        "saveId": "Pokemon Emeraude",
-        "location": "boite",
+        "saveId": "Pokemon Emerald",
+        "location": "box",
         "box": 2,
         "slot": 1,
-        "id": "Pokemon Emeraude:2:1"
+        "id": "Pokemon Emerald:2:1"
       },
       "info": {
         "species": 276,
-        "speciesName": "Nirondelle",
+        "speciesName": "Taillow",
         "nickname": "NIRONDELLE",
         "isNicknamed": false,
         "isEgg": false,
         "level": 5,
-        "nature": "Solo",
+        "nature": "Lonely",
         "isShiny": false,
         "heldItemId": 121,
-        "heldItem": "Lettre Oranj",
+        "heldItem": "Orange Mail",
         "moves": [
           {
             "id": 64,
-            "name": "Picpic"
+            "name": "Peck"
           },
           {
             "id": 45,
-            "name": "Rugissement"
+            "name": "Growl"
           },
           {
             "id": 116,
-            "name": "Puissance"
+            "name": "Focus Energy"
           }
         ],
         "otName": "KEVIN",
         "tid": 12345,
         "sid": 54321,
         "pid": 3888629276,
-        "originGame": "Émeraude",
-        "language": "français"
+        "originGame": "Emerald",
+        "language": "French"
       },
-      "status": "refuse",
+      "status": "refused",
       "reasons": [
         {
-          "code": "lettre",
-          "message": "Tient une Lettre (Lettre Oranj) : retire-la dans le jeu 3G avant le transfert.",
+          "code": "mail",
+          "message": "Holds Mail (Orange Mail): take it back in the Gen 3 game before the transfer.",
           "details": null
         }
       ],
       "hmMoves": [],
       "item": {
         "fromId": 121,
-        "from": "Lettre Oranj",
+        "from": "Orange Mail",
         "toId": null,
         "to": null,
         "kept": false
@@ -350,17 +350,17 @@
       "target": null
     },
     {
-      "id": "Pokemon Emeraude:2:2",
+      "id": "Pokemon Emerald:2:2",
       "source": {
-        "saveId": "Pokemon Emeraude",
-        "location": "boite",
+        "saveId": "Pokemon Emerald",
+        "location": "box",
         "box": 2,
         "slot": 2,
-        "id": "Pokemon Emeraude:2:2"
+        "id": "Pokemon Emerald:2:2"
       },
       "info": {
         "species": 278,
-        "speciesName": "Goélise",
+        "speciesName": "Wingull",
         "nickname": "タ",
         "isNicknamed": true,
         "isEgg": true,
@@ -372,25 +372,25 @@
         "moves": [
           {
             "id": 45,
-            "name": "Rugissement"
+            "name": "Growl"
           },
           {
             "id": 55,
-            "name": "Pistolet à O"
+            "name": "Water Gun"
           }
         ],
         "otName": "ＫＥＶＩＮ",
         "tid": 12345,
         "sid": 54321,
         "pid": 1277069952,
-        "originGame": "Émeraude",
-        "language": "japonais"
+        "originGame": "Emerald",
+        "language": "Japanese"
       },
-      "status": "refuse",
+      "status": "refused",
       "reasons": [
         {
-          "code": "oeuf",
-          "message": "Œuf : le Parc des Amis n'accepte pas les œufs. Fais-le éclore dans le jeu 3G.",
+          "code": "egg",
+          "message": "Egg: Pal Park doesn't accept Eggs. Hatch it in the Gen 3 game.",
           "details": null
         }
       ],
@@ -400,105 +400,105 @@
       "target": null
     },
     {
-      "id": "Pokemon Emeraude copie:1:1",
+      "id": "Pokemon Emerald copy:1:1",
       "source": {
-        "saveId": "Pokemon Emeraude copie",
-        "location": "boite",
+        "saveId": "Pokemon Emerald copy",
+        "location": "box",
         "box": 1,
         "slot": 1,
-        "id": "Pokemon Emeraude copie:1:1"
+        "id": "Pokemon Emerald copy:1:1"
       },
       "info": {
         "species": 263,
-        "speciesName": "Zigzaton",
+        "speciesName": "Zigzagoon",
         "nickname": "ZIGZATON",
         "isNicknamed": false,
         "isEgg": false,
         "level": 5,
-        "nature": "Sérieux",
+        "nature": "Serious",
         "isShiny": false,
         "heldItemId": 0,
         "heldItem": null,
         "moves": [
           {
             "id": 33,
-            "name": "Charge"
+            "name": "Tackle"
           },
           {
             "id": 45,
-            "name": "Rugissement"
+            "name": "Growl"
           },
           {
             "id": 39,
-            "name": "Mimi-Queue"
+            "name": "Tail Whip"
           }
         ],
         "otName": "KEVIN",
         "tid": 12345,
         "sid": 54321,
         "pid": 926493462,
-        "originGame": "Émeraude",
-        "language": "français"
+        "originGame": "Emerald",
+        "language": "French"
       },
-      "status": "doublon",
+      "status": "duplicate",
       "reasons": [
         {
-          "code": "doublon",
-          "message": "Doublon exact de Pokemon Emeraude:1:1 (même PID et même dresseur d'origine) : transféré une seule fois.",
+          "code": "duplicate",
+          "message": "Exact duplicate of Pokemon Emerald:1:1 (same PID and same original Trainer): transferred only once.",
           "details": null
         }
       ],
       "hmMoves": [],
       "item": null,
-      "duplicateOf": "Pokemon Emeraude:1:1",
+      "duplicateOf": "Pokemon Emerald:1:1",
       "target": null
     },
     {
-      "id": "Pokemon Emeraude copie:1:2",
+      "id": "Pokemon Emerald copy:1:2",
       "source": {
-        "saveId": "Pokemon Emeraude copie",
-        "location": "boite",
+        "saveId": "Pokemon Emerald copy",
+        "location": "box",
         "box": 1,
         "slot": 2,
-        "id": "Pokemon Emeraude copie:1:2"
+        "id": "Pokemon Emerald copy:1:2"
       },
       "info": {
         "species": 265,
-        "speciesName": "Chenipotte",
+        "speciesName": "Wurmple",
         "nickname": "CHENIPOTTE",
         "isNicknamed": false,
         "isEgg": false,
         "level": 5,
-        "nature": "Rigide",
+        "nature": "Adamant",
         "isShiny": false,
         "heldItemId": 13,
         "heldItem": "Potion",
         "moves": [
           {
             "id": 33,
-            "name": "Charge"
+            "name": "Tackle"
           },
           {
             "id": 81,
-            "name": "Sécrétion"
+            "name": "String Shot"
           },
           {
             "id": 40,
-            "name": "Dard-Venin"
+            "name": "Poison Sting"
           }
         ],
         "otName": "KEVIN",
         "tid": 12345,
         "sid": 54321,
         "pid": 2654625903,
-        "originGame": "Émeraude",
-        "language": "français"
+        "originGame": "Emerald",
+        "language": "French"
       },
-      "status": "doublon",
+      "status": "duplicate",
       "reasons": [
         {
-          "code": "doublon",
-          "message": "Doublon exact de Pokemon Emeraude:1:2 (même PID et même dresseur d'origine) : transféré une seule fois.",
+          "code": "duplicate",
+          "message": "Exact duplicate of Pokemon Emerald:1:2 (same PID and same original Trainer): transferred only once.",
           "details": null
         }
       ],
@@ -510,21 +510,21 @@
         "to": "Potion",
         "kept": true
       },
-      "duplicateOf": "Pokemon Emeraude:1:2",
+      "duplicateOf": "Pokemon Emerald:1:2",
       "target": null
     },
     {
-      "id": "Pokemon Emeraude copie:1:3",
+      "id": "Pokemon Emerald copy:1:3",
       "source": {
-        "saveId": "Pokemon Emeraude copie",
-        "location": "boite",
+        "saveId": "Pokemon Emerald copy",
+        "location": "box",
         "box": 1,
         "slot": 3,
-        "id": "Pokemon Emeraude copie:1:3"
+        "id": "Pokemon Emerald copy:1:3"
       },
       "info": {
         "species": 261,
-        "speciesName": "Medhyèna",
+        "speciesName": "Poochyena",
         "nickname": "MEDHYENA",
         "isNicknamed": false,
         "isEgg": false,
@@ -536,94 +536,94 @@
         "moves": [
           {
             "id": 33,
-            "name": "Charge"
+            "name": "Tackle"
           },
           {
             "id": 336,
-            "name": "Grondement"
+            "name": "Howl"
           },
           {
             "id": 70,
-            "name": "Force"
+            "name": "Strength"
           }
         ],
         "otName": "KEVIN",
         "tid": 12345,
         "sid": 54321,
         "pid": 1985263127,
-        "originGame": "Émeraude",
-        "language": "français"
+        "originGame": "Emerald",
+        "language": "French"
       },
-      "status": "refuse",
+      "status": "refused",
       "reasons": [
         {
-          "code": "cs",
-          "message": "Connaît une CS (Force) : le Parc des Amis le refuse. Fais-la oublier dans le jeu 3G (Effaceur de capacités), puis relance.",
+          "code": "hm",
+          "message": "Knows an HM move (Strength): Pal Park refuses it. Make it forget the move in the Gen 3 game (Move Deleter), then try again.",
           "details": [
-            "Force"
+            "Strength"
           ]
         }
       ],
       "hmMoves": [
-        "Force"
+        "Strength"
       ],
       "item": null,
       "duplicateOf": null,
       "target": null
     },
     {
-      "id": "Pokemon Emeraude copie:2:1",
+      "id": "Pokemon Emerald copy:2:1",
       "source": {
-        "saveId": "Pokemon Emeraude copie",
-        "location": "boite",
+        "saveId": "Pokemon Emerald copy",
+        "location": "box",
         "box": 2,
         "slot": 1,
-        "id": "Pokemon Emeraude copie:2:1"
+        "id": "Pokemon Emerald copy:2:1"
       },
       "info": {
         "species": 276,
-        "speciesName": "Nirondelle",
+        "speciesName": "Taillow",
         "nickname": "NIRONDELLE",
         "isNicknamed": false,
         "isEgg": false,
         "level": 5,
-        "nature": "Solo",
+        "nature": "Lonely",
         "isShiny": false,
         "heldItemId": 121,
-        "heldItem": "Lettre Oranj",
+        "heldItem": "Orange Mail",
         "moves": [
           {
             "id": 64,
-            "name": "Picpic"
+            "name": "Peck"
           },
           {
             "id": 45,
-            "name": "Rugissement"
+            "name": "Growl"
           },
           {
             "id": 116,
-            "name": "Puissance"
+            "name": "Focus Energy"
           }
         ],
         "otName": "KEVIN",
         "tid": 12345,
         "sid": 54321,
         "pid": 3888629276,
-        "originGame": "Émeraude",
-        "language": "français"
+        "originGame": "Emerald",
+        "language": "French"
       },
-      "status": "refuse",
+      "status": "refused",
       "reasons": [
         {
-          "code": "lettre",
-          "message": "Tient une Lettre (Lettre Oranj) : retire-la dans le jeu 3G avant le transfert.",
+          "code": "mail",
+          "message": "Holds Mail (Orange Mail): take it back in the Gen 3 game before the transfer.",
           "details": null
         }
       ],
       "hmMoves": [],
       "item": {
         "fromId": 121,
-        "from": "Lettre Oranj",
+        "from": "Orange Mail",
         "toId": null,
         "to": null,
         "kept": false
@@ -632,17 +632,17 @@
       "target": null
     },
     {
-      "id": "Pokemon Emeraude copie:2:2",
+      "id": "Pokemon Emerald copy:2:2",
       "source": {
-        "saveId": "Pokemon Emeraude copie",
-        "location": "boite",
+        "saveId": "Pokemon Emerald copy",
+        "location": "box",
         "box": 2,
         "slot": 2,
-        "id": "Pokemon Emeraude copie:2:2"
+        "id": "Pokemon Emerald copy:2:2"
       },
       "info": {
         "species": 278,
-        "speciesName": "Goélise",
+        "speciesName": "Wingull",
         "nickname": "タ",
         "isNicknamed": true,
         "isEgg": true,
@@ -654,25 +654,25 @@
         "moves": [
           {
             "id": 45,
-            "name": "Rugissement"
+            "name": "Growl"
           },
           {
             "id": 55,
-            "name": "Pistolet à O"
+            "name": "Water Gun"
           }
         ],
         "otName": "ＫＥＶＩＮ",
         "tid": 12345,
         "sid": 54321,
         "pid": 1277069952,
-        "originGame": "Émeraude",
-        "language": "japonais"
+        "originGame": "Emerald",
+        "language": "Japanese"
       },
-      "status": "refuse",
+      "status": "refused",
       "reasons": [
         {
-          "code": "oeuf",
-          "message": "Œuf : le Parc des Amis n'accepte pas les œufs. Fais-le éclore dans le jeu 3G.",
+          "code": "egg",
+          "message": "Egg: Pal Park doesn't accept Eggs. Hatch it in the Gen 3 game.",
           "details": null
         }
       ],
@@ -685,7 +685,7 @@
   "summary": {
     "perSave": [
       {
-        "saveId": "Pokemon Emeraude",
+        "saveId": "Pokemon Emerald",
         "total": 5,
         "ok": 2,
         "refused": 3,
@@ -693,7 +693,7 @@
         "notSelected": 0
       },
       {
-        "saveId": "Pokemon Emeraude copie",
+        "saveId": "Pokemon Emerald copy",
         "total": 5,
         "ok": 0,
         "refused": 3,
@@ -712,7 +712,7 @@
   "startBox": 1,
   "nationalDexUnlocked": true,
   "warnings": [],
-  "backupDir": "/Users/exemple/gen3-to-bw/fx/bk/20261207-225500-1",
+  "backupDir": "/Users/example/gen3-to-bw/fx/bk/20261207-225500-1",
   "apply": null,
   "bwBoxes": [
     {
@@ -836,30 +836,30 @@
       "occupied": []
     }
   ],
-  "reportPath": "/Users/exemple/gen3-to-bw/fx/out/report.md",
+  "reportPath": "/Users/example/gen3-to-bw/fx/out/report.md",
   "transporterPlan": {
     "passCount": 1,
     "passes": [
       {
         "pass": 1,
         "box": 1,
-        "boxName": "Envoi 1",
+        "boxName": "Send 1",
         "mons": [
           {
-            "id": "Pokemon Emeraude:1:1",
-            "saveId": "Pokemon Emeraude",
+            "id": "Pokemon Emerald:1:1",
+            "saveId": "Pokemon Emerald",
             "species": 263,
-            "speciesName": "Zigzaton",
+            "speciesName": "Zigzagoon",
             "nickname": "ZIGZATON",
             "isNicknamed": false,
             "level": 5,
             "isShiny": false
           },
           {
-            "id": "Pokemon Emeraude:1:2",
-            "saveId": "Pokemon Emeraude",
+            "id": "Pokemon Emerald:1:2",
+            "saveId": "Pokemon Emerald",
             "species": 265,
-            "speciesName": "Chenipotte",
+            "speciesName": "Wurmple",
             "nickname": "CHENIPOTTE",
             "isNicknamed": false,
             "level": 5,
@@ -872,11 +872,11 @@
     "unlockedBoxes": 24,
     "skippedBoxes": [],
     "procedure": [
-      "Avant le premier passage : vide la boîte 1 en jeu (Poké Transporter envoie tout son contenu).",
-      "En jeu, ouvre le PC et déplace tout le contenu de la boîte « Envoi N » vers la boîte 1.",
-      "Sauvegarde, puis quitte le jeu.",
-      "Lance Poké Transporter : il envoie la boîte 1 vers Pokémon Bank.",
-      "Recommence avec la boîte suivante jusqu'à la dernière."
+      "Before the first run: empty box 1 in the game (Poké Transporter sends everything in it).",
+      "In the game, open the PC and move everything from the \"Send N\" box to box 1.",
+      "Save, then quit the game.",
+      "Start Poké Transporter: it sends box 1 to Pokémon Bank.",
+      "Do it again with the next box, until the last one."
     ]
   }
 }

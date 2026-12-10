@@ -2,18 +2,18 @@
 import type { ConsoleBackup } from "./ConsoleBackup";
 
 /**
- * Un jeu Noir/Blanc vu dans les sauvegardes Checkpoint.
+ * A Black/White game found in the Checkpoint backups.
  */
 export type ConsoleGame = { 
 /**
- * Dossier Checkpoint du jeu, par exemple `IRBF POKEMON B`.
+ * Checkpoint folder of the game, for example `IRBF POKEMON B`.
  */
 folder: string, 
 /**
- * Code de jeu (`IRBF`) et jeu (`B`, `W`, `B2`, `W2`).
+ * Game code (`IRBF`) and game (`B`, `W`, `B2`, `W2`).
  */
 code: string, game: string, 
 /**
- * Sauvegardes, la plus récente en premier.
+ * Backups, newest first.
  */
 backups: Array<ConsoleBackup>, };

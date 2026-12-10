@@ -27,5 +27,5 @@ pub fn run() {
             commands::console_upload,
         ])
         .run(tauri::generate_context!())
-        .expect("erreur au lancement de l'application");
+        .expect("error while running the application");
 }

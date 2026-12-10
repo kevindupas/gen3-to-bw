@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 
 /**
- * Cartouches dessinées : zones de dépôt (écran Saves) et spectacle du transfert. Faites maison, en aplats : pas de logos officiels.
- * Quand un fichier survole la zone (`active`), l'éventail s'ouvre.
+ * Drawn cartridges: drop areas (Saves screen) and transfer animation. Home-made, in flat colours: no
+ * official logos. When a file is dragged over the area (`active`), the fan opens.
  */
 
 type Shell = { body: string; light: string; dark: string; label: string; art: string; artLight: string }
@@ -71,19 +71,19 @@ const SHELLS: Record<string, Shell> = {
   W2: WHITE,
 }
 
-/** Cartouche d'un jeu (GBA ou DS), centrée sur l'origine d'un SVG. */
+/** Cartridge of a game (GBA or DS), centred on the origin of an SVG. */
 export function GameCart({ game }: { game: string }) {
   const c = SHELLS[game] ?? EMERALD
   return c === BLACK || c === WHITE ? <DsCard c={c} /> : <GbaCart c={c} />
 }
 
-/** Poké Ball aux couleurs d'un jeu 3G, centrée sur l'origine d'un SVG. */
+/** Poké Ball in the colours of a Gen 3 game, centred on the origin of an SVG. */
 export function GameBall({ game }: { game: string }) {
   const c = SHELLS[game] ?? EMERALD
   return <Ball c={c} x={0} y={0} r={24} top={c.art} bottom="#f2f4f8" />
 }
 
-/** Place une cartouche centrée en (x, y), tournée, avec une transition douce. */
+/** Places a cartridge centred on (x, y), rotated, with a soft transition. */
 function Place({ x, y, angle, children }: { x: number; y: number; angle: number; children: ReactNode }) {
   return (
     <g
@@ -95,7 +95,7 @@ function Place({ x, y, angle, children }: { x: number; y: number; angle: number;
   )
 }
 
-/** Poké Ball en deux tons, au centre de l'étiquette. */
+/** Two-tone Poké Ball, in the middle of the label. */
 function Ball({
   c,
   x,
@@ -122,45 +122,45 @@ function Ball({
   )
 }
 
-/** Cartouche GBA, 140 × 86, centrée sur l'origine. */
+/** GBA cartridge, 140 × 86, centred on the origin. */
 function GbaCart({ c }: { c: Shell }) {
   return (
     <g transform="translate(-70 -43)">
-      {/* Coque : large en haut, épaulement, puis partie qui entre dans la console */}
+      {/* Shell: wide at the top, shoulder, then the part that goes into the console */}
       <path
         d="M9 0H131Q140 0 140 9V58Q140 61 137 61H135V81Q135 86 130 86H10Q5 86 5 81V61H3Q0 61 0 58V9Q0 0 9 0Z"
         fill={c.body}
         stroke={c.dark}
         strokeWidth="1.5"
       />
-      {/* Arête éclairée et bandeau en relief */}
+      {/* Lit edge and raised band */}
       <path d="M9 2.5H131" stroke={c.light} strokeWidth="2" strokeLinecap="round" />
       <rect x="34" y="6.5" width="72" height="7" rx="3.5" fill={c.dark} />
       <rect x="40" y="9.2" width="60" height="1.6" rx=".8" fill={c.light} />
-      {/* Stries de prise, de chaque côté */}
+      {/* Grip lines, on each side */}
       <path
         d="M5 22H11M5 28H11M5 34H11M5 40H11M5 46H11M129 22H135M129 28H135M129 34H135M129 40H135M129 46H135"
         stroke={c.dark}
         strokeWidth="2"
         strokeLinecap="round"
       />
-      {/* Étiquette */}
+      {/* Label */}
       <rect x="17" y="18" width="106" height="55" rx="5" fill={c.dark} />
       <rect x="19" y="20" width="102" height="51" rx="3.5" fill={c.label} />
       <Ball c={c} x={70} y={45.5} r={19} top={c.art} bottom="#f2f4f8" />
-      {/* Lignes de texte évoquées */}
+      {/* Hint of text lines */}
       <path d="M26 27H38M26 32H34M102 64H114" stroke={c.art} strokeWidth="2" strokeLinecap="round" />
-      {/* Flèche d'insertion */}
+      {/* Insertion arrow */}
       <path d="M65 77.5H75L70 82.5Z" fill={c.dark} />
     </g>
   )
 }
 
-/** Carte DS, 92 × 98, centrée sur l'origine. */
+/** DS card, 92 × 98, centred on the origin. */
 function DsCard({ c }: { c: Shell }) {
   return (
     <g transform="translate(-46 -49)">
-      {/* Coque : encoche à droite, coin bas gauche coupé */}
+      {/* Shell: notch on the right, bottom left corner cut */}
       <path
         d="M7 0H85Q92 0 92 7V66H89V78H92V91Q92 98 85 98H12L0 86V7Q0 0 7 0Z"
         fill={c.body}
@@ -169,15 +169,15 @@ function DsCard({ c }: { c: Shell }) {
         strokeLinejoin="round"
       />
       <path d="M7 2.5H85" stroke={c.light} strokeWidth="2" strokeLinecap="round" />
-      {/* Marquage en relief */}
+      {/* Raised marking */}
       <rect x="9" y="7.5" width="30" height="3" rx="1.5" fill={c.light} />
       <rect x="71" y="7.5" width="12" height="3" rx="1.5" fill={c.dark} />
-      {/* Étiquette */}
+      {/* Label */}
       <rect x="7" y="15" width="78" height="66" rx="5" fill={c.dark} />
       <rect x="9" y="17" width="74" height="62" rx="3.5" fill={c.label} />
       <Ball c={c} x={46} y={48} r={21} top={c.artLight} bottom={c.art} />
       <path d="M15 23H27M15 28H22M65 73H77" stroke={c.art} strokeWidth="2" strokeLinecap="round" />
-      {/* Flèche d'insertion */}
+      {/* Insertion arrow */}
       <path d="M41 86.5H51L46 92Z" fill={c.dark} />
     </g>
   )

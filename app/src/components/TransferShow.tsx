@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { MonResult } from '../bindings/MonResult'
+import { useT } from '../i18n'
 import { playSound } from '../lib/sound'
 import { monLabel } from '../lib/ui'
 import { GameBall, GameCart } from './Cartridges'
@@ -7,7 +8,7 @@ import { Icon } from './Icon'
 import { Sprite } from './Sprite'
 import { Button } from './ui'
 
-/** Durée d'un vol, nombre de balls en l'air, durée minimale du spectacle (en ms). */
+/** Length of a flight, number of balls in the air, minimum length of the animation (in ms). */
 const FLIGHT = 2100
 const BALLS = 6
 const MIN_SHOW = 4200
@@ -17,8 +18,8 @@ type Phase = 'fly' | 'land' | 'done'
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
- * Plein écran pendant l'écriture : les Poké Balls passent de la cartouche GBA à la carte DS.
- * L'arrivée n'est fêtée qu'une fois la save réellement écrite et vérifiée (`ready`).
+ * Full screen while writing: the Poké Balls go from the GBA cartridge to the DS card.
+ * The arrival is only celebrated once the save is really written and checked (`ready`).
  */
 export function TransferShow({
   mons,
@@ -30,7 +31,7 @@ export function TransferShow({
   onClose,
 }: {
   mons: MonResult[]
-  /** Jeux 3G d'où partent les Pokémon. */
+  /** Gen 3 games the Pokémon leave from. */
   games: string[]
   bwGame: string
   bwName: string
@@ -38,6 +39,7 @@ export function TransferShow({
   onArrived: () => void
   onClose: () => void
 }) {
+  const t = useT()
   const [phase, setPhase] = useState<Phase>('fly')
   const [current, setCurrent] = useState(0)
   const start = useRef(0)
@@ -49,7 +51,7 @@ export function TransferShow({
     start.current = performance.now()
   }, [])
 
-  // Save vérifiée : plus aucune ball ne part, les dernières se posent, puis on fête l'arrivée.
+  // Save checked: no more balls leave, the last ones land, then the arrival is celebrated.
   useEffect(() => {
     if (!ready) return
     const still = reducedMotion()
@@ -70,8 +72,8 @@ export function TransferShow({
 
   useEffect(() => {
     if (phase === 'done' || mons.length < 2) return
-    const t = setInterval(() => setCurrent((i) => (i + 1) % mons.length), 700)
-    return () => clearInterval(t)
+    const timer = setInterval(() => setCurrent((i) => (i + 1) % mons.length), 700)
+    return () => clearInterval(timer)
   }, [phase, mons.length])
 
   const carts = games.slice(0, 3)
@@ -83,24 +85,20 @@ export function TransferShow({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Transfert en cours"
+      aria-label={t.show.label}
       className="fixed inset-0 z-55 flex flex-col items-center justify-center bg-ink-950 px-8"
     >
       <h2 className="text-center text-[30px] font-bold" aria-live="polite">
-        {done
-          ? `${n} Pokémon ${n > 1 ? 'sont arrivés' : 'est arrivé'} dans ${bwName} !`
-          : 'Transfert en cours…'}
+        {done ? t.show.arrived(n, bwName) : t.show.running}
       </h2>
-      <p className="mt-1 text-[14px] text-ink-300">
-        {done ? 'Save écrite, relue et vérifiée Pokémon par Pokémon.' : 'Écriture et vérification de la save'}
-      </p>
+      <p className="mt-1 text-[14px] text-ink-300">{done ? t.show.verified : t.show.writing}</p>
 
       <svg
         viewBox="0 0 900 390"
         className="my-2 h-auto max-h-[52vh] w-full max-w-[1100px]"
         aria-hidden="true"
       >
-        {/* Trajectoire */}
+        {/* Path */}
         <path
           d="M190 230C330 -20 570 -20 710 230"
           fill="none"
@@ -109,7 +107,7 @@ export function TransferShow({
           strokeDasharray="2 12"
           strokeLinecap="round"
         />
-        {/* Les balls passent derrière les cartouches : elles en sortent et y entrent. */}
+        {/* The balls go behind the cartridges: they come out of one and into the other. */}
         <g transform="translate(190 230)">
           {!done &&
             Array.from({ length: BALLS }, (_, i) => (
@@ -171,7 +169,7 @@ export function TransferShow({
               {n > 10 && <span className="self-center pl-3 text-[16px] text-ink-300">+{n - 10}</span>}
             </div>
             <Button variant="primary" autoFocus className="min-h-[42px] px-6 text-[15px]" onClick={onClose}>
-              Voir la suite <Icon name="arrow-right" size={16} strokeWidth={2.4} />
+              {t.show.next} <Icon name="arrow-right" size={16} strokeWidth={2.4} />
             </Button>
           </>
         ) : (
@@ -183,7 +181,7 @@ export function TransferShow({
                 name={mon.info.speciesName}
                 size={96}
               />
-              <span className="text-[16px] font-semibold">{monLabel(mon)}</span>
+              <span className="text-[16px] font-semibold">{monLabel(mon, t)}</span>
             </>
           )
         )}
@@ -192,7 +190,7 @@ export function TransferShow({
   )
 }
 
-/** Une ball qui vole en boucle. `last` : elle finit son vol en cours et ne repart pas. */
+/** A ball flying in a loop. `last`: it ends its current flight and doesn't leave again. */
 function FlyingBall({ game, delay, last }: { game: string; delay: number; last: boolean }) {
   const [gone, setGone] = useState(false)
   if (gone) return null
@@ -202,7 +200,7 @@ function FlyingBall({ game, delay, last }: { game: string; delay: number; last: 
       className="show-fly-x"
       style={style}
       onAnimationIteration={(e) => {
-        // Les animations imbriquées (hauteur, rotation) remontent aussi ici.
+        // Events of the nested animations (height, rotation) also bubble up here.
         if (e.target !== e.currentTarget) return
         playSound('pop')
         if (last) setGone(true)

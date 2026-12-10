@@ -2,14 +2,13 @@ import type { ReactNode } from 'react'
 import type { BwBox } from '../bindings/BwBox'
 import type { MonResult } from '../bindings/MonResult'
 import type { SaveSummary } from '../bindings/SaveSummary'
+import { useT, type Dict } from '../i18n'
 import { BADGES, badgeOf, fileName, monLabel, pad5 } from '../lib/ui'
 import { GameEmblem } from './GameEmblem'
 import { Icon, type IconName } from './Icon'
 import { EggBadge, Sprite } from './Sprite'
 
-const GAME_NAMES: Record<string, string> = { R: 'Rubis', S: 'Saphir', FR: 'Rouge Feu', LG: 'Vert Feuille' }
-
-/** Carte d'une save, façon Carte Dresseur : dresseur, badges, Pokédex, équipe, contenu. */
+/** Card of a save, like a Trainer Card: Trainer, badges, Pokédex, party, contents. */
 export function SaveCard({
   path,
   summary,
@@ -25,41 +24,42 @@ export function SaveCard({
   path: string
   summary?: SaveSummary
   bw?: boolean
-  /** Pokémon de cette save (3G). */
+  /** Pokémon of this save (Gen 3). */
   mons?: MonResult[]
-  /** Boîtes Noir/Blanc (occupation). */
+  /** Black/White boxes (what they hold). */
   boxes?: BwBox[] | null
   game?: string
   onGame?: (g: string) => void
   onRemove: () => void
-  /** Détails affichés (cartes repliables quand il y a plusieurs saves). */
+  /** Details shown (cards can be folded when there are several saves). */
   open?: boolean
-  /** Présent : la carte est repliable, avec un bouton « Détails ». */
+  /** If given, the card can be folded, with a "Details" button. */
   onToggle?: () => void
 }) {
+  const t = useT()
   const code = summary?.game ?? (bw ? 'B' : '')
   const ambiguous = summary?.gameAmbiguous || !!game
-  const options = summary?.game === 'RS' || game === 'R' || game === 'S' ? ['R', 'S'] : ['FR', 'LG']
+  const options: (keyof Dict['games'])[] =
+    summary?.game === 'RS' || game === 'R' || game === 'S' ? ['R', 'S'] : ['FR', 'LG']
 
   return (
     <article className="rise @container overflow-hidden rounded-xl border border-ink-700 bg-ink-900">
-      {/* En-tête sobre : seule l'emblème porte la couleur du jeu */}
+      {/* Plain header: only the emblem has the game's colour */}
       <header
         className={`relative flex items-center gap-4 px-5 py-4 ${open ? 'border-b border-ink-700' : ''}`}
       >
         <GameEmblem game={code} size={72} />
         <div className="relative min-w-0 flex-1">
-          <div className="text-[12px] text-ink-300">{bw ? 'Destination' : 'Save 3G'}</div>
+          <div className="text-[12px] text-ink-300">{bw ? t.card.destination : t.card.gen3Save}</div>
           <div className="truncate text-xl font-semibold">
-            {summary?.gameName ?? (bw ? 'Noir/Blanc' : 'Lecture…')}
+            {summary?.gameName ?? (bw ? t.common.blackWhite : t.card.loading)}
           </div>
           <div className="truncate font-mono text-[11px] text-ink-300" title={path}>
             {fileName(path)}
           </div>
           {!open && summary && (
             <div className="mt-0.5 truncate text-[13px] text-ink-200">
-              {summary.trainerName || '—'} ·{' '}
-              {bw ? `${summary.pokemonCount} Pokémon` : `${mons.length} Pokémon`}
+              {summary.trainerName || '—'} · {t.common.pokemon(bw ? summary.pokemonCount : mons.length)}
             </div>
           )}
         </div>
@@ -70,7 +70,7 @@ export function SaveCard({
             aria-expanded={open}
             className="relative flex min-h-[34px] items-center gap-1.5 rounded-lg bg-ink-800 px-3 text-[13px] font-medium text-ink-200 transition hover:bg-ink-700"
           >
-            {open ? 'Masquer' : 'Détails'}
+            {open ? t.card.hide : t.card.details}
             <Icon name="chevron-down" size={15} className={`transition ${open ? 'rotate-180' : ''}`} />
           </button>
         )}
@@ -80,31 +80,29 @@ export function SaveCard({
           className="relative flex min-h-[34px] items-center gap-1.5 rounded-lg bg-ink-800 px-3 text-[13px] font-medium text-ink-200 transition hover:bg-ink-700"
         >
           <Icon name="x" size={14} strokeWidth={2.4} />
-          Retirer
+          {t.card.remove}
         </button>
       </header>
 
       {!open ? null : !summary ? (
-        <p className="px-5 py-6 text-[13px] text-ink-300">
-          {bw ? 'Lue avec les saves 3G.' : 'Lecture en cours…'}
-        </p>
+        <p className="px-5 py-6 text-[13px] text-ink-300">{bw ? t.card.readWithGen3 : t.card.loadingLong}</p>
       ) : (
         <div className="space-y-4 p-5">
-          {/* Dresseur */}
+          {/* Trainer */}
           <div className="flex items-center gap-4">
             <TrainerAvatar gender={summary.trainerGender} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-xl font-bold">{summary.trainerName || '—'}</div>
               <div className="font-mono text-[12px] text-ink-300">
-                ID {pad5(summary.tid)} · secret {pad5(summary.sid)}
+                {t.card.ids(pad5(summary.tid), pad5(summary.sid))}
               </div>
             </div>
             <Chip icon="globe">{summary.language}</Chip>
           </div>
 
-          {/* Badges, Pokédex, argent, temps de jeu : quatre tuiles de même gabarit */}
+          {/* Badges, Pokédex, money, play time: four tiles of the same size */}
           <div className="grid grid-cols-2 gap-2.5 @[560px]:grid-cols-4">
-            <Tile icon="medal" label="Badges" value={`${summary.badges}/8`}>
+            <Tile icon="medal" label={t.card.badges} value={`${summary.badges}/8`}>
               <div className="flex gap-[3px] pl-0.5">
                 {Array.from({ length: 8 }, (_, i) => (
                   <span
@@ -118,7 +116,7 @@ export function SaveCard({
             </Tile>
             <Tile
               icon="book"
-              label="Pokédex"
+              label={t.card.pokedex}
               value={
                 <>
                   {summary.dexCaught}
@@ -126,22 +124,25 @@ export function SaveCard({
                 </>
               }
             >
-              <div className="h-1.5 overflow-hidden rounded-full bg-ink-700" title={`${summary.dexSeen} vus`}>
+              <div
+                className="h-1.5 overflow-hidden rounded-full bg-ink-700"
+                title={t.card.seen(summary.dexSeen)}
+              >
                 <div
                   className="h-full rounded-full bg-accent"
                   style={{ width: `${summary.dexMax ? (100 * summary.dexCaught) / summary.dexMax : 0}%` }}
                 />
               </div>
             </Tile>
-            <Tile icon="coin" label="Argent" value={`${summary.money.toLocaleString('fr-FR')} ₽`}>
-              <span className="text-[11px] text-ink-300">Poké Dollars</span>
+            <Tile icon="coin" label={t.card.money} value={t.card.moneyValue(summary.money)}>
+              <span className="text-[11px] text-ink-300">{t.card.moneyUnit}</span>
             </Tile>
-            <Tile icon="clock" label="Temps de jeu" value={summary.playTime}>
-              <span className="text-[11px] text-ink-300">heures de jeu</span>
+            <Tile icon="clock" label={t.card.playTime} value={summary.playTime}>
+              <span className="text-[11px] text-ink-300">{t.card.playTimeUnit}</span>
             </Tile>
           </div>
 
-          {/* Pokédex National (requis pour le Labo de Poké Transfert) */}
+          {/* National Pokédex (required for the Poké Transfer Lab) */}
           {bw && summary.nationalDex !== null && (
             <div
               className={`flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] ${
@@ -149,9 +150,7 @@ export function SaveCard({
               }`}
             >
               <Icon name={summary.nationalDex ? 'check' : 'x'} size={16} strokeWidth={2.6} />
-              {summary.nationalDex
-                ? 'Pokédex National débloqué : le Labo de Poké Transfert est accessible.'
-                : 'Pokédex National non débloqué : le Labo de Poké Transfert est fermé en jeu.'}
+              {summary.nationalDex ? t.card.nationalDexOk : t.card.nationalDexMissing}
             </div>
           )}
 
@@ -159,14 +158,14 @@ export function SaveCard({
 
           {!bw && ambiguous && onGame && (
             <label className="flex items-center justify-between gap-3 rounded-lg bg-warn/10 px-3 py-2">
-              <span className="text-[13px] text-warn">Jeu à préciser</span>
+              <span className="text-[13px] text-warn">{t.card.whichGame}</span>
               <select className="field w-44" value={game ?? ''} onChange={(e) => onGame(e.target.value)}>
                 <option value="" disabled>
-                  Choisir…
+                  {t.card.choose}
                 </option>
                 {options.map((o) => (
                   <option key={o} value={o}>
-                    {GAME_NAMES[o]}
+                    {t.games[o].name}
                   </option>
                 ))}
               </select>
@@ -177,7 +176,7 @@ export function SaveCard({
             <details className="group rounded-lg border border-warn/30 bg-warn/5 text-[12px]">
               <summary className="flex min-h-[34px] cursor-pointer list-none items-center gap-2 px-3 text-warn">
                 <Icon name="warning" size={16} />
-                {summary.warnings.length} avertissement{summary.warnings.length > 1 ? 's' : ''} (non bloquant)
+                {t.card.warnings(summary.warnings.length)}
                 <Icon name="chevron-down" size={16} className="ml-auto transition group-open:rotate-180" />
               </summary>
               <ul className="space-y-1.5 px-3 pb-3 leading-relaxed text-ink-200">
@@ -192,14 +191,14 @@ export function SaveCard({
       {!bw && ambiguous && onGame && (!open || !summary) && (
         <div className="px-5 pb-4">
           <label className="flex items-center justify-between gap-3 rounded-lg bg-warn/10 px-3 py-2">
-            <span className="text-[13px] text-warn">Jeu à préciser</span>
+            <span className="text-[13px] text-warn">{t.card.whichGame}</span>
             <select className="field w-44" value={game ?? ''} onChange={(e) => onGame(e.target.value)}>
               <option value="" disabled>
-                Choisir…
+                {t.card.choose}
               </option>
               {options.map((o) => (
                 <option key={o} value={o}>
-                  {GAME_NAMES[o]}
+                  {t.games[o].name}
                 </option>
               ))}
             </select>
@@ -211,26 +210,27 @@ export function SaveCard({
 }
 
 function Gen3Content({ mons }: { mons: MonResult[] }) {
+  const t = useT()
   const party = mons.filter((m) => m.source.box === null).sort((a, b) => a.source.slot - b.source.slot)
   const shiny = mons.filter((m) => m.info.isShiny).length
   const eggs = mons.filter((m) => m.info.isEgg).length
   const species = new Set(mons.filter((m) => !m.info.isEgg).map((m) => m.info.species)).size
-  const counts = { ok: 0, corrigeable: 0, refuse: 0, doublon: 0, attente: 0, hors: 0 }
+  const counts = { ok: 0, fixable: 0, refused: 0, duplicate: 0, pending: 0, other: 0 }
   for (const m of mons) counts[badgeOf(m)]++
-  const analysed = counts.attente === 0 && mons.length > 0
-  const segments = (['ok', 'corrigeable', 'doublon', 'refuse'] as const).filter((k) => counts[k] > 0)
+  const analysed = counts.pending === 0 && mons.length > 0
+  const segments = (['ok', 'fixable', 'duplicate', 'refused'] as const).filter((k) => counts[k] > 0)
 
   return (
     <>
       <div>
-        <SectionTitle>Équipe</SectionTitle>
+        <SectionTitle>{t.common.party}</SectionTitle>
         <div className="grid grid-cols-6 gap-2">
           {Array.from({ length: 6 }, (_, i) => {
             const m = party[i]
             return (
               <div
                 key={i}
-                title={m ? `${monLabel(m)} · N.${m.info.level}` : undefined}
+                title={m ? `${monLabel(m, t)} · ${t.common.lv(m.info.level)}` : undefined}
                 className="relative flex aspect-square items-center justify-center rounded-full bg-ink-850 ring-1 ring-ink-700"
               >
                 {m && (
@@ -254,20 +254,20 @@ function Gen3Content({ mons }: { mons: MonResult[] }) {
       </div>
 
       <div>
-        <SectionTitle>Contenu</SectionTitle>
+        <SectionTitle>{t.card.contents}</SectionTitle>
         <div className="flex flex-wrap gap-2">
-          <Chip strong>{mons.length} Pokémon</Chip>
-          <Chip>{species} espèces</Chip>
+          <Chip strong>{t.common.pokemon(mons.length)}</Chip>
+          <Chip>{t.card.species(species)}</Chip>
           {shiny > 0 && (
             <Chip>
               <Icon name="sparkle" size={13} className="text-yellow-300" />
-              {shiny} chromatique{shiny > 1 ? 's' : ''}
+              {t.card.shinies(shiny)}
             </Chip>
           )}
           {eggs > 0 && (
             <Chip>
               <Icon name="egg" size={13} />
-              {eggs} œuf{eggs > 1 ? 's' : ''}
+              {t.card.eggs(eggs)}
             </Chip>
           )}
         </div>
@@ -285,7 +285,7 @@ function Gen3Content({ mons }: { mons: MonResult[] }) {
               {segments.map((k) => (
                 <span key={k} className="flex items-center gap-1.5 text-ink-200">
                   <span className="h-2 w-2 rounded-full" style={{ background: BADGES[k].color }} />
-                  {counts[k]} {BADGES[k].short.toLowerCase()}
+                  {t.badges[k].count(counts[k])}
                 </span>
               ))}
             </div>
@@ -297,24 +297,25 @@ function Gen3Content({ mons }: { mons: MonResult[] }) {
 }
 
 function BwContent({ summary, boxes }: { summary: SaveSummary; boxes: BwBox[] | null }) {
+  const t = useT()
   const slots = summary.boxSlotCount || 30
   const total = summary.boxCount * slots
   const used = boxes ? boxes.reduce((n, b) => n + b.occupied.length, 0) : null
   const free = used === null ? null : total - used
   return (
     <div>
-      <SectionTitle>Boîtes</SectionTitle>
+      <SectionTitle>{t.card.boxesTitle}</SectionTitle>
       <div className="flex flex-wrap gap-2">
-        <Chip strong>{summary.pokemonCount} Pokémon</Chip>
-        {free !== null && <Chip>{free} places libres</Chip>}
-        <Chip>{summary.boxCount} boîtes</Chip>
+        <Chip strong>{t.common.pokemon(summary.pokemonCount)}</Chip>
+        {free !== null && <Chip>{t.card.freeSlots(free)}</Chip>}
+        <Chip>{t.card.boxes(summary.boxCount)}</Chip>
       </div>
       {boxes && (
         <div className="mt-3 grid grid-cols-12 gap-1">
           {boxes.map((b) => (
             <div
               key={b.box}
-              title={`${b.name} : ${b.occupied.length}/${slots}`}
+              title={t.card.boxFill(b.name, b.occupied.length, slots)}
               className="h-6 overflow-hidden rounded bg-ink-800 ring-1 ring-ink-700"
             >
               <div
@@ -330,13 +331,14 @@ function BwContent({ summary, boxes }: { summary: SaveSummary; boxes: BwBox[] | 
 }
 
 function TrainerAvatar({ gender }: { gender: number }) {
+  const t = useT()
   const girl = gender === 1
   return (
     <div
       className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ring-2 ${
         girl ? 'bg-pink-500/15 text-pink-300 ring-pink-400/40' : 'bg-sky-500/15 text-sky-300 ring-sky-400/40'
       }`}
-      title={girl ? 'Dresseuse' : 'Dresseur'}
+      title={girl ? t.card.girl : t.card.boy}
     >
       <Icon name={girl ? 'female' : 'male'} size={28} strokeWidth={2.2} />
     </div>

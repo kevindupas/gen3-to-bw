@@ -2,6 +2,6 @@
 import type { TransporterMon } from "./TransporterMon";
 
 /**
- * Un passage : la boîte « Envoi N » à déplacer vers la boîte 1, puis Poké Transporter.
+ * One run: the "Send N" box to move to box 1, then Poké Transporter.
  */
 export type TransporterPass = { pass: number, box: number, boxName: string, mons: Array<TransporterMon>, };

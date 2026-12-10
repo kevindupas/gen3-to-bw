@@ -1,5 +1,5 @@
 {
-  "error": "erreur",
-  "message": "/Users/exemple/gen3-to-bw/absent.sav : save Noir/Blanc introuvable (option --bw).",
-  "schemaVersion": 1
+  "error": "error",
+  "message": "/Users/example/gen3-to-bw/missing.sav: Black/White save not found (--bw option).",
+  "schemaVersion": 2
 }

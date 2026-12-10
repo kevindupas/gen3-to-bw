@@ -1,10 +1,11 @@
+import { gameName, useT } from '../i18n'
 import { gameInfo } from '../lib/games'
 import { Sprite } from './Sprite'
 
 /**
- * Emblème d'un jeu : sa mascotte (sprite Noir/Blanc). En secours (sprites désactivés, hors ligne,
- * jeu inconnu) : Poké Ball en pixel art aux couleurs du jeu, coupée en deux pour une save qui couvre
- * deux versions. Dessin maison en SVG.
+ * Emblem of a game: its mascot (Black/White sprite). Fallback (sprites off, offline, unknown game):
+ * pixel art Poké Ball in the game's colours, split in two for a save that covers two versions.
+ * Home-made SVG drawing.
  */
 const BALL = [
   '....KKKKKKKK....',
@@ -48,17 +49,18 @@ export function GameEmblem({
   size?: number
   className?: string
 }) {
+  const name = gameName(useT(), game)
   const g = gameInfo(game)
   const ball = <Ball game={game} size={size} className={className} />
   if (g.mascot <= 0) return ball
   return (
-    <div className={`relative shrink-0 ${className}`} style={{ width: size, height: size }} title={g.name}>
-      {/* Dessiné 25 % plus grand que sa place (marge transparente des sprites), sans transformation :
-          un « scale » CSS rend le pixel art flou dès que la mise en page bouge. */}
+    <div className={`relative shrink-0 ${className}`} style={{ width: size, height: size }} title={name}>
+      {/* Drawn 25% larger than its space (transparent margin of the sprites), without a transform:
+          a CSS scale blurs the pixel art as soon as the layout moves. */}
       <div className="absolute -inset-[12.5%] flex items-center justify-center">
         <Sprite
           species={g.mascot}
-          name={g.name}
+          name={name}
           size={Math.round(size * 1.25)}
           fallback={<Ball game={game} size={size} />}
         />
@@ -68,6 +70,7 @@ export function GameEmblem({
 }
 
 function Ball({ game, size, className = '' }: { game: string; size: number; className?: string }) {
+  const name = gameName(useT(), game)
   const g = gameInfo(game)
   const [left, right = left] = g.ball
   const rects: { x: number; y: number; c: string }[] = []
@@ -75,7 +78,7 @@ function Ball({ game, size, className = '' }: { game: string; size: number; clas
     for (let x = 0; x < row.length; x++) {
       const ch = row[x]
       if (ch === '.') continue
-      // Deux versions : séparation en biais, comme une Poké Ball « mi-partie ».
+      // Two versions: slanted split, half and half.
       const base = x + (6 - y) * 0.5 < 8 ? left : right
       const c =
         ch === 'A'
@@ -98,9 +101,9 @@ function Ball({ game, size, className = '' }: { game: string; size: number; clas
       shapeRendering="crispEdges"
       className={`shrink-0 ${className}`}
       role="img"
-      aria-label={g.name}
+      aria-label={name}
     >
-      <title>{g.name}</title>
+      <title>{name}</title>
       {rects.map((r) => (
         <rect key={`${r.x}-${r.y}`} x={r.x} y={r.y} width={1.02} height={1.02} fill={r.c} />
       ))}

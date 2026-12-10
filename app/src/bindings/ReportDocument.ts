@@ -9,10 +9,10 @@ import type { TransporterPlan } from "./TransporterPlan";
 
 export type ReportDocument = { schemaVersion: number, mode: Mode, generatedAt: string, gen3Saves: Array<SaveSummary>, bwSave: SaveSummary | null, mons: Array<MonResult>, summary: ReportSummary | null, startBox: number | null, nationalDexUnlocked: boolean | null, warnings: Array<string>, backupDir: string | null, apply: ApplyInfo | null, bwBoxes: Array<BwBox> | null, 
 /**
- * Espèces présentes dans Noir/Blanc avant transfert (boîtes et équipe).
+ * Species already in Black/White before the transfer (boxes and party).
  */
 bwSpecies: Array<number> | null, reportPath: string | null, 
 /**
- * Plan Poké Transporter (plan et apply).
+ * Poké Transporter plan (plan and apply).
  */
 transporterPlan: TransporterPlan | null, };

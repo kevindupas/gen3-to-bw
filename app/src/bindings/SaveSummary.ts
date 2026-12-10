@@ -2,18 +2,18 @@
 
 export type SaveSummary = { id: string, path: string, 
 /**
- * `gen3` ou `gen5`
+ * `gen3` or `gen5`
  */
 kind: string, game: string, gameName: string, gameAmbiguous: boolean, trainerName: string, tid: number, sid: number, language: string, languageDetected: boolean, playTime: string, pokemonCount: number, checksumsValid: boolean, sha256: string | null, boxCount: number, boxSlotCount: number, boxNames: Array<string>, 
 /**
- * 0 = garçon, 1 = fille.
+ * 0 = boy, 1 = girl.
  */
 trainerGender: number, money: number, 
 /**
- * Badges obtenus (sur 8).
+ * Badges earned (out of 8).
  */
 badges: number, dexSeen: number, dexCaught: number, 
 /**
- * Taille du Pokédex National du jeu (386 en 3G, 649 en 5G).
+ * Size of the game's National Pokédex (386 in Gen 3, 649 in Gen 5).
  */
 dexMax: number, nationalDex: boolean | null, warnings: Array<string>, };

@@ -1,4 +1,4 @@
-/** Petits sons de l'appli, synthétisés (aucun fichier, aucune musique officielle). Désactivables dans les réglages. */
+/** Short synthesised sounds (no file, no official music). They can be turned off in the settings. */
 const KEY = 'gen3-to-bw.sounds'
 
 export type SoundName = 'success' | 'error' | 'pop'
@@ -8,14 +8,14 @@ let ctx: AudioContext | null = null
 export const soundsEnabled = () => localStorage.getItem(KEY) !== '0'
 export const setSoundsEnabled = (on: boolean) => localStorage.setItem(KEY, on ? '1' : '0')
 
-/** À appeler pendant un clic : le système n'autorise le son qu'après une action de l'utilisateur. */
+/** Call it during a click: the system only allows sound after a user action. */
 export function unlockSound() {
   if (!soundsEnabled()) return
   try {
     ctx ??= new AudioContext()
     if (ctx.state === 'suspended') void ctx.resume().catch(() => {})
   } catch {
-    ctx = null // pas de sortie audio : l'appli reste muette
+    ctx = null // no audio output: the app stays silent
   }
 }
 
@@ -49,7 +49,7 @@ export function playSound(name: SoundName) {
     note(311, 0, 0.18, 0.08, 'triangle')
     note(220, 0.16, 0.34, 0.08, 'triangle')
   } else {
-    // Arpège montant, dernière note tenue.
+    // Rising arpeggio, last note held.
     ;[587, 740, 880, 1175].forEach((f, i) => note(f, i * 0.11, i === 3 ? 0.9 : 0.22, 0.12, 'triangle'))
     note(1760, 0.44, 0.9, 0.04, 'sine')
   }

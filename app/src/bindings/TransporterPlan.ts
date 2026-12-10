@@ -2,22 +2,22 @@
 import type { TransporterPass } from "./TransporterPass";
 
 /**
- * Transporter n'envoie que la boîte 1 (30 Pokémon) : un passage par boîte de fournée.
+ * Transporter only sends box 1 (30 Pokémon): one run per filled box.
  */
 export type TransporterPlan = { passCount: number, passes: Array<TransporterPass>, 
 /**
- * Pokémon déjà dans la boîte 1 (Transporter les enverrait aussi).
+ * Pokémon already in box 1 (Transporter would send them too).
  */
 box1Occupied: number, 
 /**
- * Boîte où le contenu de la boîte 1 est déplacé à l'écriture ; `None` : elle ne bouge pas.
+ * Box that receives the contents of box 1 when writing; `None`: box 1 stays as it is.
  */
 box1MovedTo: number | null, 
 /**
- * Aucune boîte renommée à l'écriture.
+ * No box is renamed when writing.
  */
 keepBoxNames: boolean, unlockedBoxes: number, 
 /**
- * Boîtes sautées car déjà occupées.
+ * Boxes skipped because they are already in use.
  */
 skippedBoxes: Array<number>, procedure: Array<string>, };

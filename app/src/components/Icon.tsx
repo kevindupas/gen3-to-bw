@@ -1,6 +1,6 @@
 /**
- * Icônes de l'appli : même grille (24 × 24), même trait, taille et couleur héritées.
- * Remplacent les emojis, dont la taille varie d'une police à l'autre.
+ * App icons: same grid (24 × 24), same stroke, inherited size and colour.
+ * Used instead of emojis, whose size changes from one font to another.
  */
 export type IconName =
   | 'check'

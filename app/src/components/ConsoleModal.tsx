@@ -3,8 +3,9 @@ import { api, errorMessage } from '../api'
 import type { ConsoleDownload } from '../bindings/ConsoleDownload'
 import type { ConsoleGame } from '../bindings/ConsoleGame'
 import type { ConsoleOrigin } from '../bindings/ConsoleOrigin'
+import { formatDateTime, gameName, useT } from '../i18n'
 import { Icon } from './Icon'
-import { Alert, Button, Modal, Spinner } from './ui'
+import { Alert, Button, Modal, Rich, Spinner } from './ui'
 
 const ADDRESS_KEY = 'gen3-to-bw.3ds-address'
 const DEFAULT_ADDRESS = '3ds-ftpd.local'
@@ -13,17 +14,15 @@ function savedAddress(): string {
   return localStorage.getItem(ADDRESS_KEY) || DEFAULT_ADDRESS
 }
 
-const GAME_NAMES: Record<string, string> = { B: 'Noir', W: 'Blanc', B2: 'Noir 2', W2: 'Blanc 2' }
-
-/** « BW-20120521-102441 » → « 21/05/2012 10:24 » (sinon le nom tel quel). */
+/** "BW-20120521-102441" → date and time in the current language (otherwise the name as it is). */
 function backupLabel(name: string): string {
   const m = name.match(/(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})$/)
-  return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : name
+  return m ? formatDateTime(new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])) : name
 }
 
 /**
- * Récupère une save Noir/Blanc sauvegardée par Checkpoint sur la 3DS, via ftpd (Wi-Fi).
- * La 3DS n'est jamais modifiée ici : on liste et on télécharge.
+ * Gets a Black/White save backed up by Checkpoint on the 3DS, through ftpd (Wi-Fi).
+ * The 3DS is never changed here: we only list and download.
  */
 export function ConsoleModal({
   onClose,
@@ -32,11 +31,12 @@ export function ConsoleModal({
   onClose: () => void
   onLoaded: (d: ConsoleDownload) => void
 }) {
+  const t = useT()
   const [address, setAddress] = useState(savedAddress)
   const [games, setGames] = useState<ConsoleGame[] | null>(null)
   const [choice, setChoice] = useState<ConsoleOrigin | null>(null)
   const [busy, setBusy] = useState<'list' | 'get' | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
 
   const connect = async () => {
     setBusy('list')
@@ -48,9 +48,10 @@ export function ConsoleModal({
       localStorage.setItem(ADDRESS_KEY, address.trim())
       setGames(list)
       const first = list[0]?.backups[0]
-      if (first) setChoice({ address: address.trim(), folder: list[0].folder, backup: first.name, file: first.file })
+      if (first)
+        setChoice({ address: address.trim(), folder: list[0].folder, backup: first.name, file: first.file })
     } catch (e) {
-      setError(errorMessage(e))
+      setError(e)
     } finally {
       setBusy(null)
     }
@@ -63,31 +64,30 @@ export function ConsoleModal({
     try {
       onLoaded(await api.consoleDownload(choice))
     } catch (e) {
-      setError(errorMessage(e))
+      setError(e)
       setBusy(null)
     }
   }
 
   return (
     <Modal
-      title="Récupérer la save sur la 3DS"
+      title={t.console.title}
       onClose={busy ? undefined : onClose}
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={!!busy}>
-            Annuler
+            {t.common.cancel}
           </Button>
           <Button variant="primary" onClick={download} disabled={!choice || !!busy}>
             {busy === 'get' ? <Spinner /> : <Icon name="download" size={16} />}
-            Utiliser cette sauvegarde
+            {t.console.use}
           </Button>
         </>
       }
     >
       <div className="space-y-4">
         <p className="text-[13px] leading-relaxed text-ink-200">
-          Sur la 3DS : fais une sauvegarde de ta cartouche avec <b>Checkpoint</b>, puis lance <b>ftpd</b>. L'adresse
-          s'affiche en haut de l'écran de ftpd.
+          <Rich text={t.console.intro} />
         </p>
 
         <form
@@ -101,30 +101,26 @@ export function ConsoleModal({
             className="field min-w-[240px] flex-1 px-3"
             value={address}
             onChange={(e) => setAddress(e.target.value)}
-            placeholder="3ds-ftpd.local ou 192.168.1.12:5000"
+            placeholder={t.console.placeholder}
+            aria-label={t.console.address}
             spellCheck={false}
             autoFocus
           />
           <Button type="submit" disabled={!address.trim() || !!busy}>
             {busy === 'list' ? <Spinner /> : <Icon name="refresh" size={16} />}
-            Se connecter
+            {t.console.connect}
           </Button>
         </form>
 
-        {error && <Alert tone="bad">{error}</Alert>}
+        {error != null && <Alert tone="bad">{errorMessage(error, t)}</Alert>}
 
-        {games && games.length === 0 && (
-          <Alert tone="warn">
-            Aucune sauvegarde Noir/Blanc trouvée dans Checkpoint. Fais d'abord une sauvegarde de la cartouche
-            (Checkpoint → ton jeu → Backup).
-          </Alert>
-        )}
+        {games && games.length === 0 && <Alert tone="warn">{t.console.none}</Alert>}
 
         {games?.map((g) => (
           <section key={g.folder} className="rounded-xl border border-ink-700">
             <header className="flex items-center gap-2 border-b border-ink-700 px-4 py-3">
               <Icon name="gamepad" size={18} className="text-accent" />
-              <span className="font-semibold">Pokémon {GAME_NAMES[g.game] ?? g.game}</span>
+              <span className="font-semibold">{t.console.game(gameName(t, g.game))}</span>
               <span className="text-[12px] text-ink-300">{g.code}</span>
             </header>
             <ul className="divide-y divide-ink-800">
@@ -159,9 +155,7 @@ export function ConsoleModal({
           </section>
         ))}
 
-        <p className="text-[12px] text-ink-300">
-          La save est copiée sur le Mac (Documents/gen3-to-bw/3ds). Rien n'est modifié sur la 3DS à cette étape.
-        </p>
+        <p className="text-[12px] text-ink-300">{t.console.note}</p>
       </div>
     </Modal>
   )

@@ -1,14 +1,16 @@
 import { useEffect, useMemo } from 'react'
 import type { MonResult } from '../bindings/MonResult'
 import { EggBadge, Sprite } from '../components/Sprite'
-import { Alert, Button, Panel, Spinner, Toggle } from '../components/ui'
+import { Alert, Button, Panel, Rich, Spinner, Toggle } from '../components/ui'
 import { GameEmblem } from '../components/GameEmblem'
 import { Icon } from '../components/Icon'
+import { formatNumber, useT, type Dict } from '../i18n'
 import { gameGradient, gameInfo } from '../lib/games'
 import { monLabel } from '../lib/ui'
 import type { AppState } from '../state'
 
 export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void }) {
+  const t = useT()
   const boxes = app.inventory?.bwBoxes ?? []
   const bw = app.inventory?.bwSave
   const sim = app.simulation
@@ -21,12 +23,15 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
     return map
   }, [sim])
 
-  // Fournées de 30 : seules les boîtes entièrement vides (et débloquées) reçoivent des Pokémon.
+  // Batches of 30: only completely empty (and unlocked) boxes get Pokémon.
   const tp = sim?.transporterPlan ?? null
   const unlocked = tp?.unlockedBoxes ?? boxes.length
   const skipped = new Set(tp?.skippedBoxes ?? [])
   const batchName = new Map(
-    (tp?.passes ?? []).map((p) => [p.box, tp?.keepBoxNames ? 'Reçoit tes Pokémon' : `→ « ${p.boxName} »`]),
+    (tp?.passes ?? []).map((p) => [
+      p.box,
+      tp?.keepBoxNames ? t.bw.receives : `→ ${t.common.quote(p.boxName)}`,
+    ]),
   )
   const free =
     sim?.summary?.freeSlotsBefore ??
@@ -35,19 +40,19 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
   const toPlace = sim?.summary?.transferred ?? null
   const missing = sim?.summary?.missing ?? Math.max(0, wanted - free)
 
-  // Simulation relancée d'elle-même dès qu'elle manque (boîte de départ ou sélection changée) :
-  // l'aperçu n'est jamais vide. Lecture seule, rien n'est écrit. Pas de relance en boucle sur une erreur.
+  // The simulation runs again on its own as soon as it is missing (start box or selection changed): the
+  // preview is never empty. Read-only, nothing is written. No endless retry after an error.
   const { simulate, busy, error } = app
-  // Seuls deux départs existent : boîte 1 ou boîte 2 (valeur héritée de l'ancien menu ramenée à 2).
+  // There are only two starts: box 1 or box 2.
   const { startBox, setStartBox } = app
   useEffect(() => {
     if (startBox > 2) setStartBox(2)
   }, [startBox, setStartBox])
   useEffect(() => {
-    if (bw && !sim && !busy && !error && wanted > 0) void simulate()
+    if (bw && !sim && !busy && error == null && wanted > 0) void simulate()
   }, [bw, sim, busy, error, wanted, simulate])
 
-  if (!bw) return <p className="p-10 text-ink-300">Ajoute d'abord la save Noir/Blanc.</p>
+  if (!bw) return <p className="p-10 text-ink-300">{t.bw.addSave}</p>
   const g = gameInfo(bw.game)
   const box1Count = boxes[0]?.occupied.length ?? 0
   const movedTo = tp?.box1MovedTo ?? null
@@ -55,7 +60,7 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 pb-0 @6xl:p-6 @6xl:pb-0">
-        {/* ---- En clair : où vont les Pokémon, et quoi faire en jeu ---- */}
+        {/* ---- In plain words: where the Pokémon go ---- */}
         <div className="mr-4 ml-1 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-ink-700 bg-ink-900 p-4">
           <div
             className="flex items-center gap-3 rounded-xl py-1.5 pr-5 pl-1.5"
@@ -70,23 +75,25 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
           <div className="min-w-[280px] flex-1 space-y-1">
             <p className="text-[15px] text-ink-100">
               {wanted === 0 ? (
-                "Aucun Pokémon coché : retourne à l'étape Pokémon 3G."
+                t.bw.noneTicked
               ) : tp && toPlace !== null ? (
-                <>
-                  <strong className="text-accent">{toPlace} Pokémon</strong> rangés dans{' '}
-                  <strong className="text-accent">
-                    {tp.passCount} boîte{tp.passCount > 1 ? 's' : ''} vide{tp.passCount > 1 ? 's' : ''}
-                  </strong>{' '}
-                  ({boxRange(tp.passes.map((p) => p.box))}).
-                </>
+                <Rich
+                  bold="text-accent"
+                  text={t.bw.placed(
+                    toPlace,
+                    tp.passCount,
+                    boxRange(
+                      tp.passes.map((p) => p.box),
+                      t,
+                    ),
+                  )}
+                />
               ) : (
-                'Calcul du rangement…'
+                t.bw.computing
               )}
             </p>
             <p className="text-[13px] text-ink-300">
-              {movedTo
-                ? `Tes ${box1Count} Pokémon de la boîte 1 vont dans la boîte ${movedTo}, inchangés. Les autres ne bougent pas.`
-                : `Tes Pokémon déjà dans ${bw.gameName} ne bougent pas.`}
+              {movedTo ? t.bw.box1Moves(box1Count, movedTo) : t.bw.nothingMoves(bw.gameName)}
             </p>
           </div>
           <div className="flex max-w-[340px] flex-col gap-3">
@@ -100,14 +107,14 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
               </span>
               <span>
                 <span className="block text-[14px] font-medium">
-                  {box1Count > 0 ? 'Libérer la boîte 1' : 'Commencer dans la boîte 1'}
+                  {box1Count > 0 ? t.bw.freeBox1 : t.bw.startInBox1}
                 </span>
                 <span className="block text-[12px] text-ink-300">
                   {box1Count > 0
                     ? movedTo
-                      ? `Facultatif. Ses ${box1Count} Pokémon vont dans la boîte ${movedTo}.`
-                      : `Facultatif. Range ses ${box1Count} Pokémon dans une boîte vide : pratique si tu vas plus tard vers Pokémon Bank.`
-                    : 'Facultatif. Pratique si tu vas plus tard vers Pokémon Bank.'}
+                      ? t.bw.freeBox1Moved(box1Count, movedTo)
+                      : t.bw.freeBox1Hint(box1Count)
+                    : t.bw.startInBox1Hint}
                 </span>
               </span>
             </label>
@@ -116,11 +123,9 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
                 <Toggle checked={app.keepBoxNames} disabled={!!app.busy} onChange={app.setKeepBoxNames} />
               </span>
               <span>
-                <span className="block text-[14px] font-medium">Garder mes noms de boîtes</span>
+                <span className="block text-[14px] font-medium">{t.bw.keepNames}</span>
                 <span className="block text-[12px] text-ink-300">
-                  {app.keepBoxNames
-                    ? 'Aucune boîte n’est renommée.'
-                    : 'Sinon, les boîtes remplies deviennent « Envoi 1 », « Envoi 2 »…'}
+                  {app.keepBoxNames ? t.bw.keepNamesOn : t.bw.keepNamesOff}
                 </span>
               </span>
             </label>
@@ -129,13 +134,12 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
 
         {missing > 0 && (
           <Alert tone="bad">
-            <strong>Pas assez de boîtes vides :</strong> il manque de la place pour {missing} Pokémon. Seules
-            les boîtes entièrement vides servent : vide des boîtes dans le jeu, ou décoche des Pokémon.
+            <Rich text={t.bw.notEnough(missing)} />
           </Alert>
         )}
         <div className="grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(250px,1fr))] content-start gap-4 overflow-auto p-1 pr-2 pb-4">
           {boxes.map((b) => {
-            // Aperçu après écriture : le contenu de la boîte 1 est affiché dans sa nouvelle boîte.
+            // Preview after writing: the contents of box 1 are shown in their new box.
             const content = movedTo
               ? b.box === 1
                 ? []
@@ -151,14 +155,14 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
             const tag = batch
               ? { text: batch, cls: 'bg-accent/20 text-accent' }
               : b.box === movedTo
-                ? { text: '← Ancienne boîte 1', cls: 'bg-ok/15 text-ok' }
+                ? { text: t.bw.oldBox1, cls: 'bg-ok/15 text-ok' }
                 : locked
-                  ? { text: 'Verrouillée', cls: 'bg-ink-700 text-ink-300' }
+                  ? { text: t.bw.locked, cls: 'bg-ink-700 text-ink-300' }
                   : ignored
-                    ? { text: 'Déjà occupée', cls: 'bg-ink-700 text-ink-300' }
+                    ? { text: t.bw.occupied, cls: 'bg-ink-700 text-ink-300' }
                     : b.box === 1
                       ? b.occupied.length > 0
-                        ? { text: 'Déjà occupée', cls: 'bg-ink-700 text-ink-300' }
+                        ? { text: t.bw.occupied, cls: 'bg-ink-700 text-ink-300' }
                         : null
                       : null
             return (
@@ -177,7 +181,7 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
                       {tag.text}
                     </span>
                   ) : (
-                    <span className="shrink-0 text-ink-300">{slots - content.length} libres</span>
+                    <span className="shrink-0 text-ink-300">{t.bw.free(slots - content.length)}</span>
                   )}
                 </header>
                 <div className="box-bg grid grid-cols-6 gap-1 rounded-lg p-1">
@@ -188,7 +192,11 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
                       return (
                         <div
                           key={i}
-                          title={`Déjà présent : ${o.isEgg ? `Œuf (${o.speciesName})` : `${o.speciesName} N.${o.level}`}`}
+                          title={t.bw.present(
+                            o.isEgg
+                              ? t.common.eggOf(o.speciesName)
+                              : `${o.speciesName} ${t.common.lv(o.level)}`,
+                          )}
                           className="relative flex aspect-square items-center justify-center overflow-hidden rounded bg-ink-700/60"
                         >
                           <Sprite species={o.species} shiny={o.isShiny} name={o.speciesName} size={36} dim />
@@ -200,7 +208,7 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
                       return (
                         <div
                           key={i}
-                          title={`Nouveau : ${monLabel(n)} (${n.id})`}
+                          title={t.bw.incoming(`${monLabel(n, t)} (${n.id})`)}
                           className="flex aspect-square items-center justify-center overflow-hidden rounded border border-accent bg-accent/20"
                         >
                           <Sprite
@@ -221,23 +229,23 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
         </div>
       </div>
 
-      {/* ---- Barre du bas ---- */}
+      {/* ---- Bottom bar ---- */}
       <footer className="flex flex-wrap items-center gap-4 border-t border-ink-700 bg-ink-950 px-6 py-3 [@media(max-height:760px)]:py-2">
         <div className="flex items-baseline gap-2">
-          <span className="text-2xl font-bold text-accent tabular-nums">{toPlace ?? wanted}</span>
+          <span className="text-2xl font-bold text-accent tabular-nums">
+            {formatNumber(toPlace ?? wanted)}
+          </span>
           <span className="text-[13px] text-ink-300">
-            {toPlace !== null
-              ? `Pokémon placés${tp ? ` dans ${tp.passCount} boîte${tp.passCount > 1 ? 's' : ''}` : ''}`
-              : 'Pokémon sélectionnés, simulation à lancer'}
+            {toPlace !== null ? t.bw.placedCount(tp ? tp.passCount : null) : t.bw.toSimulate}
           </span>
         </div>
         <div className="ml-auto flex items-center gap-2">
           <Button onClick={() => void app.simulate()} disabled={!!app.busy || wanted === 0}>
-            {app.busy?.startsWith('Simulation') ? <Spinner /> : null}
-            {sim ? 'Relancer la simulation' : 'Simuler le placement'}
+            {app.busy === 'simulating' ? <Spinner /> : null}
+            {sim ? t.bw.again : t.bw.simulate}
           </Button>
           <Button variant="primary" onClick={onNext} disabled={wanted === 0}>
-            Transfert <Icon name="arrow-right" size={16} strokeWidth={2.4} />
+            {t.bw.transfer} <Icon name="arrow-right" size={16} strokeWidth={2.4} />
           </Button>
         </div>
       </footer>
@@ -245,11 +253,12 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
   )
 }
 
-/** « boîte 2 », « boîtes 2 à 9 » ou « boîtes 2, 3 et 5 ». */
-function boxRange(list: number[]): string {
+/** "box 2", "boxes 2 to 9" or "boxes 2, 3 and 5". */
+function boxRange(list: number[], t: Dict): string {
   const b = [...list].sort((x, y) => x - y)
-  if (b.length === 0) return 'aucune boîte'
-  if (b.length === 1) return `boîte ${b[0]}`
-  if (b.every((n, i) => i === 0 || n === b[i - 1] + 1)) return `boîtes ${b[0]} à ${b[b.length - 1]}`
-  return `boîtes ${b.slice(0, -1).join(', ')} et ${b[b.length - 1]}`
+  const last = b[b.length - 1]
+  if (b.length === 0) return t.bw.boxesNone
+  if (b.length === 1) return t.bw.boxesOne(b[0])
+  if (b.every((n, i) => i === 0 || n === b[i - 1] + 1)) return t.bw.boxesRange(b[0], last)
+  return t.bw.boxesList(b.slice(0, -1), last)
 }

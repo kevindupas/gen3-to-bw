@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { api } from '../api'
+import { useT } from '../i18n'
 import { SpritesContext } from '../lib/settings'
 import { pad3 } from '../lib/ui'
 import { Icon } from './Icon'
@@ -22,28 +23,29 @@ type Props = {
   name: string
   size?: number
   dim?: boolean
-  /** GIF animé de Noir/Blanc (repli sur le sprite fixe). */
+  /** Animated Black/White GIF (falls back to the still sprite). */
   animated?: boolean
   className?: string
-  /** Affiché à la place du sprite s'il n'est pas disponible. */
+  /** Shown instead of the sprite when it isn't available. */
   fallback?: ReactNode
-  /** Remplit son conteneur (la taille suit la case) au lieu d'une taille fixe. */
+  /** Fills its container (the size follows the cell) instead of a fixed size. */
   fill?: boolean
 }
 
-/** Pastille « œuf », en bas à droite d'une case (conteneur en `relative`). */
+/** Egg badge, at the bottom right of a cell (the container must be `relative`). */
 export function EggBadge({ size = 18 }: { size?: number }) {
+  const t = useT()
   return (
     <span
       className="absolute right-0.5 bottom-0.5 z-10 flex items-center justify-center rounded-full bg-amber-100 text-amber-700"
       style={{ width: size, height: size }}
     >
-      <Icon name="egg" size={Math.round(size * 0.75)} strokeWidth={2.6} title="Œuf" />
+      <Icon name="egg" size={Math.round(size * 0.75)} strokeWidth={2.6} title={t.common.egg} />
     </span>
   )
 }
 
-/** Sprite Noir/Blanc si activé et disponible, sinon numéro de Pokédex + nom. */
+/** Black/White sprite if turned on and available, otherwise Pokédex number + name. */
 export function Sprite({
   species,
   shiny = false,

@@ -1,4 +1,4 @@
-//! Commandes appelées par le front. Chacune lance le sidecar .NET avec des arguments construits ici.
+//! Commands called by the front end. The .NET sidecar always gets arguments built on this side.
 
 use std::path::{Path, PathBuf};
 
@@ -10,15 +10,19 @@ use tauri_plugin_shell::ShellExt;
 use crate::cli::{self, Workdirs};
 use crate::console;
 use crate::model::{
-    AppError, ClassifiedSave, JournalInfo, ReportDocument, SavesInput, TransferInput,
+    AppError, ClassifiedSave, ErrorKey, JournalInfo, ReportDocument, SavesInput, TransferInput,
 };
 
-/// Dossier de travail : `~/Documents/gen3-to-bw/`.
+/// Working folder: `~/Documents/gen3-to-bw/`.
 fn root_dir(app: &AppHandle) -> Result<PathBuf, AppError> {
-    let docs = app
-        .path()
-        .document_dir()
-        .map_err(|e| AppError::new("io", format!("Dossier Documents introuvable : {e}")))?;
+    let docs = app.path().document_dir().map_err(|e| {
+        AppError::keyed(
+            "io",
+            ErrorKey::DocumentsNotFound,
+            &[("detail", &e)],
+            format!("Documents folder not found: {e}"),
+        )
+    })?;
     Ok(docs.join("gen3-to-bw"))
 }
 
@@ -35,16 +39,42 @@ fn workdirs(app: &AppHandle) -> Result<Workdirs, AppError> {
     Ok(dirs)
 }
 
+/// Same folders, but with `keep_report` the CLI writes its report in the app cache: the report of the
+/// last write stays readable when the data is only re-read in another language.
+fn read_dirs(app: &AppHandle, keep_report: Option<bool>) -> Result<Workdirs, AppError> {
+    let mut dirs = workdirs(app)?;
+    if keep_report == Some(true) {
+        dirs.out = app
+            .path()
+            .app_cache_dir()
+            .map_err(|e| AppError::new("io", e.to_string()))?
+            .join("out");
+        std::fs::create_dir_all(&dirs.out).map_err(|e| AppError::new("io", e.to_string()))?;
+    }
+    Ok(dirs)
+}
+
 async fn run_sidecar(app: &AppHandle, args: Vec<String>) -> Result<ReportDocument, AppError> {
     let cmd = app
         .shell()
         .sidecar(cli::SIDECAR)
-        .map_err(|e| AppError::new("sidecar", format!("CLI introuvable : {e}")))?
+        .map_err(|e| {
+            AppError::keyed(
+                "sidecar",
+                ErrorKey::CliNotFound,
+                &[("detail", &e)],
+                format!("CLI not found: {e}"),
+            )
+        })?
         .args(args);
-    let out = cmd
-        .output()
-        .await
-        .map_err(|e| AppError::new("sidecar", format!("Impossible de lancer le CLI : {e}")))?;
+    let out = cmd.output().await.map_err(|e| {
+        AppError::keyed(
+            "sidecar",
+            ErrorKey::CliLaunchFailed,
+            &[("detail", &e)],
+            format!("The CLI can't be started: {e}"),
+        )
+    })?;
     let stdout = String::from_utf8_lossy(&out.stdout);
     let stderr = String::from_utf8_lossy(&out.stderr);
     cli::parse_output(out.status.code(), &stdout, &stderr)
@@ -61,7 +91,7 @@ fn selection_file(app: &AppHandle, input: &TransferInput) -> Result<Option<PathB
     cli::write_selection(&dir, input.only.as_deref(), &input.fixes).map(Some)
 }
 
-/// Glisser-déposer : classe les fichiers déposés (3G, Noir/Blanc ou inconnu) d'après leur taille.
+/// Drag and drop: sorts the dropped files (Gen 3, Black/White or unknown) by size.
 #[tauri::command]
 pub fn classify_saves(paths: Vec<String>) -> Vec<ClassifiedSave> {
     paths
@@ -70,7 +100,7 @@ pub fn classify_saves(paths: Vec<String>) -> Vec<ClassifiedSave> {
             let kind = std::fs::metadata(&path)
                 .ok()
                 .filter(|m| m.is_file())
-                .map_or("inconnu", |m| cli::classify_size(m.len()));
+                .map_or("unknown", |m| cli::classify_size(m.len()));
             ClassifiedSave {
                 path,
                 kind: kind.to_string(),
@@ -79,23 +109,34 @@ pub fn classify_saves(paths: Vec<String>) -> Vec<ClassifiedSave> {
         .collect()
 }
 
-/// Écran « Saves » : inventaire des saves 3G, et boîtes Noir/Blanc si la save est donnée.
+/// "Saves" screen: contents of the Gen 3 saves, and Black/White boxes if that save is given.
 #[tauri::command]
-pub async fn load_saves(app: AppHandle, saves: SavesInput) -> Result<ReportDocument, AppError> {
-    let dirs = workdirs(&app)?;
-    run_sidecar(&app, cli::list_args(&saves, &dirs)?).await
+pub async fn load_saves(
+    app: AppHandle,
+    saves: SavesInput,
+    lang: String,
+    keep_report: Option<bool>,
+) -> Result<ReportDocument, AppError> {
+    let dirs = read_dirs(&app, keep_report)?;
+    run_sidecar(&app, cli::list_args(&saves, &dirs, &lang)?).await
 }
 
-/// Simulation : conversion, légalité, doublons, placement. Aucune save écrite.
+/// Simulation: conversion, legality, duplicates, placement. No save is written.
 #[tauri::command]
-pub async fn plan(app: AppHandle, input: TransferInput) -> Result<ReportDocument, AppError> {
-    let dirs = workdirs(&app)?;
+pub async fn plan(
+    app: AppHandle,
+    input: TransferInput,
+    lang: String,
+    keep_report: Option<bool>,
+) -> Result<ReportDocument, AppError> {
+    let dirs = read_dirs(&app, keep_report)?;
     let sel = selection_file(&app, &input)?;
     run_sidecar(
         &app,
         cli::plan_args(
             &input.saves,
             &dirs,
+            &lang,
             sel.as_deref(),
             input.start_box,
             input.keep_box_names,
@@ -104,12 +145,13 @@ pub async fn plan(app: AppHandle, input: TransferInput) -> Result<ReportDocument
     .await
 }
 
-/// Écriture de la save Noir/Blanc modifiée dans `output` (jamais un fichier d'entrée).
+/// Writes the modified Black/White save to `output` (never an input file).
 #[tauri::command]
 pub async fn apply(
     app: AppHandle,
     input: TransferInput,
     output: String,
+    lang: String,
 ) -> Result<ReportDocument, AppError> {
     let dirs = workdirs(&app)?;
     let sel = selection_file(&app, &input)?;
@@ -119,6 +161,7 @@ pub async fn apply(
         cli::apply_args(
             &input.saves,
             &dirs,
+            &lang,
             sel.as_deref(),
             input.start_box,
             input.keep_box_names,
@@ -128,7 +171,7 @@ pub async fn apply(
     .await
 }
 
-/// Réglages : où est le journal des transferts et combien de Pokémon il contient.
+/// Settings: where the transfer log is and how many Pokémon it holds.
 #[tauri::command]
 pub fn journal_info(app: AppHandle) -> Result<JournalInfo, AppError> {
     let path = workdirs(&app)?.journal;
@@ -138,7 +181,7 @@ pub fn journal_info(app: AppHandle) -> Result<JournalInfo, AppError> {
     })
 }
 
-/// Réglages : vide le journal (l'ancien est gardé à côté, renommé avec un horodatage).
+/// Settings: clears the log (the old one is kept next to it, renamed with a timestamp).
 #[tauri::command]
 pub fn clear_journal(app: AppHandle) -> Result<JournalInfo, AppError> {
     let path = workdirs(&app)?.journal;
@@ -149,7 +192,7 @@ pub fn clear_journal(app: AppHandle) -> Result<JournalInfo, AppError> {
     journal_info(app)
 }
 
-/// Chemin proposé par défaut pour la save écrite : à côté de l'original, nom différent.
+/// Default path for the written save: next to the original, under another name.
 #[tauri::command]
 pub fn default_output_path(app: AppHandle, bw: String) -> Result<String, AppError> {
     let bw = Path::new(&bw);
@@ -164,65 +207,87 @@ pub fn default_output_path(app: AppHandle, bw: String) -> Result<String, AppErro
         .into_owned())
 }
 
-/// Ouvre report.md avec l'appli par défaut. Seuls les rapports du dossier de travail sont autorisés.
+/// Opens report.md with the default app. Only the report in the working folder is allowed.
 #[tauri::command]
 pub fn open_report(app: AppHandle) -> Result<(), AppError> {
     let path = workdirs(&app)?.out.join("report.md");
     if !path.is_file() {
-        return Err(AppError::new("erreur", "Aucun rapport pour l'instant."));
+        return Err(AppError::keyed(
+            "error",
+            ErrorKey::NoReport,
+            &[],
+            "No report yet.",
+        ));
     }
     app.opener()
         .open_path(path.to_string_lossy(), None::<&str>)
         .map_err(|e| AppError::new("io", e.to_string()))
 }
 
-/// Contenu de report.md (dernier traitement), pour l'afficher dans l'appli.
+/// Contents of report.md (last run), to show it in the app.
 #[tauri::command]
 pub fn read_report(app: AppHandle) -> Result<String, AppError> {
     let path = workdirs(&app)?.out.join("report.md");
     std::fs::read_to_string(&path).map_err(|_| {
-        AppError::new(
-            "erreur",
-            "Aucun rapport pour l'instant : lance d'abord une simulation.",
+        AppError::keyed(
+            "error",
+            ErrorKey::NoReportYet,
+            &[],
+            "No report yet: run a simulation first.",
         )
     })
 }
 
-/// Copie report.md vers `dest` (choisi par le dialogue « Enregistrer »). N'écrase jamais une save.
+/// Copies report.md to `dest` (picked in the save dialog). Never overwrites a save.
 #[tauri::command]
 pub fn export_report(app: AppHandle, dest: String) -> Result<(), AppError> {
     let src = workdirs(&app)?.out.join("report.md");
     let dest = PathBuf::from(&dest);
     if !dest.is_absolute() {
-        return Err(AppError::new("securite", "Chemin absolu attendu."));
+        return Err(AppError::keyed(
+            "security",
+            ErrorKey::PathNotAbsolute,
+            &[],
+            "Absolute path expected.",
+        ));
     }
     if dest
         .extension()
         .is_none_or(|e| !e.eq_ignore_ascii_case("md"))
     {
-        return Err(AppError::new("securite", "Le rapport s'enregistre en .md."));
+        return Err(AppError::keyed(
+            "security",
+            ErrorKey::ReportNotMd,
+            &[],
+            "The report is saved as a .md file.",
+        ));
     }
     std::fs::copy(&src, &dest).map_err(|e| AppError::new("io", e.to_string()))?;
     Ok(())
 }
 
-/// Montre un fichier (save écrite, copie de sauvegarde) dans le Finder.
+/// Shows a file (written save, backup) in the Finder.
 #[tauri::command]
 pub fn reveal(app: AppHandle, path: String) -> Result<(), AppError> {
     let p = PathBuf::from(&path);
     if !p.is_absolute() || !p.exists() {
-        return Err(AppError::new("erreur", format!("Introuvable : {path}")));
+        return Err(AppError::keyed(
+            "error",
+            ErrorKey::NotFound,
+            &[("path", &path)],
+            format!("Not found: {path}"),
+        ));
     }
     app.opener()
         .reveal_item_in_dir(p)
         .map_err(|e| AppError::new("io", e.to_string()))
 }
 
-/// Seule source réseau de l'appli : les sprites Noir/Blanc de PokeAPI (dépôt GitHub).
+/// The app's only Internet source: PokeAPI's Black/White sprites (GitHub repository).
 const SPRITE_BASE: &str = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white";
 
-/// Sprite en data URL, avec cache local. `None` si hors ligne ou introuvable (le front affiche le texte).
-/// `animated` : GIF animé de Noir/Blanc (fiche détaillée), sinon PNG fixe.
+/// Sprite as a data URL, with a local cache. `None` if offline or not found (the front end shows text).
+/// `animated`: animated GIF from Black/White (detail panel), otherwise a still PNG.
 #[tauri::command]
 pub async fn sprite(
     app: AppHandle,
@@ -230,7 +295,7 @@ pub async fn sprite(
     shiny: bool,
     animated: Option<bool>,
 ) -> Result<Option<String>, AppError> {
-    // Noir/Blanc : Pokédex National 1 à 649 (emblèmes des jeux compris).
+    // Black/White: National Pokédex 1 to 649 (game emblems included).
     if !(1..=649).contains(&species) {
         return Ok(None);
     }
@@ -290,16 +355,16 @@ async fn blocking<T: Send + 'static>(
 ) -> Result<T, AppError> {
     tauri::async_runtime::spawn_blocking(f)
         .await
-        .map_err(|e| AppError::new("erreur", e.to_string()))?
+        .map_err(|e| AppError::new("error", e.to_string()))?
 }
 
-/// Sauvegardes Checkpoint des jeux Noir/Blanc présentes sur la 3DS.
+/// Checkpoint backups of the Black/White games on the 3DS.
 #[tauri::command]
 pub async fn console_list(address: String) -> Result<Vec<console::ConsoleGame>, AppError> {
     blocking(move || console::list(&address)).await
 }
 
-/// Télécharge une sauvegarde dans `~/Documents/gen3-to-bw/3ds/`.
+/// Downloads a backup to `~/Documents/gen3-to-bw/3ds/`.
 #[tauri::command]
 pub async fn console_download(
     app: AppHandle,
@@ -309,7 +374,7 @@ pub async fn console_download(
     blocking(move || console::download(&origin, &dir, &stamp())).await
 }
 
-/// Dépose la save écrite dans un nouveau dossier de sauvegarde Checkpoint, puis vérifie.
+/// Puts the written save in a new Checkpoint backup folder, then checks it.
 #[tauri::command]
 pub async fn console_upload(
     origin: console::ConsoleOrigin,
@@ -317,9 +382,11 @@ pub async fn console_upload(
 ) -> Result<console::ConsoleUpload, AppError> {
     let p = PathBuf::from(&path);
     if !p.is_absolute() || p.extension().and_then(|e| e.to_str()) != Some("sav") {
-        return Err(AppError::new(
-            "securite",
-            "Seul un fichier .sav peut être envoyé.",
+        return Err(AppError::keyed(
+            "security",
+            ErrorKey::OnlySavFiles,
+            &[],
+            "Only a .sav file can be sent.",
         ));
     }
     blocking(move || console::upload(&origin, &p, &stamp())).await

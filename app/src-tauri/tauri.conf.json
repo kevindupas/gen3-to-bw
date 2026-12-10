@@ -56,7 +56,7 @@
       "binaries/gen3-to-bw-cli"
     ],
     "category": "Utility",
-    "shortDescription": "Transfert des Pokémon 3G vers Noir/Blanc",
+    "shortDescription": "Transfer of Gen 3 Pokémon to Black/White",
     "macOS": {
       "minimumSystemVersion": "12.0"
     }

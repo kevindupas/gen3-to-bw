@@ -8,24 +8,27 @@ import { ConsoleModal } from '../components/ConsoleModal'
 import { Icon } from '../components/Icon'
 import { SaveCard } from '../components/SaveCard'
 import { Alert, Button, Spinner } from '../components/ui'
+import { formatTime, getLang, getT, useT, type Dict } from '../i18n'
 import { fileName } from '../lib/ui'
 import type { AppState } from '../state'
 
-const SAVE_FILTER = [{ name: 'Saves', extensions: ['sav', 'dsv', 'SAV'] }]
+const EXTENSIONS = ['sav', 'dsv', 'SAV']
 
 type Side = 'gen3' | 'bw' | null
 
 export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void }) {
+  const t = useT()
   const [hover, setHover] = useState<Side>(null)
-  const [dropNote, setDropNote] = useState<string | null>(null)
+  /** Built when rendered, so that it follows the language. */
+  const [dropNote, setDropNote] = useState<{ text: (t: Dict) => string } | null>(null)
   const { saves, updateSaves, inventory } = app
-  // Plusieurs saves 3G : une seule carte dépliée à la fois (la dernière ajoutée par défaut).
+  // Several Gen 3 saves: only one card open at a time (the last one added by default).
   const [openPath, setOpenPath] = useState<string | null>(null)
-  // Confirmation « ajoutée » : affichée une fois la save réellement lue (nom du jeu connu).
+  // The "added" confirmation is shown once the save has really been read (its game is known).
   const { notify } = app
   const [fromConsole, setFromConsole] = useState(false)
-  /** Dernière copie de sécurité faite avec le bouton. */
-  const [backup, setBackup] = useState<{ dir: string; at: string } | null>(null)
+  /** Last backup made with the button. */
+  const [backup, setBackup] = useState<{ dir: string; at: Date } | null>(null)
   const [backingUp, setBackingUp] = useState(false)
   const pending = useRef(new Set<string>())
   const expect = useCallback((paths: string[]) => {
@@ -34,21 +37,22 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
   }, [])
 
   useEffect(() => {
-    if (app.error) pending.current.clear()
+    if (app.error != null) pending.current.clear()
     if (!inventory || pending.current.size === 0) return
     const all = [...inventory.gen3Saves, ...(inventory.bwSave ? [inventory.bwSave] : [])]
     const done = all.filter((sv) => pending.current.has(sv.path))
     if (done.length === 0) return
     for (const sv of done) pending.current.delete(sv.path)
+    const t = getT().saves
     notify(
       done.length === 1
-        ? `${done[0].gameName} ajoutée${done[0].trainerName ? ` · ${done[0].trainerName}` : ''}`
-        : `${done.length} saves ajoutées : ${done.map((sv) => sv.gameName).join(', ')}`,
+        ? t.added(done[0].gameName, done[0].trainerName)
+        : t.addedMany(done.map((sv) => sv.gameName)),
     )
   }, [inventory, app.error, notify])
 
-  // Glisser-déposer depuis le Finder. La colonne survolée s'allume ; Rust confirme le type
-  // de chaque fichier d'après sa taille (128 Ko → 3G, 512 Ko → Noir/Blanc).
+  // Drag and drop from the Finder. The column under the pointer lights up; Rust tells the kind of each
+  // file from its size (128 KB → Gen 3, 512 KB → Black/White).
   useEffect(() => {
     const sideAt = (x: number): Side => (x / window.devicePixelRatio < window.innerWidth / 2 ? 'gen3' : 'bw')
     const un = getCurrentWebview().onDragDropEvent(async (event) => {
@@ -62,26 +66,23 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
           const classified = await api.classifySaves(p.paths)
           const gen3 = classified.filter((c) => c.kind === 'gen3').map((c) => c.path)
           const bw = classified.filter((c) => c.kind === 'bw').map((c) => c.path)
-          const unknown = classified.filter((c) => c.kind === 'inconnu').map((c) => fileName(c.path))
-          const notes = [
-            side === 'gen3' && bw.length > 0
-              ? `« ${fileName(bw[0])} » est une save Noir/Blanc : placée à droite.`
-              : null,
-            side === 'bw' && gen3.length > 0
-              ? `${gen3.map(fileName).join(', ')} : save(s) 3G, placée(s) à gauche.`
-              : null,
-            bw.length > 1 ? `Une seule save Noir/Blanc à la fois : « ${fileName(bw[0])} » est gardée.` : null,
-            unknown.length > 0
-              ? `Pas une save 3G (128 Ko) ni Noir/Blanc (512 Ko) : ${unknown.join(', ')}`
-              : null,
-          ].filter(Boolean)
-          setDropNote(notes.length ? notes.join(' ') : null)
+          const unknown = classified.filter((c) => c.kind === 'unknown').map((c) => fileName(c.path))
+          const text = ({ saves: t }: Dict) =>
+            [
+              side === 'gen3' && bw.length > 0 && t.dropBwOnLeft(fileName(bw[0])),
+              side === 'bw' && gen3.length > 0 && t.dropGen3OnRight(gen3.map(fileName)),
+              bw.length > 1 && t.dropOneBw(fileName(bw[0])),
+              unknown.length > 0 && t.dropUnknown(unknown),
+            ]
+              .filter(Boolean)
+              .join(' ')
+          setDropNote({ text })
           if (gen3.length || bw.length) {
             expect([...gen3, ...bw.slice(0, 1)])
             updateSaves((s) => ({ ...s, gen3: [...new Set([...s.gen3, ...gen3])], bw: bw[0] ?? s.bw }))
           }
         } catch (e) {
-          setDropNote(errorMessage(e))
+          setDropNote({ text: (t) => errorMessage(e, t) })
         }
       }
     })
@@ -90,12 +91,14 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
     }
   }, [updateSaves, expect])
 
+  const filters = [{ name: t.saves.fileFilter, extensions: EXTENSIONS }]
+
   const addGen3 = async () => {
-    const picked = await open({ multiple: true, directory: false, filters: SAVE_FILTER, title: 'Saves 3G' })
+    const picked = await open({ multiple: true, directory: false, filters, title: t.saves.gen3Title })
     if (!picked) return
     const list = Array.isArray(picked) ? picked : [picked]
     const fresh = list.filter((p) => !saves.gen3.includes(p))
-    if (fresh.length === 0) return notify('Cette save est déjà dans la liste.')
+    if (fresh.length === 0) return notify(t.saves.alreadyListed)
     expect(fresh)
     updateSaves((s) => ({ ...s, gen3: [...new Set([...s.gen3, ...list])] }))
   }
@@ -104,33 +107,34 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
     const picked = await open({
       multiple: false,
       directory: false,
-      filters: SAVE_FILTER,
-      title: 'Save Noir/Blanc',
+      filters,
+      title: t.saves.bwTitle,
     })
     if (typeof picked !== 'string') return
-    if (picked === saves.bw) return notify('Cette save est déjà chargée.')
+    if (picked === saves.bw) return notify(t.saves.alreadyLoaded)
     expect([picked])
     updateSaves((s) => ({ ...s, bw: picked }))
   }
 
-  // La lecture des saves par le CLI commence toujours par une copie horodatée, vérifiée (SHA-256).
+  // When the CLI reads the saves, it always starts with a dated, checked copy (SHA-256).
   const createBackup = async () => {
     setBackingUp(true)
     try {
-      const doc = await api.loadSaves({
-        gen3: saves.gen3,
-        bw: saves.bw,
-        games: Object.entries(saves.games).map(([path, game]) => ({ path, game })),
-      })
-      if (!doc.backupDir) throw new Error('aucune copie créée')
+      const doc = await api.loadSaves(
+        {
+          gen3: saves.gen3,
+          bw: saves.bw,
+          games: Object.entries(saves.games).map(([path, game]) => ({ path, game })),
+        },
+        getLang(),
+      )
+      if (!doc.backupDir) throw new Error(getT().saves.noBackup)
       const n = saves.gen3.length + (saves.bw ? 1 : 0)
-      setBackup({
-        dir: doc.backupDir,
-        at: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
-      })
-      notify(`Sauvegarde créée et vérifiée : ${n} save${n > 1 ? 's' : ''} copiée${n > 1 ? 's' : ''}.`)
+      setBackup({ dir: doc.backupDir, at: new Date() })
+      notify(getT().saves.backupDone(n))
     } catch (e) {
-      notify(`Sauvegarde impossible : ${errorMessage(e)}`, false)
+      const t = getT()
+      notify(t.saves.backupFailed(errorMessage(e, t)), false)
     } finally {
       setBackingUp(false)
     }
@@ -145,20 +149,22 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-scroll p-4 @5xl:overflow-visible @5xl:p-6">
-      {dropNote && <Alert tone="warn">{dropNote}</Alert>}
+      {dropNote?.text(t) && <Alert tone="warn">{dropNote.text(t)}</Alert>}
 
       <div className="grid grid-cols-1 gap-4 @5xl:min-h-0 @5xl:flex-1 @5xl:grid-cols-[1fr_auto_1fr] @5xl:gap-5">
-        {/* Gauche : saves 3G */}
+        {/* Left: Gen 3 saves */}
         <Column
           kind="gba"
-          title="Saves 3G"
-          hint="Rubis, Saphir, Émeraude, Rouge Feu, Vert Feuille (128 Ko)"
+          title={t.saves.gen3Title}
+          hint={t.saves.gen3Hint}
           active={hover === 'gen3'}
           action={
-            <Button onClick={addGen3}>{saves.gen3.length ? 'Ajouter une save' : 'Choisir des saves'}</Button>
+            <Button className="shrink-0" onClick={addGen3}>
+              {saves.gen3.length ? t.saves.addSave : t.saves.pickSaves}
+            </Button>
           }
           empty={saves.gen3.length === 0}
-          emptyText="Dépose tes saves 3G ici"
+          emptyText={t.saves.gen3Drop}
         >
           {saves.gen3.map((path) => (
             <SaveCard
@@ -176,7 +182,7 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
               game={saves.games[path]}
               onGame={(g) => {
                 updateSaves((s) => ({ ...s, games: { ...s.games, [path]: g } }))
-                notify('Jeu de la save précisé.')
+                notify(t.saves.gameSet)
               }}
               onRemove={() => {
                 updateSaves((s) => {
@@ -184,38 +190,38 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
                   delete games[path]
                   return { ...s, gen3: s.gen3.filter((p) => p !== path), games }
                 })
-                notify('Save retirée de la liste (le fichier est intact).')
+                notify(t.saves.removed)
               }}
             />
           ))}
         </Column>
 
-        {/* Flèche centrale */}
+        {/* Arrow in the middle */}
         <div className="flex items-center justify-center gap-3 text-ink-300 @5xl:flex-col @5xl:gap-2">
           <div className="flex h-14 w-14 items-center justify-center rounded-full border border-ink-600 bg-ink-900 text-accent">
             <Icon name="arrow-right" size={26} className="rotate-90 @5xl:rotate-0" />
           </div>
-          <span className="text-[12px]">{total > 0 ? `${total} Pokémon` : 'Transfert'}</span>
+          <span className="text-[12px]">{total > 0 ? t.common.pokemon(total) : t.saves.transfer}</span>
         </div>
 
-        {/* Droite : save Noir/Blanc */}
+        {/* Right: Black/White save */}
         <Column
           kind="ds"
-          title="Save Noir/Blanc"
-          hint="Noir, Blanc, Noir 2, Blanc 2 (512 Ko)"
+          title={t.saves.bwTitle}
+          hint={t.saves.bwHint}
           active={hover === 'bw'}
           action={
             <div className="flex shrink-0 gap-2">
               {app.plugin3ds && (
                 <Button onClick={() => setFromConsole(true)}>
-                  <Icon name="download" size={16} /> Depuis la 3DS
+                  <Icon name="download" size={16} /> {t.saves.from3ds}
                 </Button>
               )}
-              <Button onClick={pickBw}>{saves.bw ? 'Changer' : 'Choisir la save'}</Button>
+              <Button onClick={pickBw}>{saves.bw ? t.saves.change : t.saves.pickSave}</Button>
             </div>
           }
           empty={!saves.bw}
-          emptyText="Dépose ta save Noir/Blanc ici"
+          emptyText={t.saves.bwDrop}
         >
           {saves.bw && (
             <SaveCard
@@ -225,7 +231,7 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
               bw
               onRemove={() => {
                 updateSaves((s) => ({ ...s, bw: null }))
-                notify('Save Noir/Blanc retirée (le fichier est intact).')
+                notify(t.saves.bwRemoved)
               }}
             />
           )}
@@ -234,30 +240,28 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
 
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <span className="text-[13px] text-ink-300">
-          {backup
-            ? `Dernière sauvegarde créée à ${backup.at}.`
-            : 'Tes saves ne sont jamais modifiées : une copie de sauvegarde est faite à chaque traitement.'}
+          {backup ? t.saves.lastBackup(formatTime(backup.at)) : t.saves.neverModified}
         </span>
         <div className="ml-auto flex items-center gap-2">
           {backup && (
             <Button
               variant="ghost"
               onClick={() =>
-                void api.reveal(backup.dir).catch((e: unknown) => notify(errorMessage(e), false))
+                void api.reveal(backup.dir).catch((e: unknown) => notify(errorMessage(e, getT()), false))
               }
             >
-              <Icon name="folder" size={16} /> Voir dans le Finder
+              <Icon name="folder" size={16} /> {t.common.showInFinder}
             </Button>
           )}
           <Button
             onClick={() => void createBackup()}
             disabled={!inventory || !!app.busy || backingUp}
-            title="Copie tes saves chargées dans un dossier daté, sur le Mac"
+            title={t.saves.backupTip}
           >
-            {backingUp ? <Spinner /> : <Icon name="shield" size={16} />} Créer une sauvegarde
+            {backingUp ? <Spinner /> : <Icon name="shield" size={16} />} {t.saves.createBackup}
           </Button>
           <Button variant="primary" disabled={!canContinue} onClick={onNext}>
-            Voir les Pokémon <Icon name="arrow-right" size={16} strokeWidth={2.4} />
+            {t.saves.seePokemon} <Icon name="arrow-right" size={16} strokeWidth={2.4} />
           </Button>
         </div>
       </div>
@@ -268,7 +272,7 @@ export function SavesScreen({ app, onNext }: { app: AppState; onNext: () => void
           onLoaded={(d) => {
             setFromConsole(false)
             app.setBwConsole({ path: d.path, origin: d.origin })
-            notify(`Save récupérée sur la 3DS : « ${d.origin.backup} ».`)
+            notify(t.saves.fetched(d.origin.backup))
             expect([d.path])
             updateSaves((s) => ({ ...s, bw: d.path }))
           }}
@@ -297,6 +301,7 @@ function Column({
   emptyText: string
   children: ReactNode
 }) {
+  const t = useT()
   return (
     <section
       className={`flex flex-col rounded-2xl border-2 transition @5xl:min-h-0 ${
@@ -319,7 +324,7 @@ function Column({
           >
             <Cartridges kind={kind} active={active} />
             <span className="mt-2 text-[16px] font-medium">{emptyText}</span>
-            <span className="text-[13px]">ou utilise le bouton en haut à droite</span>
+            <span className="text-[13px]">{t.saves.orButton}</span>
           </div>
         ) : (
           children

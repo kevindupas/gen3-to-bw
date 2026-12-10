@@ -5,11 +5,16 @@ import type { JournalInfo } from './bindings/JournalInfo'
 import type { ReportDocument } from './bindings/ReportDocument'
 import type { SavesInput } from './bindings/SavesInput'
 import type { TransferInput } from './bindings/TransferInput'
+import type { Dict, Lang } from './i18n'
 
-/** Message lisible pour une erreur renvoyée par Rust (AppError) ou inattendue. */
-export function errorMessage(e: unknown): string {
-  if (e && typeof e === 'object' && 'message' in e) return String((e as AppError).message)
-  return String(e)
+/**
+ * Readable message for an error returned by Rust (AppError) or an unexpected one. Keep the raw error in
+ * state and call this when rendering, so that the message follows the language.
+ */
+export function errorMessage(e: unknown, t: Dict): string {
+  if (!e || typeof e !== 'object' || !('message' in e)) return String(e)
+  const { key, params, message } = e as Partial<AppError>
+  return (key && t.errors[key]?.(params ?? {})) || String(message)
 }
 
 import type { ConsoleDownload } from './bindings/ConsoleDownload'
@@ -19,9 +24,13 @@ import type { ConsoleUpload } from './bindings/ConsoleUpload'
 
 export const api = {
   classifySaves: (paths: string[]) => invoke<ClassifiedSave[]>('classify_saves', { paths }),
-  loadSaves: (saves: SavesInput) => invoke<ReportDocument>('load_saves', { saves }),
-  plan: (input: TransferInput) => invoke<ReportDocument>('plan', { input }),
-  apply: (input: TransferInput, output: string) => invoke<ReportDocument>('apply', { input, output }),
+  // `keepReport`: the report of the last write stays in place (texts read again in another language).
+  loadSaves: (saves: SavesInput, lang: Lang, keepReport = false) =>
+    invoke<ReportDocument>('load_saves', { saves, lang, keepReport }),
+  plan: (input: TransferInput, lang: Lang, keepReport = false) =>
+    invoke<ReportDocument>('plan', { input, lang, keepReport }),
+  apply: (input: TransferInput, output: string, lang: Lang) =>
+    invoke<ReportDocument>('apply', { input, output, lang }),
   defaultOutputPath: (bw: string) => invoke<string>('default_output_path', { bw }),
   openReport: () => invoke<void>('open_report'),
   readReport: () => invoke<string>('read_report'),

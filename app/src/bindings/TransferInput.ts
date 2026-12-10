@@ -4,14 +4,14 @@ import type { SavesInput } from "./SavesInput";
 
 export type TransferInput = { saves: SavesInput, 
 /**
- * Identifiants sélectionnés ; `None` = tout.
+ * Selected ids; `None` = everything.
  */
 only: Array<string> | null, startBox: number, 
 /**
- * Ne renommer aucune boîte (sinon « Envoi 1 », « Envoi 2 »…).
+ * Rename no box (otherwise "Send 1", "Send 2"…).
  */
 keepBoxNames: boolean, 
 /**
- * Corrections par identifiant de Pokémon.
+ * Fixes by Pokémon id.
  */
 fixes: { [key in string]: MonFix }, };

@@ -1,5 +1,6 @@
 import { Icon, type IconName } from '../components/Icon'
 import { Toggle } from '../components/ui'
+import { useT } from '../i18n'
 import type { AppState } from '../state'
 
 type Plugin = {
@@ -13,21 +14,17 @@ type Plugin = {
   onToggle: (on: boolean) => void
 }
 
-/** Plugins : fonctions optionnelles, désactivées par défaut, qu'on allume ici. */
+/** Plugins: optional features, off by default, turned on here. */
 export function PluginsScreen({ app }: { app: AppState }) {
+  const t = useT().plugins
   const plugins: Plugin[] = [
     {
       id: '3ds',
       icon: 'gamepad',
-      name: '3DS sans fil',
-      summary:
-        'Récupère la save Noir/Blanc directement sur la 3DS et y renvoie la save modifiée, sans carte SD à sortir.',
-      needs: ['3DS avec Luma3DS', 'Checkpoint', 'ftpd lancé, sur le même Wi-Fi que le Mac'],
-      steps: [
-        'Saves : bouton « Depuis la 3DS » pour choisir une sauvegarde Checkpoint de ta cartouche.',
-        'Transfert : bouton « Envoyer sur la 3DS ». La save est déposée dans une nouvelle sauvegarde Checkpoint, vérifiée après envoi ; l’ancienne n’est jamais écrasée.',
-        'Sur la 3DS : Checkpoint → ton jeu → la nouvelle sauvegarde → Restore.',
-      ],
+      name: t.console.name,
+      summary: t.console.summary,
+      needs: t.console.needs,
+      steps: t.console.steps,
       enabled: app.plugin3ds,
       onToggle: app.setPlugin3ds,
     },
@@ -59,18 +56,18 @@ export function PluginsScreen({ app }: { app: AppState }) {
                       p.enabled ? 'bg-ok/15 text-ok' : 'bg-ink-800 text-ink-300'
                     }`}
                   >
-                    {p.enabled ? 'Activé' : 'Désactivé'}
+                    {p.enabled ? t.on : t.off}
                   </span>
                 </div>
                 <p className="mt-1 text-[13px] leading-relaxed text-ink-300">{p.summary}</p>
               </div>
               <span className="mt-1">
-                <Toggle checked={p.enabled} onChange={p.onToggle} />
+                <Toggle label={p.name} checked={p.enabled} onChange={p.onToggle} />
               </span>
             </header>
             <div className="grid grid-cols-1 gap-5 px-5 py-4 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
               <div>
-                <h3 className="mb-2 text-[12px] font-semibold tracking-wider text-ink-300">IL FAUT</h3>
+                <h3 className="mb-2 text-[12px] font-semibold tracking-wider text-ink-300">{t.needs}</h3>
                 <ul className="space-y-1.5 text-[13px] text-ink-200">
                   {p.needs.map((n) => (
                     <li key={n} className="flex items-center gap-2">
@@ -80,9 +77,7 @@ export function PluginsScreen({ app }: { app: AppState }) {
                 </ul>
               </div>
               <div>
-                <h3 className="mb-2 text-[12px] font-semibold tracking-wider text-ink-300">
-                  UNE FOIS ACTIVÉ
-                </h3>
+                <h3 className="mb-2 text-[12px] font-semibold tracking-wider text-ink-300">{t.onceOn}</h3>
                 <ol className="space-y-2 text-[13px] leading-relaxed text-ink-200">
                   {p.steps.map((st, i) => (
                     <li key={st} className="flex gap-2.5">

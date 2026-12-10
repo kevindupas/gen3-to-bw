@@ -1,4 +1,4 @@
 import { createContext } from 'react'
 
-/** Réglage « sprites PokeAPI » (désactivé par défaut). */
+/** PokeAPI sprites setting. */
 export const SpritesContext = createContext(false)

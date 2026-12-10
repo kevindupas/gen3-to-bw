@@ -2,10 +2,10 @@
 import type { GameOverride } from "./GameOverride";
 
 /**
- * Saves choisies dans l'interface.
+ * Saves picked in the UI.
  */
 export type SavesInput = { gen3: Array<string>, bw: string | null, 
 /**
- * Jeu précisé pour une save ambiguë : chemin de la save → `FR`, `LG`, `R` ou `S`.
+ * Game chosen for an ambiguous save: save path → `FR`, `LG`, `R` or `S`.
  */
 games: Array<GameOverride>, };

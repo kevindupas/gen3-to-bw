@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import type { MonFix } from '../bindings/MonFix'
 import type { MonResult } from '../bindings/MonResult'
+import { useT } from '../i18n'
 import { monLabel } from '../lib/ui'
 import { Sprite } from './Sprite'
 import { Button, Modal } from './ui'
 
 /**
- * Correction d'un Pokémon refusé, comme dans le jeu 3G : Effaceur de capacités pour les CS,
- * Maître des capacités pour réapprendre une attaque de niveau, Lettre reprise.
+ * Fixes a refused Pokémon as the Gen 3 game would: Move Deleter for HM moves, Move Reminder to relearn
+ * a level-up move, Mail taken back.
  */
 export function FixDialog({
   mon,
@@ -22,11 +23,12 @@ export function FixDialog({
   onCancel: () => void
   onApply: (fix: MonFix | null) => void
 }) {
+  const t = useT()
   const f = mon.fixable!
   const [replacement, setReplacement] = useState<number | null>(current?.replacement ?? null)
   const hmIds = new Set(f.hms.map((h) => h.id))
 
-  // Attaques avant correction : celles du Pokémon d'origine (si déjà corrigé, on les reconstitue).
+  // Moves before the fix: those of the original Pokémon (rebuilt if it is already fixed).
   const before =
     current && mon.fixesApplied.length > 0
       ? [...mon.info.moves.filter((m) => m.id !== current?.replacement), ...f.hms]
@@ -46,20 +48,20 @@ export function FixDialog({
 
   return (
     <Modal
-      title="Corriger ce Pokémon"
+      title={t.fix.title}
       onClose={busy ? undefined : onCancel}
       footer={
         <>
           {current && (
             <Button variant="ghost" className="mr-auto" onClick={() => onApply(null)} disabled={busy}>
-              Retirer la correction
+              {t.fix.undo}
             </Button>
           )}
           <Button variant="ghost" onClick={onCancel} disabled={busy}>
-            Annuler
+            {t.common.cancel}
           </Button>
           <Button variant="primary" onClick={() => onApply(fix)} disabled={busy || missing}>
-            {current ? 'Mettre à jour la correction' : 'Corriger ce Pokémon'}
+            {current ? t.fix.update : t.fix.title}
           </Button>
         </>
       }
@@ -69,14 +71,14 @@ export function FixDialog({
           <Sprite species={mon.info.species} shiny={mon.info.isShiny} name={mon.info.speciesName} size={80} />
         </div>
         <div>
-          <div className="text-lg font-semibold">{monLabel(mon)}</div>
-          <div className="text-[13px] text-ink-300">Niveau {mon.info.level}</div>
+          <div className="text-lg font-semibold">{monLabel(mon, t)}</div>
+          <div className="text-[13px] text-ink-300">{t.common.level(mon.info.level)}</div>
         </div>
       </div>
 
       <ol className="space-y-3 text-[13px]">
         {f.hms.length > 0 && (
-          <Step n={1} title="Oublier les CS" hint="Effaceur de capacités du jeu 3G">
+          <Step n={1} title={t.fix.forget} hint={t.fix.forgetHint}>
             <div className="flex flex-wrap gap-1.5">
               {f.hms.map((h) => (
                 <span
@@ -92,16 +94,8 @@ export function FixDialog({
         {f.hms.length > 0 && f.replacements.length > 0 && (
           <Step
             n={2}
-            title={
-              f.replacementRequired
-                ? 'Réapprendre une attaque (obligatoire)'
-                : 'Réapprendre une attaque (facultatif)'
-            }
-            hint={
-              f.replacementRequired
-                ? 'Il ne connaît que des CS : le jeu refuse d’effacer sa dernière attaque.'
-                : 'Maître des capacités : une attaque de niveau qu’il connaît déjà à son niveau.'
-            }
+            title={f.replacementRequired ? t.fix.relearnRequired : t.fix.relearnOptional}
+            hint={f.replacementRequired ? t.fix.relearnRequiredHint : t.fix.relearnOptionalHint}
           >
             <select
               className="field w-full"
@@ -109,7 +103,7 @@ export function FixDialog({
               onChange={(e) => setReplacement(e.target.value ? Number(e.target.value) : null)}
             >
               <option value="" disabled={f.replacementRequired}>
-                {f.replacementRequired ? 'Choisir une attaque…' : 'Aucune, garder les autres attaques'}
+                {f.replacementRequired ? t.fix.pickMove : t.fix.noMove}
               </option>
               {f.replacements.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -120,7 +114,7 @@ export function FixDialog({
           </Step>
         )}
         {f.mail && (
-          <Step n={f.hms.length > 0 ? 3 : 1} title="Reprendre la Lettre" hint="Elle reste dans ta save 3G.">
+          <Step n={f.hms.length > 0 ? 3 : 1} title={t.fix.takeMail} hint={t.fix.takeMailHint}>
             <span className="rounded-md bg-ink-800 px-2 py-1 line-through">{f.mail}</span>
           </Step>
         )}
@@ -128,17 +122,14 @@ export function FixDialog({
 
       {f.hms.length > 0 && (
         <div className="mt-5 grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-2 rounded-xl border border-ink-700 bg-ink-850 p-4 text-[13px]">
-          <span className="pt-1 text-ink-300">Avant</span>
+          <span className="pt-1 text-ink-300">{t.fix.before}</span>
           <Moves moves={before} hm={hmIds} />
-          <span className="pt-1 text-ink-300">Après</span>
+          <span className="pt-1 text-ink-300">{t.fix.after}</span>
           <Moves moves={after} hm={new Set()} />
         </div>
       )}
 
-      <p className="mt-4 text-[12px] leading-relaxed text-ink-300">
-        La correction s’applique à la copie transférée : ta save 3G n’est pas modifiée. Le Pokémon est ensuite
-        converti et vérifié par l’analyse de légalité, comme les autres. S’il ne passe pas, il reste refusé.
-      </p>
+      <p className="mt-4 text-[12px] leading-relaxed text-ink-300">{t.fix.note}</p>
     </Modal>
   )
 }
@@ -171,7 +162,8 @@ function Step({
 }
 
 function Moves({ moves, hm }: { moves: { id: number; name: string }[]; hm: Set<number> }) {
-  if (moves.length === 0) return <span className="pt-1 text-bad">Aucune attaque</span>
+  const t = useT()
+  if (moves.length === 0) return <span className="pt-1 text-bad">{t.fix.noMoves}</span>
   return (
     <div className="flex flex-wrap gap-1.5">
       {moves.map((m) => (

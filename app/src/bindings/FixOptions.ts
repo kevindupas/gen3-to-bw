@@ -2,22 +2,22 @@
 import type { MoveInfo } from "./MoveInfo";
 
 /**
- * Ce qu'on peut corriger sur un Pokémon refusé.
+ * What can be fixed on a refused Pokémon.
  */
 export type FixOptions = { 
 /**
- * CS à faire oublier (toutes).
+ * HM moves to forget (all of them).
  */
 hms: Array<MoveInfo>, 
 /**
- * Lettre tenue, à retirer.
+ * Held Mail, to take back.
  */
 mail: string | null, 
 /**
- * Le Pokémon ne connaît que des CS : une attaque de remplacement est obligatoire.
+ * The Pokémon only knows HM moves: a replacement move is required.
  */
 replacementRequired: boolean, 
 /**
- * Attaques de niveau réapprenables à son niveau actuel.
+ * Level-up moves it can relearn at its current level.
  */
 replacements: Array<MoveInfo>, };

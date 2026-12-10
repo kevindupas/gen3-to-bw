@@ -5,23 +5,25 @@ import { FixDialog } from '../components/FixDialog'
 import { Icon } from '../components/Icon'
 import { EggBadge, Sprite } from '../components/Sprite'
 import { Button, Modal, Toggle } from '../components/ui'
+import { formatNumber, gameNames, useT } from '../i18n'
 import { BADGES, badgeOf, FILTERS, monLabel, pad3, pad5, type Filter } from '../lib/ui'
 import { GameEmblem } from '../components/GameEmblem'
 import type { AppState } from '../state'
 
-/** Boîte affichée : numéro (1-indexé) ou équipe. */
-type View = number | 'equipe'
+/** Box shown: number (from 1) or party. */
+type View = number | 'party'
 
-const selectable = (m: MonResult) => m.status === 'ok' || m.status === 'inventaire'
+const selectable = (m: MonResult) => m.status === 'ok' || m.status === 'listed'
 
-/** Correction « simple » : CS à oublier sans attaque à choisir, et/ou Lettre à retirer. */
+/** Simple fix: HM moves to forget without a move to pick, and/or Mail to take back. */
 function easyFix(m: MonResult): MonFix | null {
   const f = m.fixable
-  if (!f || badgeOf(m) !== 'corrigeable' || f.replacementRequired) return null
+  if (!f || badgeOf(m) !== 'fixable' || f.replacementRequired) return null
   return { forgetHms: f.hms.length > 0, replacement: null, removeMail: f.mail !== null }
 }
 
 export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => void }) {
+  const t = useT()
   const saves = app.inventory?.gen3Saves ?? []
   const [view, setView] = useState<View>(1)
   const [shinyOnly, setShinyOnly] = useState(false)
@@ -31,7 +33,7 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
   const [bulk, setBulk] = useState(false)
 
   const filter = app.pokemonFilter
-  // Échap ferme la fiche.
+  // Escape closes the details.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setFocusId(null)
     window.addEventListener('keydown', onKey)
@@ -44,7 +46,7 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase()
     return (m: MonResult) =>
-      (filter === 'tous' || badgeOf(m) === filter) &&
+      (filter === 'all' || badgeOf(m) === filter) &&
       (!shinyOnly || m.info.isShiny) &&
       (!q ||
         m.info.speciesName.toLowerCase().includes(q) ||
@@ -54,7 +56,7 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
 
   const saveMons = useMemo(() => mons.filter((m) => m.source.saveId === current?.id), [mons, current])
   const counts = useMemo(() => {
-    const c = new Map<Filter, number>([['tous', saveMons.length]])
+    const c = new Map<Filter, number>([['all', saveMons.length]])
     for (const m of saveMons) c.set(badgeOf(m), (c.get(badgeOf(m)) ?? 0) + 1)
     return c
   }, [saveMons])
@@ -88,20 +90,18 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
 
   const toggleAll = (on: boolean) => {
     toggle(mons, on)
-    if (!on) return app.notify('Tous les Pokémon sont décochés.')
-    const n = Math.min(transferable, capacity ?? transferable)
-    app.notify(
-      `${n} Pokémon cochés${n < transferable ? ` sur ${transferable} : toutes les places sont prises` : ''}.`,
-    )
+    if (!on) return app.notify(t.pokemon.allUnticked)
+    app.notify(t.pokemon.ticked(Math.min(transferable, capacity ?? transferable), transferable))
   }
 
-  /** Coche un seul Pokémon par espèce absente de Noir/Blanc : chromatique d'abord, puis le plus haut niveau. */
+  /** Ticks a single Pokémon for each species missing from Black/White: Shiny first, then the highest level. */
   const owned = app.analysis?.bwSpecies ?? null
   const selectMissing = () => {
     if (!owned) return
     const have = new Set(owned)
-    // Déjà envoyés lors d'un transfert précédent : ils ne manquent pas, même s'ils ont quitté Noir/Blanc.
-    for (const m of mons) if (m.reasons.some((r) => r.code === 'deja_transfere')) have.add(m.info.species)
+    // Already sent in an earlier transfer: they aren't missing, even if they have left Black/White.
+    for (const m of mons)
+      if (m.reasons.some((r) => r.code === 'already_transferred')) have.add(m.info.species)
     const best = new Map<number, MonResult>()
     for (const m of mons) {
       if (!selectable(m) || have.has(m.info.species)) continue
@@ -114,53 +114,49 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
     setSelection(() => new Set(kept))
     const fixable = new Set(
       mons
-        .filter((m) => badgeOf(m) === 'corrigeable' && !have.has(m.info.species) && !best.has(m.info.species))
+        .filter((m) => badgeOf(m) === 'fixable' && !have.has(m.info.species) && !best.has(m.info.species))
         .map((m) => m.info.species),
     ).size
-    const extra = fixable > 0 ? ` ${fixable} de plus si tu corriges les Pokémon bloqués.` : ''
-    const s = kept.length > 1 ? 's' : ''
-    app.notify(
-      kept.length === 0
-        ? `Aucune espèce manquante parmi les Pokémon transférables.${extra}`
-        : `${kept.length} espèce${s} manquante${s} cochée${s}${kept.length < ids.length ? ` sur ${ids.length} : toutes les places sont prises` : ''}.${extra}`,
-    )
+    const extra = fixable > 0 ? ` ${t.pokemon.missingFixable(fixable)}` : ''
+    app.notify(t.pokemon.missingTicked(kept.length, ids.length) + extra)
   }
 
-  if (!current) return <p className="p-10 text-ink-300">Ajoute d'abord tes saves.</p>
+  if (!current) return <p className="p-10 text-ink-300">{t.pokemon.addSaves}</p>
 
   const party = saveMons.filter((m) => m.source.box === null)
   const boxes = Array.from({ length: current.boxCount }, (_, b) => ({
     index: b + 1,
-    name: current.boxNames[b] ?? `Boîte ${b + 1}`,
+    name: current.boxNames[b] ?? t.common.box(b + 1),
     mons: saveMons.filter((m) => m.source.box === b + 1),
   }))
-  const shown = view === 'equipe' ? party : (boxes[view - 1]?.mons ?? [])
-  const slots = view === 'equipe' ? 6 : current.boxSlotCount || 30
-  const title = view === 'equipe' ? 'Équipe' : (boxes[view - 1]?.name ?? `Boîte ${view}`)
+  const shown = view === 'party' ? party : (boxes[view - 1]?.mons ?? [])
+  const slots = view === 'party' ? 6 : current.boxSlotCount || 30
+  const title = view === 'party' ? t.common.party : (boxes[view - 1]?.name ?? t.common.box(view))
   const focus = mons.find((m) => m.id === focusId) ?? null
   const shownSelectable = shown.filter(selectable)
   const allOn = shownSelectable.length > 0 && shownSelectable.every((m) => selected.has(m.id))
   const boxNumbers = boxes.map((b) => b.index)
   const step = (d: number) => {
-    if (view === 'equipe') return setView(d > 0 ? 1 : boxNumbers.length)
+    if (view === 'party') return setView(d > 0 ? 1 : boxNumbers.length)
     const n = view + d
-    setView(n < 1 ? 'equipe' : n > boxNumbers.length ? 'equipe' : n)
+    setView(n < 1 ? 'party' : n > boxNumbers.length ? 'party' : n)
   }
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {/* ---- Une seule barre : filtres, recherche, corrections ---- */}
+      {/* ---- A single bar: filters, search, fixes ---- */}
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-ink-700 px-3 py-2.5 @6xl:px-4">
         <div className="flex rounded-xl border border-ink-700 bg-ink-900 p-1">
-          {FILTERS.filter((f) => f === 'tous' || (counts.get(f) ?? 0) > 0).map((f) => {
-            const b = f === 'tous' ? null : BADGES[f]
+          {FILTERS.filter((f) => f === 'all' || (counts.get(f) ?? 0) > 0).map((f) => {
+            const b = f === 'all' ? null : BADGES[f]
+            const label = f === 'all' ? t.pokemon.all : t.badges[f].short
             const active = filter === f
             return (
               <button
                 key={f}
                 type="button"
                 onClick={() => app.setPokemonFilter(f)}
-                title={b?.short ?? 'Tous'}
+                title={label}
                 className={`flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 text-[13px] transition @6xl:text-[14px] ${
                   active ? 'bg-ink-700 text-ink-100' : 'text-ink-300 hover:text-ink-100'
                 }`}
@@ -168,15 +164,17 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
                 <span style={{ color: b?.color ?? 'var(--color-accent)' }}>
                   <Icon name={b?.icon ?? 'all'} size={14} strokeWidth={2.4} />
                 </span>
-                <span className="hidden @5xl:inline">{b?.short ?? 'Tous'}</span>
-                <span className="text-[12px] text-ink-300 tabular-nums">{counts.get(f) ?? 0}</span>
+                <span className="hidden @5xl:inline">{label}</span>
+                <span className="text-[12px] text-ink-300 tabular-nums">
+                  {formatNumber(counts.get(f) ?? 0)}
+                </span>
               </button>
             )
           })}
         </div>
         <input
           className="field min-w-[150px] flex-1 pr-3"
-          placeholder="Espèce, surnom ou n°…"
+          placeholder={t.pokemon.search}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -185,17 +183,17 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
             type="button"
             onClick={() => setBulk(true)}
             disabled={!!app.busy}
-            title="CS à oublier ou Lettre à retirer, sur une copie : ta save 3G ne bouge pas."
+            title={t.fix.bulkTip}
             className="flex min-h-[34px] items-center gap-2 rounded-xl border border-warn/50 bg-warn/10 px-3 text-[13px] font-semibold text-warn transition hover:bg-warn/20 disabled:opacity-50"
           >
             <Icon name="wrench" size={15} />
-            Corriger {easy.length} Pokémon
+            {t.fix.bulk(easy.length)}
           </button>
         )}
       </div>
 
       <div className="grid min-h-0 flex-1 grid-cols-[136px_minmax(0,1fr)_250px] gap-3 p-3 @5xl:grid-cols-[160px_minmax(0,1fr)_300px] @6xl:gap-4 @6xl:p-4 @7xl:grid-cols-[180px_minmax(0,1fr)_360px]">
-        {/* ---- Gauche : les boîtes ---- */}
+        {/* ---- Left: the boxes ---- */}
         <nav className="flex min-h-0 flex-col gap-1 overflow-y-auto rounded-2xl border border-ink-700 bg-ink-900 p-1.5">
           {saves.length > 1 && (
             <div className="mb-2 flex flex-col gap-1 border-b border-ink-700 pb-2">
@@ -221,12 +219,12 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
           )}
           {party.length > 0 && (
             <BoxRow
-              name="Équipe"
+              name={t.common.party}
               mons={party}
-              active={view === 'equipe'}
+              active={view === 'party'}
               matches={matches}
               selected={selected}
-              onClick={() => setView('equipe')}
+              onClick={() => setView('party')}
             />
           )}
           {boxes.map((b) => (
@@ -242,32 +240,32 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
           ))}
         </nav>
 
-        {/* ---- Centre : la boîte, cases carrées ---- */}
+        {/* ---- Middle: the box, square cells ---- */}
         <section className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-ink-700 bg-ink-900">
           <header className="flex shrink-0 items-center gap-2 border-b border-ink-700 px-2 py-1.5">
-            <NavButton label="Boîte précédente" dir="left" onClick={() => step(-1)} />
+            <NavButton label={t.pokemon.previousBox} dir="left" onClick={() => step(-1)} />
             <div className="min-w-0 flex-1 truncate text-center text-[15px] font-semibold">
               {title} <span className="font-normal text-ink-300">· {shown.length}</span>
             </div>
-            <NavButton label="Boîte suivante" dir="right" onClick={() => step(1)} />
+            <NavButton label={t.pokemon.nextBox} dir="right" onClick={() => step(1)} />
           </header>
           <div className="flex shrink-0 items-center gap-2 border-b border-ink-700 px-3 py-1.5">
             <button
               type="button"
               aria-pressed={shinyOnly}
               onClick={() => setShinyOnly(!shinyOnly)}
-              title="Afficher seulement les chromatiques"
+              title={t.pokemon.shinyOnly}
               className={`flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 text-[13px] transition ${
                 shinyOnly
                   ? 'bg-yellow-300/15 text-yellow-200'
                   : 'text-ink-300 hover:bg-ink-800 hover:text-ink-100'
               }`}
             >
-              <Icon name="sparkle" size={14} className="text-yellow-300" /> Chromatiques
+              <Icon name="sparkle" size={14} className="text-yellow-300" /> {t.pokemon.shinies}
             </button>
             <span className="flex-1" />
             <label className="flex min-h-[32px] cursor-pointer items-center gap-2 text-[13px] text-ink-200">
-              Tout cocher
+              {t.pokemon.tickAll}
               <Toggle
                 checked={allOn}
                 disabled={shownSelectable.length === 0}
@@ -275,7 +273,7 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
               />
             </label>
           </div>
-          {/* La grille garde des cases carrées : sa largeur suit la place disponible en largeur ET en hauteur. */}
+          {/* The grid keeps square cells: its width follows the space available in width AND height. */}
           <div className="box-bg min-h-0 flex-1 p-2 [container-type:size] @6xl:p-3">
             <div
               className="mx-auto grid grid-cols-6 gap-1.5"
@@ -302,7 +300,7 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
           </div>
         </section>
 
-        {/* ---- Droite : fiche, toujours à sa place ---- */}
+        {/* ---- Right: details, always in the same place ---- */}
         <div className="flex min-h-0 flex-col">
           <DetailPanel
             mon={focus}
@@ -316,50 +314,46 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
         </div>
       </div>
 
-      {/* ---- Barre du bas ---- */}
+      {/* ---- Bottom bar ---- */}
       <footer className="flex flex-wrap items-center gap-4 border-t border-ink-700 bg-ink-950 px-6 py-3 [@media(max-height:760px)]:py-2">
         <div className="flex items-baseline gap-2">
           <span
             className={`text-2xl font-bold tabular-nums ${over ? 'text-bad' : full ? 'text-warn' : 'text-accent'}`}
           >
-            {totals.selected}
-            {capacity !== null && <span className="text-[16px] text-ink-300"> / {capacity}</span>}
+            {formatNumber(totals.selected)}
+            {capacity !== null && (
+              <span className="text-[16px] text-ink-300"> / {formatNumber(capacity)}</span>
+            )}
           </span>
           <span className="text-[13px] text-ink-300">
-            {capacity !== null
-              ? 'places dans Noir/Blanc'
-              : `Pokémon cochés${app.analysis ? `, dont ${totals.ok} transférables` : ''}`}
+            {capacity !== null ? t.pokemon.slotsInBw : t.pokemon.tickedCount(app.analysis ? totals.ok : null)}
           </span>
         </div>
         {capacity !== null && (
           <span className={`text-[13px] ${full ? 'text-warn' : 'text-ink-300'}`}>
             {capacity === 0
-              ? 'Aucune boîte vide : vide une boîte entière en jeu.'
+              ? t.pokemon.noEmptyBox
               : over
-                ? `Décoche ${selected.size - capacity} Pokémon : il n’y a pas la place.`
+                ? t.pokemon.tooMany(selected.size - capacity)
                 : full && transferable > capacity
-                  ? `Plus de place : ${transferable - capacity} Pokémon à garder pour un prochain transfert.`
+                  ? t.pokemon.keepForLater(transferable - capacity)
                   : full
-                    ? 'Toutes les places sont prises.'
-                    : `Encore ${capacity - selected.size} places libres (boîtes entièrement vides).`}
+                    ? t.pokemon.full
+                    : t.pokemon.slotsLeft(capacity - selected.size)}
           </span>
         )}
         <div className="ml-auto flex items-center gap-2">
-          <Button
-            onClick={selectMissing}
-            disabled={!owned || !!app.busy}
-            title="Un seul Pokémon par espèce absente de ta save Noir/Blanc (boîtes et équipe)"
-          >
-            <Icon name="pokeball" size={16} /> Ceux qui me manquent
+          <Button onClick={selectMissing} disabled={!owned || !!app.busy} title={t.pokemon.missingTip}>
+            <Icon name="pokeball" size={16} /> {t.pokemon.missingOnly}
           </Button>
           <Button variant="ghost" onClick={() => toggleAll(true)}>
-            Tout cocher
+            {t.pokemon.tickAll}
           </Button>
           <Button variant="ghost" onClick={() => toggleAll(false)}>
-            Tout décocher
+            {t.pokemon.untickAll}
           </Button>
           <Button variant="primary" disabled={totals.selected === 0} onClick={onNext}>
-            Aperçu Noir/Blanc <Icon name="arrow-right" size={16} strokeWidth={2.4} />
+            {t.pokemon.preview} <Icon name="arrow-right" size={16} strokeWidth={2.4} />
           </Button>
         </div>
       </footer>
@@ -379,12 +373,12 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
 
       {bulk && (
         <Modal
-          title={`Corriger ${easy.length} Pokémon ?`}
+          title={t.fix.bulkTitle(easy.length)}
           onClose={() => setBulk(false)}
           footer={
             <>
               <Button variant="ghost" onClick={() => setBulk(false)}>
-                Annuler
+                {t.common.cancel}
               </Button>
               <Button
                 variant="primary"
@@ -393,25 +387,21 @@ export function PokemonScreen({ app, onNext }: { app: AppState; onNext: () => vo
                   void app.setFixes(Object.fromEntries(easy.map(([m, f]) => [m.id, f])))
                 }}
               >
-                Corriger les {easy.length} Pokémon
+                {t.fix.bulkConfirm(easy.length)}
               </Button>
             </>
           }
         >
-          <p className="mb-3 text-[13px] text-ink-200">
-            Exactement ce que tu ferais dans le jeu 3G : l'Effaceur de capacités pour les CS, et la Lettre
-            reprise. Chaque Pokémon est ensuite reconverti et revérifié par l'analyse de légalité, comme les
-            autres. Ta save 3G n'est jamais modifiée.
-          </p>
+          <p className="mb-3 text-[13px] text-ink-200">{t.fix.bulkText}</p>
           <ul className="divide-y divide-ink-800 rounded-lg border border-ink-700 text-[13px]">
             {easy.map(([m, f]) => (
               <li key={m.id} className="flex items-center gap-3 px-3 py-1.5">
                 <Sprite species={m.info.species} shiny={m.info.isShiny} name={m.info.speciesName} size={32} />
-                <span className="min-w-0 flex-1 truncate">{monLabel(m)}</span>
+                <span className="min-w-0 flex-1 truncate">{monLabel(m, t)}</span>
                 <span className="shrink-0 text-ink-300">
                   {[
-                    f.forgetHms && `oublie ${m.fixable!.hms.map((h) => h.name).join(', ')}`,
-                    f.removeMail && `retire ${m.fixable!.mail}`,
+                    f.forgetHms && t.fix.forgets(m.fixable!.hms.map((h) => h.name)),
+                    f.removeMail && t.fix.removes(m.fixable!.mail!),
                   ]
                     .filter(Boolean)
                     .join(' · ')}
@@ -461,13 +451,14 @@ function MonCell({
   mon: MonResult
   dim: boolean
   checked: boolean
-  /** Plus de place dans Noir/Blanc : on ne peut plus que décocher. */
+  /** No room left in Black/White: unticking is the only thing left. */
   full: boolean
   focused: boolean
   fixed: boolean
   onFocus: () => void
   onToggle: (on: boolean) => void
 }) {
+  const t = useT()
   const badge = badgeOf(mon)
   const b = BADGES[badge]
   const canSelect = selectable(mon)
@@ -483,18 +474,18 @@ function MonCell({
           onToggle(!checked)
         }
       }}
-      title={`${monLabel(mon)} · ${b.label}`}
-      className={`group relative flex aspect-square cursor-pointer select-none flex-col items-center justify-center rounded-lg border-2 transition ${
+      title={`${monLabel(mon, t)} · ${t.badges[badge].label}`}
+      className={`group @container relative flex aspect-square cursor-pointer select-none flex-col items-center justify-center rounded-lg border-2 transition ${
         dim ? 'opacity-20' : ''
       } ${focused ? 'border-accent bg-ink-700' : checked ? 'border-accent/60 bg-ink-800' : 'border-transparent bg-ink-800/80 hover:border-ink-500 hover:bg-ink-700'}`}
     >
-      {/* Pastille de sélection, ou statut si non sélectionnable */}
+      {/* Selection mark, or the status if it can't be selected */}
       {canSelect ? (
         <button
           type="button"
-          aria-label={checked ? 'Décocher' : 'Cocher'}
+          aria-label={checked ? t.pokemon.untick : t.pokemon.tick}
           disabled={full && !checked}
-          title={full && !checked ? 'Plus de place dans Noir/Blanc' : undefined}
+          title={full && !checked ? t.pokemon.noRoom : undefined}
           onClick={(e) => {
             e.stopPropagation()
             onToggle(!checked)
@@ -520,7 +511,7 @@ function MonCell({
           name="sparkle"
           size={15}
           className="absolute top-1 right-1 z-10 text-yellow-300"
-          title="Chromatique"
+          title={t.common.shiny}
         />
       )}
       {mon.info.isEgg && <EggBadge size={20} />}
@@ -529,10 +520,10 @@ function MonCell({
           name="wrench"
           size={13}
           className="absolute right-1 bottom-1 z-10 text-warn"
-          title="Corrigé avant transfert"
+          title={t.pokemon.fixedBefore}
         />
       )}
-      {/* Le sprite remplit la case (les sprites Noir/Blanc ont beaucoup de marge transparente). */}
+      {/* The sprite fills the cell (Black/White sprites have a wide transparent margin). */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden p-1">
         <Sprite
           species={mon.info.species}
@@ -543,13 +534,15 @@ function MonCell({
           className="scale-[1.15]"
         />
       </div>
-      <span className="absolute bottom-1 left-1 z-10 rounded-md border border-ink-600/70 bg-ink-950/75 px-1 text-[11px] leading-[16px] font-semibold text-ink-100">
-        N.{mon.info.level}
+      <span className="absolute bottom-1 left-1 z-10 rounded-md border border-ink-600/70 bg-ink-950/75 px-1 text-[11px] leading-[16px] font-semibold whitespace-nowrap text-ink-100">
+        {/* Small window: the number alone, so that the label doesn't hide the sprite. */}
+        <span className="@[56px]:hidden">{mon.info.level}</span>
+        <span className="hidden @[56px]:inline">{t.common.lv(mon.info.level)}</span>
       </span>
-      {/* Liseré de statut */}
+      {/* Status line */}
       <span
         className="absolute inset-x-2 -bottom-0.5 h-[3px] rounded-full"
-        style={{ background: badge === 'attente' || badge === 'hors' ? 'transparent' : b.color }}
+        style={{ background: badge === 'pending' || badge === 'other' ? 'transparent' : b.color }}
       />
     </div>
   )
@@ -570,10 +563,11 @@ function BoxRow({
   selected: Set<string>
   onClick: () => void
 }) {
+  const t = useT()
   const hits = mons.filter(matches)
   const checked = hits.filter((m) => selected.has(m.id)).length
-  const warn = hits.filter((m) => badgeOf(m) === 'corrigeable').length
-  const bad = hits.filter((m) => badgeOf(m) === 'refuse').length
+  const warn = hits.filter((m) => badgeOf(m) === 'fixable').length
+  const bad = hits.filter((m) => badgeOf(m) === 'refused').length
   return (
     <button
       type="button"
@@ -583,8 +577,8 @@ function BoxRow({
       } ${hits.length === 0 ? 'opacity-45' : ''}`}
     >
       <span className="min-w-0 flex-1 truncate">{name}</span>
-      {warn > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-warn" title={`${warn} à corriger`} />}
-      {bad > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-bad" title={`${bad} refusé(s)`} />}
+      {warn > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-warn" title={t.pokemon.toFix(warn)} />}
+      {bad > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-bad" title={t.pokemon.refused(bad)} />}
       <span className="shrink-0 text-[12px] font-normal text-ink-300 tabular-nums">
         {checked}/{hits.length}
       </span>
@@ -609,11 +603,12 @@ function DetailPanel({
   onToggle: (on: boolean) => void
   onFix: () => void
 }) {
+  const t = useT()
   if (!mon) {
     return (
       <aside className="flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-ink-600 p-8 text-center text-ink-300">
         <Icon name="pointer" size={40} strokeWidth={1.5} className="text-ink-500" />
-        <span>Clique sur un Pokémon pour voir sa fiche et la raison de son statut.</span>
+        <span>{t.pokemon.clickOne}</span>
       </aside>
     )
   }
@@ -635,26 +630,26 @@ function DetailPanel({
         </div>
         <div className="relative mt-2 text-center">
           <div className="text-xl font-bold">
-            {monLabel(mon)}{' '}
+            {monLabel(mon, t)}{' '}
             {i.isEgg && <Icon name="egg" size={18} className="inline align-[-2px] text-amber-100" />}
             {i.isShiny && <Icon name="sparkle" size={18} className="inline align-[-2px] text-yellow-300" />}
           </div>
           <div className="text-[13px] text-ink-300">
-            #{pad3(i.species)} · Niveau {i.level} · {i.nature}
+            #{pad3(i.species)} · {t.common.level(i.level)} · {i.nature}
           </div>
         </div>
         <span
           className="relative mt-3 flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold text-ink-950"
           style={{ background: b.color }}
         >
-          <Icon name={b.icon} size={13} strokeWidth={3} /> {b.label}
+          <Icon name={b.icon} size={13} strokeWidth={3} /> {t.badges[badge].label}
         </span>
       </div>
 
       <div className="min-h-0 flex-1 space-y-4 overflow-auto px-5 pt-4 pb-5">
         {selectable(mon) && (
           <label className="flex min-h-[40px] cursor-pointer items-center justify-between rounded-lg bg-ink-850 px-3 text-[14px]">
-            {full && !checked ? 'Plus de place dans Noir/Blanc' : 'Inclure dans le transfert'}
+            {full && !checked ? t.pokemon.noRoom : t.pokemon.include}
             <Toggle checked={checked} disabled={full && !checked} onChange={onToggle} />
           </label>
         )}
@@ -667,7 +662,7 @@ function DetailPanel({
                 className="rounded-lg border border-ink-700 bg-ink-850 p-3 text-[13px] leading-relaxed"
               >
                 <p>{r.message}</p>
-                {r.details && r.code !== 'cs' && (
+                {r.details && r.code !== 'hm' && (
                   <ul className="mt-2 list-disc space-y-1 pl-5 text-[12px] text-ink-300">
                     {r.details.map((d) => (
                       <li key={d}>{d}</li>
@@ -682,7 +677,7 @@ function DetailPanel({
         {mon.fixesApplied.length > 0 && (
           <div className="rounded-lg border border-ok/40 bg-ok/10 p-3 text-[13px]">
             <div className="flex items-center gap-1.5 font-semibold text-ok">
-              <Icon name="wrench" size={14} /> Corrigé avant transfert
+              <Icon name="wrench" size={14} /> {t.pokemon.fixedBefore}
             </div>
             <ul className="mt-1 space-y-0.5 text-ink-200">
               {mon.fixesApplied.map((f) => (
@@ -692,19 +687,19 @@ function DetailPanel({
           </div>
         )}
 
-        {mon.fixable && (badge === 'corrigeable' || fixed) && (
+        {mon.fixable && (badge === 'fixable' || fixed) && (
           <Button
             variant={fixed ? 'secondary' : 'primary'}
             className="w-full"
             disabled={!canFix}
             onClick={onFix}
           >
-            {fixed ? 'Modifier la correction' : 'Corriger ce Pokémon'}
+            {fixed ? t.fix.edit : t.fix.title}
           </Button>
         )}
 
         <div>
-          <h4 className="mb-2 text-[13px] font-semibold text-ink-200">Attaques</h4>
+          <h4 className="mb-2 text-[13px] font-semibold text-ink-200">{t.pokemon.moves}</h4>
           <div className="grid grid-cols-2 gap-1.5">
             {i.moves.map((mv) => (
               <span
@@ -720,32 +715,35 @@ function DetailPanel({
         </div>
 
         <dl className="grid grid-cols-[100px_1fr] gap-x-3 gap-y-1.5 text-[13px]">
-          <dt className="text-ink-300">Emplacement</dt>
+          <dt className="text-ink-300">{t.pokemon.location}</dt>
           <dd>
             {mon.source.box
-              ? `Boîte ${mon.source.box}, n° ${mon.source.slot}`
-              : `Équipe, n° ${mon.source.slot}`}
+              ? t.pokemon.inBox(mon.source.box, mon.source.slot)
+              : t.pokemon.inParty(mon.source.slot)}
           </dd>
-          <dt className="text-ink-300">Objet</dt>
+          <dt className="text-ink-300">{t.pokemon.item}</dt>
           <dd>
             {i.heldItem ?? '—'}
             {mon.item && (
-              <span className="text-ink-300">{mon.item.kept ? ' (gardé)' : ' (retiré au transfert)'}</span>
+              <span className="text-ink-300">
+                {' '}
+                {mon.item.kept ? t.pokemon.itemKept : t.pokemon.itemRemoved}
+              </span>
             )}
           </dd>
-          <dt className="text-ink-300">Dresseur</dt>
+          <dt className="text-ink-300">{t.pokemon.trainer}</dt>
           <dd>
             {i.otName} <span className="font-mono text-[12px] text-ink-300">{pad5(i.tid)}</span>
           </dd>
-          <dt className="text-ink-300">Origine</dt>
+          <dt className="text-ink-300">{t.pokemon.origin}</dt>
           <dd>{i.originGame}</dd>
-          <dt className="text-ink-300">Langue</dt>
+          <dt className="text-ink-300">{t.pokemon.language}</dt>
           <dd>{i.language}</dd>
           <dt className="text-ink-300">PID</dt>
           <dd className="font-mono text-[12px]">{i.pid.toString(16).toUpperCase().padStart(8, '0')}</dd>
           {mon.duplicateOf && (
             <>
-              <dt className="text-ink-300">Doublon de</dt>
+              <dt className="text-ink-300">{t.pokemon.duplicateOf}</dt>
               <dd className="font-mono text-[12px]">{mon.duplicateOf}</dd>
             </>
           )}
@@ -755,13 +753,7 @@ function DetailPanel({
   )
 }
 
-/** Code de jeu depuis le nom renvoyé par le CLI (jeu d'origine du Pokémon). */
+/** Game code from the name returned by the CLI, in any language (game the Pokémon comes from). */
 function originCode(name: string): string {
-  const n = name.toLowerCase()
-  if (n.includes('rubis')) return 'R'
-  if (n.includes('saphir')) return 'S'
-  if (n.includes('émeraude')) return 'E'
-  if (n.includes('rouge feu')) return 'FR'
-  if (n.includes('vert feuille')) return 'LG'
-  return ''
+  return (['R', 'S', 'E', 'FR', 'LG'] as const).find((code) => gameNames(code).includes(name)) ?? ''
 }

@@ -9,10 +9,10 @@ import type { TargetSlot } from "./TargetSlot";
 
 export type MonResult = { id: string, source: SlotRef, info: MonInfo, status: MonStatus, reasons: Array<Reason>, hmMoves: Array<string>, item: ItemChange | null, duplicateOf: string | null, target: TargetSlot | null, 
 /**
- * Corrections possibles (CS, Lettre) ; `None` si rien n'est corrigeable.
+ * Possible fixes (HM, Mail); `None` if nothing can be fixed.
  */
 fixable: FixOptions | null, 
 /**
- * Corrections appliquées à la copie transférée.
+ * Fixes applied to the transferred copy.
  */
 fixesApplied: Array<string>, };
