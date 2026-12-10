@@ -53,6 +53,33 @@ function Place({ x, y, angle, children }: { x: number; y: number; angle: number;
   )
 }
 
+/** Poké Ball en deux tons, au centre de l'étiquette. */
+function Ball({
+  c,
+  x,
+  y,
+  r,
+  top,
+  bottom,
+}: {
+  c: Shell
+  x: number
+  y: number
+  r: number
+  top: string
+  bottom: string
+}) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${r / 21})`}>
+      <circle r="21" fill={bottom} />
+      <path d="M-21 0A21 21 0 0 1 21 0Z" fill={top} />
+      <path d="M-21 0H21" stroke={c.label} strokeWidth="4" />
+      <circle r="8" fill={c.label} />
+      <circle r="4.2" fill={c.artLight} />
+    </g>
+  )
+}
+
 /** Cartouche GBA, 140 × 86, centrée sur l'origine. */
 function GbaCart({ c }: { c: Shell }) {
   return (
@@ -78,13 +105,7 @@ function GbaCart({ c }: { c: Shell }) {
       {/* Étiquette */}
       <rect x="17" y="18" width="106" height="55" rx="5" fill={c.dark} />
       <rect x="19" y="20" width="102" height="51" rx="3.5" fill={c.label} />
-      {/* Gemme taillée */}
-      <g strokeLinejoin="round">
-        <path d="M58 27H82L93 40L70 65L47 40Z" fill={c.art} />
-        <path d="M58 27H82L78 40H62Z" fill={c.artLight} />
-        <path d="M47 40H62L70 65Z" fill={c.body} />
-        <path d="M93 40H78L70 65Z" fill={c.dark} />
-      </g>
+      <Ball c={c} x={70} y={45.5} r={19} top={c.art} bottom="#f2f4f8" />
       {/* Lignes de texte évoquées */}
       <path d="M26 27H38M26 32H34M102 64H114" stroke={c.art} strokeWidth="2" strokeLinecap="round" />
       {/* Flèche d'insertion */}
@@ -112,12 +133,7 @@ function DsCard({ c }: { c: Shell }) {
       {/* Étiquette */}
       <rect x="7" y="15" width="78" height="66" rx="5" fill={c.dark} />
       <rect x="9" y="17" width="74" height="62" rx="3.5" fill={c.label} />
-      {/* Ball en deux tons */}
-      <circle cx="46" cy="48" r="21" fill={c.art} />
-      <path d="M25 48A21 21 0 0 1 67 48Z" fill={c.artLight} />
-      <path d="M25 48H67" stroke={c.label} strokeWidth="4" />
-      <circle cx="46" cy="48" r="8" fill={c.label} />
-      <circle cx="46" cy="48" r="4.2" fill={c.artLight} />
+      <Ball c={c} x={46} y={48} r={21} top={c.artLight} bottom={c.art} />
       <path d="M15 23H27M15 28H22M65 73H77" stroke={c.art} strokeWidth="2" strokeLinecap="round" />
       {/* Flèche d'insertion */}
       <path d="M41 86.5H51L46 92Z" fill={c.dark} />
@@ -130,10 +146,10 @@ export function Cartridges({ kind, active }: { kind: 'gba' | 'ds'; active: boole
     <svg viewBox="0 0 280 150" className="h-auto w-[280px] max-w-[80%] overflow-visible" aria-hidden="true">
       {kind === 'gba' ? (
         <>
-          <Place x={active ? 72 : 86} y={active ? 72 : 70} angle={active ? -18 : -12}>
+          <Place x={active ? 46 : 62} y={active ? 72 : 70} angle={active ? -18 : -12}>
             <GbaCart c={SAPPHIRE} />
           </Place>
-          <Place x={active ? 208 : 194} y={active ? 72 : 70} angle={active ? 18 : 12}>
+          <Place x={active ? 234 : 218} y={active ? 72 : 70} angle={active ? 18 : 12}>
             <GbaCart c={RUBY} />
           </Place>
           <Place x={140} y={active ? 80 : 88} angle={0}>
