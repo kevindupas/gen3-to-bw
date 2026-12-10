@@ -7,7 +7,7 @@
 </filter>
 </defs>
 <rect width="256" height="256" rx="58" fill="#1b2233"/>
-<g filter="url(#sh)" transform="translate(100 92) rotate(-20) scale(1.0)">
+<g filter="url(#sh)" transform="translate(84 100) rotate(-26) scale(0.9)">
 <g transform="translate(-70 -43)">
 <path d="M9 0H131Q140 0 140 9V58Q140 61 137 61H135V81Q135 86 130 86H10Q5 86 5 81V61H3Q0 61 0 58V9Q0 0 9 0Z" fill="#3269c4" stroke="#1c4388" stroke-width="1.5"/>
 <path d="M9 2.5H131" stroke="#6295e6" stroke-width="2" stroke-linecap="round"/>
@@ -27,7 +27,7 @@
 <path d="M65 77.5H75L70 82.5Z" fill="#1c4388"/>
 </g>
 </g>
-<g filter="url(#sh)" transform="translate(156 92) rotate(16) scale(1.0)">
+<g filter="url(#sh)" transform="translate(172 100) rotate(26) scale(0.9)">
 <g transform="translate(-70 -43)">
 <path d="M9 0H131Q140 0 140 9V58Q140 61 137 61H135V81Q135 86 130 86H10Q5 86 5 81V61H3Q0 61 0 58V9Q0 0 9 0Z" fill="#c9364c" stroke="#8c1f31" stroke-width="1.5"/>
 <path d="M9 2.5H131" stroke="#e4637a" stroke-width="2" stroke-linecap="round"/>
@@ -47,7 +47,7 @@
 <path d="M65 77.5H75L70 82.5Z" fill="#8c1f31"/>
 </g>
 </g>
-<g filter="url(#sh)" transform="translate(128 100) rotate(-4) scale(1.1)">
+<g filter="url(#sh)" transform="translate(128 92) rotate(0) scale(1.0)">
 <g transform="translate(-70 -43)">
 <path d="M9 0H131Q140 0 140 9V58Q140 61 137 61H135V81Q135 86 130 86H10Q5 86 5 81V61H3Q0 61 0 58V9Q0 0 9 0Z" fill="#2a9c66" stroke="#166340" stroke-width="1.5"/>
 <path d="M9 2.5H131" stroke="#5cc994" stroke-width="2" stroke-linecap="round"/>
@@ -67,7 +67,7 @@
 <path d="M65 77.5H75L70 82.5Z" fill="#166340"/>
 </g>
 </g>
-<g filter="url(#sh)" transform="translate(150 178) rotate(8) scale(1.0)">
+<g filter="url(#sh)" transform="translate(128 176) rotate(6) scale(1.0)">
 <g transform="translate(-46 -49)">
 <path d="M7 0H85Q92 0 92 7V66H89V78H92V91Q92 98 85 98H12L0 86V7Q0 0 7 0Z" fill="#3b4457" stroke="#262d3b" stroke-width="1.5" stroke-linejoin="round"/>
 <path d="M7 2.5H85" stroke="#5d6981" stroke-width="2" stroke-linecap="round"/>
