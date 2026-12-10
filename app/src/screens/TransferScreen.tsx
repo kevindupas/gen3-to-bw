@@ -1,5 +1,5 @@
 import { save } from '@tauri-apps/plugin-dialog'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { api, errorMessage } from '../api'
 import type { ConsoleOrigin } from '../bindings/ConsoleOrigin'
 import type { ConsoleUpload } from '../bindings/ConsoleUpload'
@@ -21,15 +21,6 @@ export function TransferScreen({ app }: { app: AppState }) {
   const [output, setOutput] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
 
-  // « Libérer la boîte 1 » depuis cet écran : la simulation est relancée avec l'option, une seule fois.
-  const freeing = useRef(false)
-  const { simulate, busy, startBox } = app
-  useEffect(() => {
-    if (!freeing.current || startBox !== 1 || busy) return
-    freeing.current = false
-    void simulate()
-  }, [startBox, busy, simulate])
-
   if (app.result?.apply)
     return (
       <DoneScreen
@@ -50,10 +41,7 @@ export function TransferScreen({ app }: { app: AppState }) {
   const simulating = !!app.busy?.startsWith('Simulation')
   const count = s?.transferred ?? app.selected.size
   const tp = sim?.transporterPlan ?? null
-  const box1 = tp?.box1Occupied ?? app.inventory?.bwBoxes?.[0]?.occupied.length ?? null
   const movedTo = tp?.box1MovedTo ?? null
-  // Déplacement prévu mais pas encore simulé : ni bon ni mauvais.
-  const box1Pending = !tp && app.startBox === 1 && !!box1
 
   const chooseOutput = async () => {
     if (!app.saves.bw) return
@@ -101,40 +89,17 @@ export function TransferScreen({ app }: { app: AppState }) {
                       : blocking
                         ? `Il manque ${s.missing} emplacement${s.missing > 1 ? 's' : ''} : vide des boîtes entières en jeu.`
                         : tp
-                          ? `${tp.passCount} boîte${tp.passCount > 1 ? 's' : ''} vide${tp.passCount > 1 ? 's' : ''} remplie${tp.passCount > 1 ? 's' : ''}, une par passage Poké Transporter.`
+                          ? `${tp.passCount} boîte${tp.passCount > 1 ? 's' : ''} vide${tp.passCount > 1 ? 's' : ''} remplie${tp.passCount > 1 ? 's' : ''}. Tes Pokémon déjà présents sont gardés.`
                           : 'Boîtes entièrement vides uniquement.'
                   }
                 />
-                <Check
-                  state={box1 === null || box1Pending ? 'todo' : box1 === 0 || movedTo ? 'ok' : 'warn'}
-                  title={box1 && !movedTo && !box1Pending ? 'Boîte 1 à libérer' : 'Boîte 1'}
-                  text={
-                    movedTo
-                      ? `Libérée : ses ${box1} Pokémon vont dans la boîte ${movedTo}, inchangés.`
-                      : box1Pending
-                        ? `Ses ${box1} Pokémon seront déplacés, inchangés, dans une boîte vide.`
-                        : box1
-                          ? app.startBox === 1
-                            ? `Impossible de déplacer ses ${box1} Pokémon : pas assez de boîtes vides. Décoche des Pokémon 3G.`
-                            : `Tes ${box1} Pokémon de ${bw?.gameName ?? 'Noir/Blanc'} y sont encore. Poké Transporter envoie toute la boîte 1 : ils partiraient aussi. Clique ici pour les ranger, inchangés, dans une boîte vide.`
-                          : 'Vide : c’est la seule boîte que Poké Transporter envoie.'
-                  }
-                  action={
-                    box1 && app.startBox !== 1 ? (
-                      <Button
-                        variant="primary"
-                        className="mt-2"
-                        disabled={!!app.busy || app.selected.size === 0}
-                        onClick={() => {
-                          freeing.current = true
-                          app.setStartBox(1)
-                        }}
-                      >
-                        <Icon name="box" size={16} /> Libérer la boîte 1
-                      </Button>
-                    ) : null
-                  }
-                />
+                {movedTo && (
+                  <Check
+                    state="ok"
+                    title="Boîte 1"
+                    text={`Ses ${tp!.box1Occupied} Pokémon vont dans la boîte ${movedTo}, inchangés.`}
+                  />
+                )}
                 <Check
                   state={nationalDex === null ? 'todo' : nationalDex ? 'ok' : 'bad'}
                   title="Pokédex National"
@@ -304,12 +269,10 @@ function Check({
   state,
   title,
   text,
-  action,
 }: {
   state: 'ok' | 'todo' | 'bad' | 'warn'
   title: string
   text: string
-  action?: ReactNode
 }) {
   const style = {
     ok: 'bg-ok/15 text-ok ring-ok/40',
@@ -328,7 +291,6 @@ function Check({
       <div className="min-w-0">
         <div className="text-[13px] font-semibold">{title}</div>
         <div className="text-[12px] leading-snug text-ink-300">{text}</div>
-        {action}
       </div>
     </li>
   )
@@ -376,11 +338,11 @@ function Results({ sim, gen3 }: { sim: ReportDocument; gen3: SaveSummary[] }) {
         <Tile icon="swap" label="Doublons ignorés" value={s.duplicates} color="var(--color-dup)" />
         <Tile icon="bag" label="Objets retirés" value={s.itemsRemoved} color="var(--color-ink-200)" />
         <Tile
-          icon="cloud"
-          label="Passages Transporter"
+          icon="box"
+          label="Boîtes remplies"
           value={passes}
           color="#4fc3f7"
-          hint={passes ? '30 Pokémon max. chacun' : undefined}
+          hint={passes ? '30 max. par boîte' : undefined}
         />
       </div>
 
@@ -488,7 +450,7 @@ function Placement({ sim }: { sim: ReportDocument }) {
         <h3 className="text-[13px] font-semibold text-ink-200">Où ils arrivent</h3>
         <span className="text-[12px] text-ink-300">
           {byBox.length} boîte{byBox.length > 1 ? 's' : ''} vide{byBox.length > 1 ? 's' : ''},{' '}
-          {sim.transporterPlan?.keepBoxNames ? 'noms gardés' : 'renommées « Envoi 1 »…'} · une par passage Poké Transporter
+          {sim.transporterPlan?.keepBoxNames ? 'noms gardés' : 'renommées « Envoi 1 »…'}
         </span>
       </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4">
@@ -585,9 +547,9 @@ function ConfirmWrite({
       ),
     },
     {
-      icon: 'cloud',
+      icon: 'box',
       text: sim.transporterPlan?.keepBoxNames ? (
-        'Tes noms de boîtes sont gardés. Une boîte par passage Poké Transporter.'
+        'Tes noms de boîtes sont gardés.'
       ) : (
         <>
           Ces boîtes sont renommées{' '}
@@ -595,8 +557,8 @@ function ConfirmWrite({
             {passes.length > 2
               ? `« ${passes[0].boxName} » à « ${passes[passes.length - 1].boxName} »`
               : passes.map((p) => `« ${p.boxName} »`).join(' et ')}
-          </strong>{' '}
-          : une par passage Poké Transporter.
+          </strong>
+          .
         </>
       ),
     },
@@ -738,15 +700,12 @@ function DoneScreen({
     {
       icon: 'gamepad',
       title: 'Vérifie en jeu',
-      text:
-        doc.transporterPlan?.passes[0]?.box === 1
-          ? 'Lance le jeu, regarde tes boîtes : le premier envoi est déjà dans la boîte 1.'
-          : 'Lance le jeu, regarde tes boîtes remplies, vide la boîte 1, puis sauvegarde.',
+      text: `Lance le jeu et regarde tes boîtes : tes Pokémon 3G sont dans ${gameName}. Le transfert est terminé.`,
     },
     {
       icon: 'cloud',
-      title: 'Direction Écarlate/Violet',
-      text: 'Un passage Poké Transporter par boîte (ci-dessous), puis Pokémon Bank → HOME → Écarlate/Violet.',
+      title: 'Plus tard, si tu veux : Écarlate/Violet',
+      text: 'Poké Transporter (voir plus bas), puis Pokémon Bank → HOME → Écarlate/Violet.',
     },
   ]
 
@@ -909,9 +868,12 @@ function TransporterChecklist({ plan, storageKey }: { plan: TransporterPlan; sto
     <section className="rounded-xl border border-ink-700 bg-ink-900 p-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h3 className="text-[13px] font-semibold text-ink-200">Passages Poké Transporter</h3>
+          <h3 className="text-[13px] font-semibold text-ink-200">
+            Plus tard, si tu veux : envoyer vers Pokémon Bank
+          </h3>
           <p className="mt-1 text-[13px] text-ink-300">
-            Poké Transporter n’envoie que la boîte 1 (30 Pokémon max.) : un passage par boîte remplie.
+            Rien à voir avec le transfert, déjà terminé. Poké Transporter n’envoie que la boîte 1 : un passage par
+            boîte remplie.
           </p>
         </div>
         <div className="flex items-center gap-3">

@@ -242,8 +242,9 @@ export default function App() {
             <li>Simule, puis écris la save. Tes saves d’origine ne sont jamais modifiées.</li>
             <li>Remets la save sur la cartouche avec Checkpoint (Restore).</li>
             <li>
-              En jeu, pour chaque boîte remplie : déplace-la vers la boîte 1 (sauf si elle y est déjà),
-              sauvegarde, puis lance Poké Transporter. Ensuite Pokémon Bank → HOME → Écarlate/Violet.
+              C’est fini : tes Pokémon sont dans le jeu. Plus tard, si tu veux les envoyer plus loin :
+              mets-les dans la boîte 1, sauvegarde, puis lance Poké Transporter. Ensuite Pokémon Bank → HOME →
+              Écarlate/Violet.
             </li>
           </ol>
         </Modal>

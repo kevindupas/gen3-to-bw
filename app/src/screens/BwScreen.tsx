@@ -26,7 +26,7 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
   const unlocked = tp?.unlockedBoxes ?? boxes.length
   const skipped = new Set(tp?.skippedBoxes ?? [])
   const batchName = new Map(
-    (tp?.passes ?? []).map((p) => [p.box, tp?.keepBoxNames ? `Passage ${p.pass}` : `→ « ${p.boxName} »`]),
+    (tp?.passes ?? []).map((p) => [p.box, tp?.keepBoxNames ? 'Reçoit tes Pokémon' : `→ « ${p.boxName} »`]),
   )
   const free =
     sim?.summary?.freeSlotsBefore ??
@@ -51,7 +51,6 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
   const g = gameInfo(bw.game)
   const box1Count = boxes[0]?.occupied.length ?? 0
   const movedTo = tp?.box1MovedTo ?? null
-  const firstInBox1 = tp?.passes[0]?.box === 1
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -78,18 +77,16 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
                   <strong className="text-accent">
                     {tp.passCount} boîte{tp.passCount > 1 ? 's' : ''} vide{tp.passCount > 1 ? 's' : ''}
                   </strong>{' '}
-                  ({boxRange(tp.passes.map((p) => p.box))}), une par passage de Poké Transporter.
+                  ({boxRange(tp.passes.map((p) => p.box))}).
                 </>
               ) : (
                 'Calcul du rangement…'
               )}
             </p>
             <p className="text-[13px] text-ink-300">
-              {firstInBox1
-                ? tp!.passCount > 1
-                  ? 'Le premier envoi est déjà dans la boîte 1 : lance Poké Transporter. Ensuite, pour chaque autre boîte bleue : mets ses Pokémon dans la boîte 1, sauvegarde, relance Poké Transporter.'
-                  : 'L’envoi est déjà dans la boîte 1 : rien à déplacer en jeu, lance Poké Transporter.'
-                : 'En jeu, pour chaque boîte bleue : mets ses Pokémon dans la boîte 1, sauvegarde, puis lance Poké Transporter.'}
+              {movedTo
+                ? `Tes ${box1Count} Pokémon de la boîte 1 vont dans la boîte ${movedTo}, inchangés. Les autres ne bougent pas.`
+                : `Tes Pokémon déjà dans ${bw.gameName} ne bougent pas.`}
             </p>
           </div>
           <div className="flex max-w-[340px] flex-col gap-3">
@@ -108,9 +105,9 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
                 <span className="block text-[12px] text-ink-300">
                   {box1Count > 0
                     ? movedTo
-                      ? `Ses ${box1Count} Pokémon vont dans la boîte ${movedTo}, inchangés. Le premier envoi prend leur place.`
-                      : `Déplace ses ${box1Count} Pokémon, inchangés, dans une boîte vide.`
-                    : 'Le premier envoi est déjà dans la boîte 1 : un déplacement de moins en jeu.'}
+                      ? `Facultatif. Ses ${box1Count} Pokémon vont dans la boîte ${movedTo}.`
+                      : `Facultatif. Range ses ${box1Count} Pokémon dans une boîte vide : pratique si tu vas plus tard vers Pokémon Bank.`
+                    : 'Facultatif. Pratique si tu vas plus tard vers Pokémon Bank.'}
                 </span>
               </span>
             </label>
@@ -133,18 +130,9 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
         {missing > 0 && (
           <Alert tone="bad">
             <strong>Pas assez de boîtes vides :</strong> il manque de la place pour {missing} Pokémon. Seules
-            les boîtes entièrement vides servent (une boîte = un passage de Poké Transporter) : vide des
-            boîtes dans le jeu, ou décoche des Pokémon.
+            les boîtes entièrement vides servent : vide des boîtes dans le jeu, ou décoche des Pokémon.
           </Alert>
         )}
-        {tp && box1Count > 0 && !movedTo && missing === 0 && wanted > 0 && (
-          <Alert tone="warn">
-            <strong>Tes {box1Count} Pokémon de la boîte 1 partiraient aussi.</strong> Poké Transporter envoie
-            toute la boîte 1. Active « Libérer la boîte 1 » ci-dessus : ils seront rangés, inchangés, dans une
-            boîte vide.
-          </Alert>
-        )}
-
         <div className="grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(250px,1fr))] content-start gap-4 overflow-auto p-1 pr-2 pb-4">
           {boxes.map((b) => {
             // Aperçu après écriture : le contenu de la boîte 1 est affiché dans sa nouvelle boîte.
@@ -169,7 +157,9 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
                   : ignored
                     ? { text: 'Déjà occupée', cls: 'bg-ink-700 text-ink-300' }
                     : b.box === 1
-                      ? { text: 'Boîte Transporter', cls: 'bg-warn/15 text-warn' }
+                      ? b.occupied.length > 0
+                        ? { text: 'Déjà occupée', cls: 'bg-ink-700 text-ink-300' }
+                        : null
                       : null
             return (
               <Panel
@@ -237,7 +227,7 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
           <span className="text-2xl font-bold text-accent tabular-nums">{toPlace ?? wanted}</span>
           <span className="text-[13px] text-ink-300">
             {toPlace !== null
-              ? `Pokémon placés${tp ? ` en ${tp.passCount} passage${tp.passCount > 1 ? 's' : ''} Poké Transporter` : ''}`
+              ? `Pokémon placés${tp ? ` dans ${tp.passCount} boîte${tp.passCount > 1 ? 's' : ''}` : ''}`
               : 'Pokémon sélectionnés, simulation à lancer'}
           </span>
         </div>
