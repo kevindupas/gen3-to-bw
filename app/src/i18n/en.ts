@@ -560,6 +560,18 @@ const en = {
     sent: (backup: string) =>
       `Sent and checked: backup <c>${backup}</c>. On the 3DS: Checkpoint → the game → <c>${backup}</c> → Restore.`,
     sentToast: (backup: string) => `Save sent to the 3DS: backup ${backup}.`,
+    statusOk: 'Ready for Poké Transporter',
+    statusRefused: 'Refused by Poké Transporter',
+    statusStays: 'Not in box 1: stays in the game',
+    sentTag: 'Sent',
+    after: 'AFTER POKÉ TRANSPORTER',
+    ability: 'Ability',
+    natureLabel: 'Nature',
+    ivsLabel: 'IVs',
+    showRunning: 'Sending to the 3DS…',
+    showWriting: 'Copy of the Checkpoint backup, then check',
+    showArrived: (x: number) => `${n(x)} Pokémon ready in the 3DS!`,
+    showVerified: 'Save read back and checked on the 3DS.',
     fileFilter: 'Saves',
   },
 

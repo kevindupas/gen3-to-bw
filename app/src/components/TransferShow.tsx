@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import type { MonResult } from '../bindings/MonResult'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import type { MonInfo } from '../bindings/MonInfo'
 import { useT } from '../i18n'
 import { playSound } from '../lib/sound'
-import { monLabel } from '../lib/ui'
 import { GameBall, GameCart } from './Cartridges'
 import { Icon } from './Icon'
 import { Sprite } from './Sprite'
@@ -17,29 +16,45 @@ type Phase = 'fly' | 'land' | 'done'
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+/** What the show needs of a Pokémon. */
+type ShowMon = { id: string; info: MonInfo }
+
 /**
- * Full screen while writing: the Poké Balls go from the GBA cartridge to the DS card.
- * The arrival is only celebrated once the save is really written and checked (`ready`).
+ * Full screen while writing: the Poké Balls go from the cartridges (GBA or Game Boy) to the DS card,
+ * or to the 3DS (`target`). The arrival is only celebrated once the save is really written and
+ * checked (`ready`).
  */
 export function TransferShow({
   mons,
   games,
   bwGame,
   bwName,
+  target,
+  texts,
   ready,
   onArrived,
   onClose,
 }: {
-  mons: MonResult[]
-  /** Gen 3 games the Pokémon leave from. */
+  mons: ShowMon[]
+  /** Games the Pokémon leave from. */
   games: string[]
   bwGame: string
   bwName: string
+  /** Drawing of the arrival, in place of the card of `bwGame`. */
+  target?: ReactNode
+  /** Texts in place of those of the Black/White transfer. */
+  texts?: { running: string; writing: string; arrived: string; verified: string }
   ready: boolean
   onArrived: () => void
   onClose: () => void
 }) {
   const t = useT()
+  const label = (m: ShowMon) =>
+    m.info.isEgg
+      ? t.common.eggOf(m.info.speciesName)
+      : m.info.isNicknamed
+        ? `${m.info.nickname} (${m.info.speciesName})`
+        : m.info.speciesName
   const [phase, setPhase] = useState<Phase>('fly')
   const [current, setCurrent] = useState(0)
   const start = useRef(0)
@@ -89,9 +104,11 @@ export function TransferShow({
       className="fixed inset-0 z-55 flex flex-col items-center justify-center bg-ink-950 px-8"
     >
       <h2 className="text-center text-[30px] font-bold" aria-live="polite">
-        {done ? t.show.arrived(n, bwName) : t.show.running}
+        {done ? (texts?.arrived ?? t.show.arrived(n, bwName)) : (texts?.running ?? t.show.running)}
       </h2>
-      <p className="mt-1 text-[14px] text-ink-300">{done ? t.show.verified : t.show.writing}</p>
+      <p className="mt-1 text-[14px] text-ink-300">
+        {done ? (texts?.verified ?? t.show.verified) : (texts?.writing ?? t.show.writing)}
+      </p>
 
       <svg
         viewBox="0 0 900 390"
@@ -146,9 +163,7 @@ export function TransferShow({
           </g>
         )}
         <g transform="translate(710 240) scale(1.45)">
-          <g className={done ? 'show-win' : 'show-catch'}>
-            <GameCart game={bwGame} />
-          </g>
+          <g className={done ? 'show-win' : 'show-catch'}>{target ?? <GameCart game={bwGame} />}</g>
         </g>
       </svg>
 
@@ -181,7 +196,7 @@ export function TransferShow({
                 name={mon.info.speciesName}
                 size={96}
               />
-              <span className="text-[16px] font-semibold">{monLabel(mon, t)}</span>
+              <span className="text-[16px] font-semibold">{label(mon)}</span>
             </>
           )
         )}

@@ -543,6 +543,18 @@ const ja: Dict = {
     sent: (backup: string) =>
       `送信して確認しました：バックアップ <c>${backup}</c>。3DSで：Checkpoint → ゲーム → <c>${backup}</c> → Restore。`,
     sentToast: (backup: string) => `セーブを3DSに送りました：バックアップ ${backup}。`,
+    statusOk: 'ポケムーバーで送れます',
+    statusRefused: 'ポケムーバーで送れません',
+    statusStays: 'ボックス1にいません：ゲームに残ります',
+    sentTag: '送信',
+    after: 'ポケムーバーのあと',
+    ability: 'とくせい',
+    natureLabel: 'せいかく',
+    ivsLabel: '個体値',
+    showRunning: '3DSに送っています…',
+    showWriting: 'Checkpointのバックアップをコピーして確認',
+    showArrived: (x: number) => `${n(x)}匹のポケモンが3DSで準備できました！`,
+    showVerified: '3DSでセーブを読み直して確認しました。',
     fileFilter: 'セーブデータ',
   },
 

@@ -122,9 +122,9 @@ export function GameCart({ game }: { game: string }) {
   return c === BLACK || c === WHITE ? <DsCard c={c} /> : <GbaCart c={c} />
 }
 
-/** Poké Ball in the colours of a Gen 3 game, centred on the origin of an SVG. */
+/** Poké Ball in the colours of a game, centred on the origin of an SVG. */
 export function GameBall({ game }: { game: string }) {
-  const c = SHELLS[game] ?? EMERALD
+  const c = GB_SHELLS[game] ?? SHELLS[game] ?? EMERALD
   return <Ball c={c} x={0} y={0} r={24} top={c.art} bottom="#f2f4f8" />
 }
 
@@ -296,5 +296,35 @@ export function Cartridges({ kind, active }: { kind: 'gba' | 'ds'; active: boole
         </>
       )}
     </svg>
+  )
+}
+
+/** An open 3DS, centred on the origin of an SVG (about the size of a cartridge). */
+export function Console3ds() {
+  const body = '#3b4457'
+  const light = '#5d6981'
+  const dark = '#262d3b'
+  return (
+    <g>
+      {/* Top half: the 3D screen */}
+      <rect x="-56" y="-66" width="112" height="62" rx="9" fill={body} stroke={dark} strokeWidth="1.5" />
+      <path d="M-47 -63.5H47" stroke={light} strokeWidth="2" strokeLinecap="round" />
+      <rect x="-42" y="-57" width="84" height="46" rx="3" fill={dark} />
+      <rect x="-39" y="-54" width="78" height="40" rx="2" fill="#6fd0f5" />
+      <path d="M-33 -46H-14M-33 -40H-22" stroke="#d9f6ff" strokeWidth="2.4" strokeLinecap="round" />
+      {/* Hinge */}
+      <rect x="-50" y="-5" width="100" height="8" rx="4" fill={dark} />
+      {/* Bottom half: touch screen and buttons */}
+      <rect x="-56" y="2" width="112" height="62" rx="9" fill={body} stroke={dark} strokeWidth="1.5" />
+      <rect x="-28" y="9" width="56" height="42" rx="3" fill={dark} />
+      <rect x="-25.5" y="11.5" width="51" height="37" rx="2" fill="#9fd8f2" />
+      <circle cx="-42" cy="20" r="7" fill={dark} />
+      <path d="M-47 37H-37M-42 32V42" stroke={dark} strokeWidth="3.4" strokeLinecap="round" />
+      <circle cx="42" cy="18" r="2.6" fill={light} />
+      <circle cx="37" cy="23" r="2.6" fill={light} />
+      <circle cx="47" cy="23" r="2.6" fill={light} />
+      <circle cx="42" cy="28" r="2.6" fill={light} />
+      <circle cx="0" cy="57" r="2.4" fill={light} />
+    </g>
   )
 }

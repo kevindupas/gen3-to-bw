@@ -566,6 +566,18 @@ const it: Dict = {
     sent: (backup: string) =>
       `Inviato e verificato: backup <c>${backup}</c>. Sul 3DS: Checkpoint → il gioco → <c>${backup}</c> → Restore.`,
     sentToast: (backup: string) => `Salvataggio inviato al 3DS: backup ${backup}.`,
+    statusOk: 'Pronto per Poké Transporter',
+    statusRefused: 'Rifiutato da Poké Transporter',
+    statusStays: 'Non è nel box 1: resta nel gioco',
+    sentTag: 'Inviato',
+    after: 'DOPO POKÉ TRANSPORTER',
+    ability: 'Abilità',
+    natureLabel: 'Natura',
+    ivsLabel: 'IV',
+    showRunning: 'Invio al 3DS…',
+    showWriting: 'Copia del backup di Checkpoint, poi verifica',
+    showArrived: (x: number) => `${n(x)} Pokémon pronti nel 3DS!`,
+    showVerified: 'Salvataggio riletto e verificato sul 3DS.',
     fileFilter: 'Salvataggi',
   },
 

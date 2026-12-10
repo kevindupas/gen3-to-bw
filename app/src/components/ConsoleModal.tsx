@@ -3,7 +3,6 @@ import { api, errorMessage } from '../api'
 import type { ConsoleDownload } from '../bindings/ConsoleDownload'
 import type { ConsoleGame } from '../bindings/ConsoleGame'
 import type { ConsoleOrigin } from '../bindings/ConsoleOrigin'
-import type { ConsoleUpload } from '../bindings/ConsoleUpload'
 import type { VcReportDocument } from '../bindings/VcReportDocument'
 import { formatDateTime, gameName, LANG_NAMES, useT, type Lang } from '../i18n'
 import { Icon } from './Icon'
@@ -234,31 +233,32 @@ export function ConsoleModal({
  */
 export function VcSendModal({
   doc,
-  path,
+  error: sendError,
   onClose,
-  onSent,
+  onSend,
 }: {
   doc: VcReportDocument
-  path: string
+  /** Error of the last send (the page sends, and shows the animation meanwhile). */
+  error: unknown
   onClose: () => void
-  onSent: (up: ConsoleUpload) => void
+  onSend: (choice: ConsoleOrigin) => void
 }) {
   const t = useT()
   const [address, setAddress] = useState(savedAddress)
   const [games, setGames] = useState<ConsoleGame[] | null>(null)
   const [choice, setChoice] = useState<ConsoleOrigin | null>(null)
-  const [busy, setBusy] = useState<'list' | 'send' | null>(null)
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
-  const [sent, setSent] = useState<ConsoleUpload | null>(null)
 
   const fits = games?.filter((g) => g.backups.length > 0 && vcCompatible(g, doc)) ?? []
   const others = games?.filter((g) => !fits.includes(g)) ?? []
   const picked = fits.find((g) => g.folder === choice?.folder)
   const langDiffers =
     picked?.language != null && picked.language !== 'ja' && picked.language !== doc.transferLanguage
+  const shownError = error ?? sendError
 
   const connect = async () => {
-    setBusy('list')
+    setBusy(true)
     setError(null)
     setGames(null)
     setChoice(null)
@@ -277,22 +277,7 @@ export function VcSendModal({
     } catch (e) {
       setError(e)
     } finally {
-      setBusy(null)
-    }
-  }
-
-  const send = async () => {
-    if (!choice) return
-    setBusy('send')
-    setError(null)
-    try {
-      const up = await api.consoleUploadVc(choice, path, doc.transferGame, doc.transferLanguage)
-      setSent(up)
-      onSent(up)
-    } catch (e) {
-      setError(e)
-    } finally {
-      setBusy(null)
+      setBusy(false)
     }
   }
 
@@ -301,68 +286,47 @@ export function VcSendModal({
       title={t.vc.sendTitle}
       onClose={busy ? undefined : onClose}
       footer={
-        sent ? (
-          <Button variant="primary" onClick={onClose}>
-            {t.common.close}
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
+            {t.common.cancel}
           </Button>
-        ) : (
-          <>
-            <Button variant="ghost" onClick={onClose} disabled={!!busy}>
-              {t.common.cancel}
-            </Button>
-            <Button variant="primary" onClick={() => void send()} disabled={!choice || !!busy}>
-              {busy === 'send' ? <Spinner /> : <Icon name="arrow-right" size={16} strokeWidth={2.4} />}
-              {t.vc.sendButton}
-            </Button>
-          </>
-        )
+          <Button variant="primary" onClick={() => choice && onSend(choice)} disabled={!choice || busy}>
+            <Icon name="arrow-right" size={16} strokeWidth={2.4} />
+            {t.vc.sendButton}
+          </Button>
+        </>
       }
     >
       <div className="space-y-4">
-        {sent ? (
-          <Alert tone="ok">
-            <Rich code="text-accent" text={t.vc.sent(sent.backup)} />
+        <p className="text-[13px] leading-relaxed text-ink-200">
+          <Rich text={t.vc.sendIntro} />
+        </p>
+        <AddressForm address={address} setAddress={setAddress} busy={busy} onConnect={() => void connect()} />
+        {shownError != null && <Alert tone="bad">{errorMessage(shownError, t)}</Alert>}
+        {games && fits.length === 0 && <Alert tone="warn">{t.vc.sendNone}</Alert>}
+        {fits.map((g) => (
+          <GameBackups
+            key={g.folder}
+            g={g}
+            choice={choice}
+            onPick={(b) =>
+              setChoice({ address: address.trim(), folder: g.folder, backup: b.name, file: b.file })
+            }
+          />
+        ))}
+        {langDiffers && (
+          <Alert tone="warn">
+            {t.vc.langMismatch(langName(picked.language ?? undefined), langName(doc.transferLanguage))}
           </Alert>
-        ) : (
-          <>
-            <p className="text-[13px] leading-relaxed text-ink-200">
-              <Rich text={t.vc.sendIntro} />
-            </p>
-            <AddressForm
-              address={address}
-              setAddress={setAddress}
-              busy={!!busy}
-              onConnect={() => void connect()}
-            />
-            {error != null && <Alert tone="bad">{errorMessage(error, t)}</Alert>}
-            {games && fits.length === 0 && <Alert tone="warn">{t.vc.sendNone}</Alert>}
-            {fits.map((g) => (
-              <GameBackups
-                key={g.folder}
-                g={g}
-                choice={choice}
-                onPick={(b) =>
-                  setChoice({ address: address.trim(), folder: g.folder, backup: b.name, file: b.file })
-                }
-              />
-            ))}
-            {langDiffers && (
-              <Alert tone="warn">
-                {t.vc.langMismatch(langName(picked.language ?? undefined), langName(doc.transferLanguage))}
-              </Alert>
+        )}
+        {others.length > 0 && (
+          <p className="text-[12px] text-ink-300">
+            {t.vc.incompatible(
+              others
+                .map((g) => `${t.console.game(gameName(t, g.game))} (${langName(g.language ?? undefined)})`)
+                .join(', '),
             )}
-            {others.length > 0 && (
-              <p className="text-[12px] text-ink-300">
-                {t.vc.incompatible(
-                  others
-                    .map(
-                      (g) => `${t.console.game(gameName(t, g.game))} (${langName(g.language ?? undefined)})`,
-                    )
-                    .join(', '),
-                )}
-              </p>
-            )}
-          </>
+          </p>
         )}
       </div>
     </Modal>
