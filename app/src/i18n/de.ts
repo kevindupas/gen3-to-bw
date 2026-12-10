@@ -527,7 +527,7 @@ const de: Dict = {
       'Spiel diesen Spielstand mit Checkpoint ein (Restore) und starte das Spiel einmal zur Kontrolle.',
       'Leg im Spiel die zu sendenden Pokémon in Box 1 und speichere.',
       'Starte Poké Transporter: Er sendet Box 1 an die Pokémon Bank.',
-      'Hol sie in der Pokémon Bank in Sonne, Mond, Ultrasonne oder Ultramond ab und schick sie dann nach HOME.',
+      'Schick sie aus der Pokémon Bank direkt nach Pokémon HOME.',
     ],
     oneWay: 'Ohne Rückweg: Einmal gesendet, kehren die Pokémon nie ins Game-Boy-Spiel zurück.',
     checked: (game: string, trainer: string) => `${game}-Spielstand von ${trainer} geprüft.`,

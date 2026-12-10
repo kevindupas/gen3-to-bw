@@ -542,7 +542,7 @@ const es: Dict = {
       'Pon esta partida con Checkpoint (Restore) y abre el juego una vez para comprobarla.',
       'En el juego, pon en la caja 1 los Pokémon que quieres enviar y guarda.',
       'Abre Poké Transporter: envía la caja 1 a Pokémon Bank.',
-      'En Pokémon Bank, sácalos en Sol, Luna, Ultrasol o Ultraluna, y luego envíalos a HOME.',
+      'Desde Pokémon Bank, envíalos directamente a Pokémon HOME.',
     ],
     oneWay: 'Sin vuelta atrás: una vez enviados, los Pokémon nunca vuelven al juego de Game Boy.',
     checked: (game: string, trainer: string) => `Partida de ${game} de ${trainer} comprobada.`,

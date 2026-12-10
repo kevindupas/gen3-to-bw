@@ -526,7 +526,7 @@ const fr: Dict = {
       'Mets-y cette save avec Checkpoint (Restore), puis lance le jeu une fois pour vérifier.',
       'Dans le jeu, mets les Pokémon à envoyer dans la boîte 1 et sauvegarde.',
       'Lance Poké Transporter : il envoie la boîte 1 vers Pokémon Bank.',
-      'Dans Pokémon Bank, récupère-les dans Soleil, Lune, Ultra-Soleil ou Ultra-Lune, puis envoie-les dans HOME.',
+      'Depuis Pokémon Bank, envoie-les directement dans Pokémon HOME.',
     ],
     oneWay: 'Sans retour : une fois envoyés, les Pokémon ne reviennent jamais dans le jeu Game Boy.',
     checked: (game: string, trainer: string) => `Save ${game} de ${trainer} vérifiée.`,

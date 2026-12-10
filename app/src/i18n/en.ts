@@ -540,7 +540,7 @@ const en = {
       'Put this save in it with Checkpoint (Restore), then start the game once to check it.',
       'In the game, put the Pokémon to send in box 1 and save.',
       'Start Poké Transporter: it sends box 1 to Pokémon Bank.',
-      'In Pokémon Bank, take them out in Sun, Moon, Ultra Sun or Ultra Moon, then send them to HOME.',
+      'From Pokémon Bank, send them straight to Pokémon HOME.',
     ],
     oneWay: 'One way: once sent, the Pokémon can never go back to the Game Boy game.',
     checked: (game: string, trainer: string) => `${game} save of ${trainer} checked.`,

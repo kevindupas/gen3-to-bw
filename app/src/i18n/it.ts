@@ -546,7 +546,7 @@ const it: Dict = {
       'Mettici questo salvataggio con Checkpoint (Restore), poi avvia il gioco una volta per controllarlo.',
       'Nel gioco, metti nel box 1 i Pokémon da inviare e salva.',
       'Avvia Poké Transporter: invia il box 1 alla Banca Pokémon.',
-      'Nella Banca Pokémon, ritirali in Sole, Luna, Ultrasole o Ultraluna, poi inviali a HOME.',
+      'Dalla Banca Pokémon, inviali direttamente a Pokémon HOME.',
     ],
     oneWay: 'Senza ritorno: una volta inviati, i Pokémon non tornano mai nel gioco Game Boy.',
     checked: (game: string, trainer: string) => `Salvataggio ${game} di ${trainer} controllato.`,
