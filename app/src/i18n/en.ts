@@ -10,7 +10,8 @@ const n = numbers('en')
 const pl = (x: number, one: string, many: string) => (x === 1 ? one : many)
 /** Values sent with an error by the Rust side. */
 export type ErrorParams = Record<string, string>
-const which = (p: ErrorParams) => (p.save === 'gen3' ? 'Gen 3 save' : 'Black/White save')
+const which = (p: ErrorParams) =>
+  p.save === 'gen3' ? 'Gen 3 save' : p.save === 'gb' ? 'Gen 1/2 save' : 'Black/White save'
 
 const en = {
   common: {
@@ -45,6 +46,16 @@ const en = {
     W: { name: 'White' },
     B2: { name: 'Black 2' },
     W2: { name: 'White 2' },
+    RD: { name: 'Red' },
+    GN: { name: 'Green' },
+    BU: { name: 'Blue' },
+    YW: { name: 'Yellow' },
+    RB: { name: 'Red/Blue' },
+    RBY: { name: 'Red/Blue' },
+    GD: { name: 'Gold' },
+    SI: { name: 'Silver' },
+    GS: { name: 'Gold/Silver' },
+    C: { name: 'Crystal' },
   },
 
   busy: {
@@ -88,6 +99,7 @@ const en = {
   nav: {
     transfer: 'Transfer',
     plugins: 'Plugins',
+    vc: 'Gen 1/2',
     report: 'Report',
     help: 'Help',
     settings: 'Settings',
@@ -500,6 +512,39 @@ const en = {
     fileName: 'pokehop-report.md',
     saved: (path: string) => `Report saved: ${path}`,
     loading: 'Loading the report…',
+  },
+
+  vc: {
+    title: 'Gen 1/2 → Virtual Console',
+    hint: 'Red, Blue, Yellow, Gold, Silver, Crystal (from the cartridge or the 3DS Virtual Console)',
+    drop: 'Drop your Gen 1/2 save here',
+    pick: 'Pick the save',
+    change: 'Change',
+    recheck: 'Check again',
+    checking: 'Checking the save…',
+    readOnly: 'Read only: your save is never changed. A dated copy is made before each check.',
+    origin: (game: string, language: string) => `Poké Transporter will write: ${game}, ${language}`,
+    languageGuessed: 'Language guessed from the Pokémon names.',
+    box1: 'Box 1: sent by Poké Transporter',
+    box1Empty: 'Box 1 is empty. In the game, put the Pokémon to send in box 1, save, then check again.',
+    others: 'Other boxes and party: not sent',
+    othersHint: 'To send them too: move them to box 1 in the game, save, then check again.',
+    ready: (x: number) => `${n(x)} ready`,
+    toFix: (x: number) => `${n(x)} to fix`,
+    nature: (x: string) => `${x} nature`,
+    hidden: 'Hidden Ability',
+    ivs: (x: number) => `${x} perfect IVs or more`,
+    routeTitle: 'THE ROUTE',
+    route: [
+      'Install the Virtual Console version of the game on the 3DS (same game, same language).',
+      'Put this save in it with Checkpoint (Restore), then start the game once to check it.',
+      'In the game, put the Pokémon to send in box 1 and save.',
+      'Start Poké Transporter: it sends box 1 to Pokémon Bank.',
+      'In Pokémon Bank, take them out in Sun, Moon, Ultra Sun or Ultra Moon, then send them to HOME.',
+    ],
+    oneWay: 'One way: once sent, the Pokémon can never go back to the Game Boy game.',
+    checked: (game: string, trainer: string) => `${game} save of ${trainer} checked.`,
+    fileFilter: 'Saves',
   },
 
   plugins: {

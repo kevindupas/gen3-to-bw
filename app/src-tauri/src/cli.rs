@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 use crate::model::{
     AppError, ErrorDocument, ErrorKey, MonFix, ReportDocument, SCHEMA_VERSION, SavesInput,
+    VcReportDocument,
 };
 
 pub const SIDECAR: &str = "pokehop-cli";
@@ -116,10 +117,10 @@ pub fn check_lang(lang: &str) -> Result<&'static str, AppError> {
 /// A save must exist, be a file, and not exceed 1 MB (a DS save is 512 KB).
 /// `save`: `gen3` or `bw`, so that the front end can name it.
 fn check_save_path(p: &str, save: &str) -> Result<PathBuf, AppError> {
-    let what = if save == "gen3" {
-        "Gen 3 save"
-    } else {
-        "Black/White save"
+    let what = match save {
+        "gen3" => "Gen 3 save",
+        "gb" => "Gen 1/2 save",
+        _ => "Black/White save",
     };
     let err = |kind: &str, key: ErrorKey, message: String| {
         AppError::keyed(kind, key, &[("save", &save), ("path", &p)], message)
@@ -272,6 +273,22 @@ pub fn list_args(saves: &SavesInput, dirs: &Workdirs, lang: &str) -> Result<Vec<
     Ok(args)
 }
 
+/// `vc` mode: one Gen 1/2 save, read only (only the backup is written).
+pub fn vc_args(save: &str, dirs: &Workdirs, lang: &str) -> Result<Vec<String>, AppError> {
+    let lang = check_lang(lang)?;
+    let path = check_save_path(save, "gb")?;
+    Ok(vec![
+        "vc".to_string(),
+        "--save".to_string(),
+        path.to_string_lossy().into_owned(),
+        "--backups".to_string(),
+        dirs.backups.to_string_lossy().into_owned(),
+        "--lang".to_string(),
+        lang.to_string(),
+        "--json".to_string(),
+    ])
+}
+
 /// `selection`: JSON file already written by the caller (see [`write_selection`]).
 pub fn plan_args(
     saves: &SavesInput,
@@ -413,6 +430,27 @@ pub fn parse_output(
     stdout: &str,
     stderr: &str,
 ) -> Result<ReportDocument, AppError> {
+    parse_json(code, stdout, stderr, |d: &ReportDocument| d.schema_version)
+}
+
+/// Output of the `vc` mode.
+pub fn parse_vc_output(
+    code: Option<i32>,
+    stdout: &str,
+    stderr: &str,
+) -> Result<VcReportDocument, AppError> {
+    parse_json(code, stdout, stderr, |d: &VcReportDocument| {
+        d.schema_version
+    })
+}
+
+/// JSON document on stdout, or the CLI error (exit codes 1 and 2), with the schema version checked.
+fn parse_json<T: serde::de::DeserializeOwned>(
+    code: Option<i32>,
+    stdout: &str,
+    stderr: &str,
+    schema: impl Fn(&T) -> u32,
+) -> Result<T, AppError> {
     let text = stdout.trim();
     if text.is_empty() {
         let detail = stderr.trim();
@@ -435,7 +473,7 @@ pub fn parse_output(
         })?;
         return Err(AppError::new(&err.error, err.message));
     }
-    let doc: ReportDocument = serde_json::from_str(text).map_err(|e| {
+    let doc: T = serde_json::from_str(text).map_err(|e| {
         AppError::keyed(
             "json",
             ErrorKey::CliOutputUnreadable,
@@ -443,8 +481,8 @@ pub fn parse_output(
             format!("The CLI output can't be read: {e}"),
         )
     })?;
-    if doc.schema_version != SCHEMA_VERSION {
-        let found = doc.schema_version;
+    if schema(&doc) != SCHEMA_VERSION {
+        let found = schema(&doc);
         return Err(AppError::keyed(
             "json",
             ErrorKey::SchemaMismatch,
@@ -752,5 +790,71 @@ mod tests {
         fixes.remove("not an id");
         fixes.get_mut("E:1:2").unwrap().replacement = Some(999);
         assert!(write_selection(&dir, None, &fixes).is_err());
+    }
+
+    #[test]
+    fn parse_vc_fixture() {
+        let doc = parse_vc_output(Some(0), &fixture("vc.json"), "").unwrap();
+        assert_eq!(doc.save.kind, "gen2");
+        assert_eq!(doc.transfer_game, "C");
+        assert_eq!(doc.summary.box1_total, 3);
+        let refused: Vec<_> = doc
+            .mons
+            .iter()
+            .filter(|m| m.status == MonStatus::Refused)
+            .collect();
+        assert_eq!(refused.len(), 1);
+        assert_eq!(refused[0].reasons[0].code, "held_item");
+        assert!(refused[0].in_box1);
+        let party = doc
+            .mons
+            .iter()
+            .find(|m| m.source.location == "party")
+            .unwrap();
+        assert!(!party.in_box1);
+        assert!(party.transported.as_ref().unwrap().hidden_ability);
+    }
+
+    #[test]
+    fn parse_vc_error() {
+        let err = parse_vc_output(Some(1), &fixture("error.json"), "").unwrap_err();
+        assert_eq!(err.kind, "error");
+    }
+
+    #[test]
+    fn vc_args_read_only() {
+        let save = temp_save("Crystal.sav");
+        let args = vc_args(&save, &dirs(), "fr").unwrap();
+        assert_eq!(
+            args,
+            [
+                "vc",
+                "--save",
+                save.as_str(),
+                "--backups",
+                "/tmp/g3bw/backups",
+                "--lang",
+                "fr",
+                "--json"
+            ]
+        );
+        // Never anything that writes a save.
+        assert!(
+            !args
+                .iter()
+                .any(|a| a == "apply" || a == "--yes" || a == "--output")
+        );
+    }
+
+    #[test]
+    fn vc_args_checks_the_path_and_language() {
+        let err = vc_args("Crystal.sav", &dirs(), "fr").unwrap_err();
+        assert_eq!(err.key, Some(ErrorKey::SavePathNotAbsolute));
+        assert_eq!(err.params["save"], "gb");
+        let save = temp_save("Gold.sav");
+        assert_eq!(
+            vc_args(&save, &dirs(), "xx").unwrap_err().key,
+            Some(ErrorKey::UnknownLanguage)
+        );
     }
 }

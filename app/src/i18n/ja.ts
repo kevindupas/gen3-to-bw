@@ -3,7 +3,11 @@ import { numbers } from './lang'
 
 const n = numbers('ja')
 const which = (p: ErrorParams) =>
-  p.save === 'gen3' ? '第3世代のセーブデータ' : 'ブラック・ホワイトのセーブデータ'
+  p.save === 'gen3'
+    ? '第3世代のセーブデータ'
+    : p.save === 'gb'
+      ? '第1・第2世代のセーブデータ'
+      : 'ブラック・ホワイトのセーブデータ'
 
 const ja: Dict = {
   common: {
@@ -37,6 +41,16 @@ const ja: Dict = {
     W: { name: 'ホワイト' },
     B2: { name: 'ブラック2' },
     W2: { name: 'ホワイト2' },
+    RD: { name: '赤' },
+    GN: { name: '緑' },
+    BU: { name: '青' },
+    YW: { name: 'ピカチュウ' },
+    RB: { name: '赤／青' },
+    RBY: { name: '赤／青' },
+    GD: { name: '金' },
+    SI: { name: '銀' },
+    GS: { name: '金／銀' },
+    C: { name: 'クリスタル' },
   },
 
   busy: {
@@ -68,6 +82,7 @@ const ja: Dict = {
   nav: {
     transfer: '転送',
     plugins: 'プラグイン',
+    vc: '第1・2世代',
     report: 'レポート',
     help: 'ヘルプ',
     settings: '設定',
@@ -479,6 +494,40 @@ const ja: Dict = {
     fileName: 'report-pokehop.md',
     saved: (path) => `レポートを保存しました：${path}`,
     loading: 'レポートを読み込んでいます…',
+  },
+
+  vc: {
+    title: '第1・2世代 → バーチャルコンソール',
+    hint: '赤・青・ピカチュウ・金・銀・クリスタル（カートリッジまたは3DSのバーチャルコンソール）',
+    drop: '第1・2世代のセーブデータをここにドロップ',
+    pick: 'セーブデータを選ぶ',
+    change: '変更',
+    recheck: 'もう一度チェック',
+    checking: 'セーブデータをチェック中…',
+    readOnly: '読みこみのみ：セーブデータは変更しません。チェックのたびに日付つきのコピーを作ります。',
+    origin: (game: string, language: string) => `ポケムーバーが書きこむ内容：${game}、${language}`,
+    languageGuessed: 'ポケモンの名前から言語を推測しました。',
+    box1: 'ボックス1：ポケムーバーが送ります',
+    box1Empty:
+      'ボックス1が空です。ゲームで送りたいポケモンをボックス1に入れてレポートを書き、もう一度チェックしてください。',
+    others: 'ほかのボックスと手持ち：送られません',
+    othersHint: '送るには：ゲームでボックス1に移してレポートを書き、もう一度チェックしてください。',
+    ready: (x: number) => `準備OK ${n(x)}匹`,
+    toFix: (x: number) => `要修正 ${n(x)}匹`,
+    nature: (x: string) => `せいかく：${x}`,
+    hidden: '隠れ特性',
+    ivs: (x: number) => `個体値の最大が${x}つ以上`,
+    routeTitle: '手順',
+    route: [
+      '3DSにバーチャルコンソール版のゲームをインストールします（同じゲーム・同じ言語）。',
+      'Checkpointでこのセーブデータを入れて（Restore）、一度ゲームを起動して確認します。',
+      'ゲームで送りたいポケモンをボックス1に入れて、レポートを書きます。',
+      'ポケムーバーを起動すると、ボックス1がポケモンバンクに送られます。',
+      'ポケモンバンクから、サン・ムーン・ウルトラサン・ウルトラムーンで引き出し、HOMEに送ります。',
+    ],
+    oneWay: 'もとには戻せません：送ったポケモンは、ゲームボーイのゲームに二度と戻れません。',
+    checked: (game: string, trainer: string) => `${trainer}の${game}のセーブデータをチェックしました。`,
+    fileFilter: 'セーブデータ',
   },
 
   plugins: {

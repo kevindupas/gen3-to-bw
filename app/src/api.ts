@@ -5,6 +5,7 @@ import type { JournalInfo } from './bindings/JournalInfo'
 import type { ReportDocument } from './bindings/ReportDocument'
 import type { SavesInput } from './bindings/SavesInput'
 import type { TransferInput } from './bindings/TransferInput'
+import type { VcReportDocument } from './bindings/VcReportDocument'
 import type { Dict, Lang } from './i18n'
 
 /**
@@ -27,6 +28,8 @@ export const api = {
   // `keepReport`: the report of the last write stays in place (texts read again in another language).
   loadSaves: (saves: SavesInput, lang: Lang, keepReport = false) =>
     invoke<ReportDocument>('load_saves', { saves, lang, keepReport }),
+  /** Gen 1/2 save checked for Poké Transporter (read only). */
+  checkVc: (save: string, lang: Lang) => invoke<VcReportDocument>('check_vc', { save, lang }),
   plan: (input: TransferInput, lang: Lang, keepReport = false) =>
     invoke<ReportDocument>('plan', { input, lang, keepReport }),
   apply: (input: TransferInput, output: string, lang: Lang) =>

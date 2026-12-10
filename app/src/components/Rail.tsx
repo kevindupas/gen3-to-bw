@@ -2,7 +2,7 @@ import { useT } from '../i18n'
 import { Icon, type IconName } from './Icon'
 import { Logo } from './Logo'
 
-export type Page = 'transfer' | 'plugins' | 'report'
+export type Page = 'transfer' | 'vc' | 'plugins' | 'report'
 
 /** Icon rail (global actions), like the sidebar of a desktop app. */
 export function Rail({
@@ -31,6 +31,7 @@ export function Rail({
           active={page === 'transfer'}
           onClick={() => onPage('transfer')}
         />
+        <RailItem icon="gameboy" label={t.vc} active={page === 'vc'} onClick={() => onPage('vc')} />
         <RailItem
           icon="puzzle"
           label={t.plugins}

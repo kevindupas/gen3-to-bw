@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 /**
- * Drawn cartridges: drop areas (Saves screen) and transfer animation. Home-made, in flat colours: no
+ * Drawn cartridges: drop areas (Saves screen, Gen 1/2 page) and transfer animation. Home-made, in flat colours: no
  * official logos. When a file is dragged over the area (`active`), the fan opens.
  */
 
@@ -57,6 +57,50 @@ const BLACK: Shell = {
 }
 const WHITE: Shell = { ...BLACK, label: '#f2f4f8', art: '#c5ccd9', artLight: '#14161b' }
 
+// Game Boy cartridges: grey shell for Gen 1, coloured shells for Gen 2 (Game Boy Color).
+const GB_GREY = { body: '#a7a9b3', light: '#c9cbd3', dark: '#6c6f7a' }
+const GB_RED: Shell = { ...GB_GREY, label: '#4d0f1b', art: '#e0445b', artLight: '#ff9aa9' }
+const GB_BLUE: Shell = { ...GB_GREY, label: '#0e2450', art: '#4a86e8', artLight: '#a9c9ff' }
+const GB_GREEN: Shell = { ...GB_GREY, label: '#083824', art: '#3cc07f', artLight: '#a6f0cb' }
+const GB_YELLOW: Shell = { ...GB_GREY, label: '#4a3900', art: '#f2c318', artLight: '#fff0a0' }
+const GB_GOLD: Shell = {
+  body: '#d6ad3c',
+  light: '#f0d27a',
+  dark: '#8f6d12',
+  label: '#3d2c00',
+  art: '#e8b923',
+  artLight: '#fff1b8',
+}
+const GB_SILVER: Shell = {
+  body: '#b9c0cc',
+  light: '#dde2ea',
+  dark: '#7b8392',
+  label: '#22262e',
+  art: '#aeb7c6',
+  artLight: '#ffffff',
+}
+const GB_CRYSTAL: Shell = {
+  body: '#5fb7df',
+  light: '#9fd8f2',
+  dark: '#2d7aa3',
+  label: '#0b2c40',
+  art: '#6fd0f5',
+  artLight: '#d9f6ff',
+}
+
+const GB_SHELLS: Record<string, Shell> = {
+  RD: GB_RED,
+  RB: GB_RED,
+  RBY: GB_RED,
+  GN: GB_GREEN,
+  BU: GB_BLUE,
+  YW: GB_YELLOW,
+  GD: GB_GOLD,
+  GS: GB_GOLD,
+  SI: GB_SILVER,
+  C: GB_CRYSTAL,
+}
+
 const SHELLS: Record<string, Shell> = {
   R: RUBY,
   S: SAPPHIRE,
@@ -73,6 +117,7 @@ const SHELLS: Record<string, Shell> = {
 
 /** Cartridge of a game (GBA or DS), centred on the origin of an SVG. */
 export function GameCart({ game }: { game: string }) {
+  if (GB_SHELLS[game]) return <GbCart c={GB_SHELLS[game]} />
   const c = SHELLS[game] ?? EMERALD
   return c === BLACK || c === WHITE ? <DsCard c={c} /> : <GbaCart c={c} />
 }
@@ -153,6 +198,48 @@ function GbaCart({ c }: { c: Shell }) {
       {/* Insertion arrow */}
       <path d="M65 77.5H75L70 82.5Z" fill={c.dark} />
     </g>
+  )
+}
+
+/** Game Boy cartridge, 90 × 100, centred on the origin: notched top right corner, big label. */
+function GbCart({ c }: { c: Shell }) {
+  return (
+    <g transform="translate(-45 -50)">
+      <path
+        d="M6 0H78L90 12V94Q90 100 84 100H6Q0 100 0 94V6Q0 0 6 0Z"
+        fill={c.body}
+        stroke={c.dark}
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path d="M6 2.5H77" stroke={c.light} strokeWidth="2" strokeLinecap="round" />
+      {/* Grip ridges at the top */}
+      <path d="M14 7H64M14 11H64" stroke={c.dark} strokeWidth="1.6" strokeLinecap="round" />
+      {/* Label */}
+      <rect x="9" y="18" width="72" height="64" rx="5" fill={c.dark} />
+      <rect x="11" y="20" width="68" height="60" rx="3.5" fill={c.label} />
+      <Ball c={c} x={45} y={49} r={18} top={c.art} bottom="#f2f4f8" />
+      <path d="M17 26H29M17 31H24M61 73H73" stroke={c.art} strokeWidth="2" strokeLinecap="round" />
+      {/* Insertion arrow */}
+      <path d="M40 87H50L45 93Z" fill={c.dark} />
+    </g>
+  )
+}
+
+/** Game Boy cartridges of the Gen 1/2 page (drop area): the fan opens when a file is dragged over it. */
+export function GbCartridges({ active }: { active: boolean }) {
+  return (
+    <svg viewBox="0 0 280 150" className="h-auto w-[280px] max-w-[80%] overflow-visible" aria-hidden="true">
+      <Place x={active ? 62 : 80} y={active ? 74 : 76} angle={active ? -18 : -12}>
+        <GbCart c={GB_RED} />
+      </Place>
+      <Place x={active ? 218 : 200} y={active ? 74 : 76} angle={active ? 18 : 12}>
+        <GbCart c={GB_GOLD} />
+      </Place>
+      <Place x={140} y={active ? 70 : 78} angle={0}>
+        <GbCart c={GB_CRYSTAL} />
+      </Place>
+    </svg>
   )
 }
 

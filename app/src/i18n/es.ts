@@ -4,7 +4,8 @@ import { numbers } from './lang'
 const n = numbers('es')
 const pl = (x: number, one: string, many: string) => (x === 1 ? one : many)
 const s = (x: number) => pl(x, '', 's')
-const which = (p: ErrorParams) => (p.save === 'gen3' ? 'Partida de Gen 3' : 'Partida de Negro/Blanco')
+const which = (p: ErrorParams) =>
+  p.save === 'gen3' ? 'Partida de Gen 3' : p.save === 'gb' ? 'Partida de Gen 1/2' : 'Partida de Negro/Blanco'
 
 const es: Dict = {
   common: {
@@ -38,6 +39,16 @@ const es: Dict = {
     W: { name: 'Blanco' },
     B2: { name: 'Negro 2' },
     W2: { name: 'Blanco 2' },
+    RD: { name: 'Rojo' },
+    GN: { name: 'Verde' },
+    BU: { name: 'Azul' },
+    YW: { name: 'Amarillo' },
+    RB: { name: 'Rojo/Azul' },
+    RBY: { name: 'Rojo/Azul' },
+    GD: { name: 'Oro' },
+    SI: { name: 'Plata' },
+    GS: { name: 'Oro/Plata' },
+    C: { name: 'Cristal' },
   },
 
   busy: {
@@ -85,6 +96,7 @@ const es: Dict = {
   nav: {
     transfer: 'Transferir',
     plugins: 'Plugins',
+    vc: 'Gen 1/2',
     report: 'Informe',
     help: 'Ayuda',
     settings: 'Ajustes',
@@ -500,6 +512,41 @@ const es: Dict = {
     fileName: 'informe-pokehop.md',
     saved: (path) => `Informe guardado: ${path}`,
     loading: 'Leyendo el informe…',
+  },
+
+  vc: {
+    title: 'Gen 1/2 → Consola Virtual',
+    hint: 'Rojo, Azul, Amarillo, Oro, Plata, Cristal (del cartucho o de la Consola Virtual de 3DS)',
+    drop: 'Suelta aquí tu partida de Gen 1/2',
+    pick: 'Elegir la partida',
+    change: 'Cambiar',
+    recheck: 'Volver a comprobar',
+    checking: 'Comprobando la partida…',
+    readOnly:
+      'Solo lectura: tu partida nunca se modifica. Antes de cada comprobación se hace una copia con fecha.',
+    origin: (game: string, language: string) => `Poké Transporter escribirá: ${game}, ${language}`,
+    languageGuessed: 'Idioma deducido de los nombres de los Pokémon.',
+    box1: 'Caja 1: la envía Poké Transporter',
+    box1Empty:
+      'La caja 1 está vacía. En el juego, pon en la caja 1 los Pokémon que quieres enviar, guarda y vuelve a comprobar.',
+    others: 'Otras cajas y equipo: no se envían',
+    othersHint: 'Para enviarlos también: muévelos a la caja 1 en el juego, guarda y vuelve a comprobar.',
+    ready: (x: number) => `${n(x)} ${pl(x, 'listo', 'listos')}`,
+    toFix: (x: number) => `${n(x)} por corregir`,
+    nature: (x: string) => `naturaleza ${x}`,
+    hidden: 'habilidad oculta',
+    ivs: (x: number) => `${x} IV perfectos o más`,
+    routeTitle: 'EL CAMINO',
+    route: [
+      'Instala la versión de Consola Virtual del juego en la 3DS (mismo juego, mismo idioma).',
+      'Pon esta partida con Checkpoint (Restore) y abre el juego una vez para comprobarla.',
+      'En el juego, pon en la caja 1 los Pokémon que quieres enviar y guarda.',
+      'Abre Poké Transporter: envía la caja 1 a Pokémon Bank.',
+      'En Pokémon Bank, sácalos en Sol, Luna, Ultrasol o Ultraluna, y luego envíalos a HOME.',
+    ],
+    oneWay: 'Sin vuelta atrás: una vez enviados, los Pokémon nunca vuelven al juego de Game Boy.',
+    checked: (game: string, trainer: string) => `Partida de ${game} de ${trainer} comprobada.`,
+    fileFilter: 'Partidas',
   },
 
   plugins: {

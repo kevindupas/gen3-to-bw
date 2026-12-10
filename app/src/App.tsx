@@ -14,6 +14,8 @@ import { PluginsScreen } from './screens/PluginsScreen'
 import { ReportScreen } from './screens/ReportScreen'
 import { SavesScreen } from './screens/SavesScreen'
 import { TransferScreen } from './screens/TransferScreen'
+import { VcScreen } from './screens/VcScreen'
+import { useVc } from './lib/vc'
 import { useAppState, type Screen } from './state'
 
 const STEPS: { id: Screen; icon: IconName }[] = [
@@ -29,6 +31,7 @@ export default function App() {
   const t = useT()
   const lang = useLang()
   const app = useAppState()
+  const vc = useVc(app.notify)
   const [screen, setScreen] = useState<Screen>(
     () => (import.meta.env.DEV && (import.meta.env.VITE_DEMO_SCREEN as Screen | undefined)) || 'saves',
   )
@@ -129,7 +132,7 @@ export default function App() {
           <header data-tauri-drag-region className="flex shrink-0 items-start justify-center gap-3 pb-3">
             {page !== 'transfer' ? (
               <div className="flex min-h-[46px] items-center text-[15px] font-semibold text-ink-100">
-                {page === 'plugins' ? t.nav.plugins : t.nav.report}
+                {page === 'plugins' ? t.nav.plugins : page === 'vc' ? t.vc.title : t.nav.report}
               </div>
             ) : (
               <nav className="flex items-center gap-0.5 rounded-2xl border border-ink-700 bg-ink-900/85 p-1">
@@ -188,6 +191,7 @@ export default function App() {
           )}
 
           <main className="@container min-h-0 flex-1 overflow-hidden rounded-2xl border border-ink-700 bg-ink-950/60">
+            {page === 'vc' && <VcScreen vc={vc} notify={app.notify} />}
             {page === 'plugins' && <PluginsScreen app={app} />}
             {page === 'report' && <ReportScreen notify={app.notify} dataLang={app.dataLang} />}
             {page === 'transfer' && screen === 'saves' && (

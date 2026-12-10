@@ -12,6 +12,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::classify_saves,
             commands::load_saves,
+            commands::check_vc,
             commands::plan,
             commands::apply,
             commands::default_output_path,

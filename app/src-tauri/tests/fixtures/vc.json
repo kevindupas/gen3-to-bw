@@ -1,0 +1,268 @@
+{
+  "schemaVersion": 2,
+  "mode": "vc",
+  "generatedAt": "2026-12-10T21:39:45.996056+01:00",
+  "save": {
+    "id": "Crystal",
+    "path": "/Users/me/saves/Crystal.sav",
+    "kind": "gen2",
+    "game": "C",
+    "gameName": "Crystal",
+    "gameAmbiguous": false,
+    "trainerName": "KEVIN",
+    "tid": 12345,
+    "sid": 0,
+    "language": "English",
+    "languageDetected": true,
+    "playTime": "0h00",
+    "pokemonCount": 4,
+    "checksumsValid": true,
+    "sha256": "473ce981d7ad3102ce9ea3790750a103e6297c1ae363d1cde9c9830d09f74a81",
+    "boxCount": 14,
+    "boxSlotCount": 20,
+    "boxNames": [
+      "Box 1",
+      "Box 2",
+      "Box 3",
+      "Box 4",
+      "Box 5",
+      "Box 6",
+      "Box 7",
+      "Box 8",
+      "Box 9",
+      "Box 10",
+      "Box 11",
+      "Box 12",
+      "Box 13",
+      "Box 14"
+    ],
+    "trainerGender": 0,
+    "money": 0,
+    "badges": 0,
+    "dexSeen": 4,
+    "dexCaught": 4,
+    "dexMax": 251,
+    "nationalDex": null,
+    "warnings": []
+  },
+  "transferGame": "C",
+  "transferGameName": "Crystal",
+  "mons": [
+    {
+      "id": "Crystal:party:1",
+      "source": {
+        "saveId": "Crystal",
+        "location": "party",
+        "box": null,
+        "slot": 1,
+        "id": "Crystal:party:1"
+      },
+      "info": {
+        "species": 158,
+        "speciesName": "Totodile",
+        "nickname": "TOTODILE",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Hardy",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 10,
+            "name": "Scratch"
+          },
+          {
+            "id": 43,
+            "name": "Leer"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 0,
+        "pid": 0,
+        "originGame": "GSC",
+        "language": "English"
+      },
+      "status": "ok",
+      "reasons": [],
+      "inBox1": false,
+      "transported": {
+        "speciesName": "Totodile",
+        "level": 5,
+        "nature": "Timid",
+        "ability": "Sheer Force",
+        "hiddenAbility": true,
+        "isShiny": false,
+        "guaranteedPerfectIvs": 3
+      }
+    },
+    {
+      "id": "Crystal:1:1",
+      "source": {
+        "saveId": "Crystal",
+        "location": "box",
+        "box": 1,
+        "slot": 1,
+        "id": "Crystal:1:1"
+      },
+      "info": {
+        "species": 172,
+        "speciesName": "Pichu",
+        "nickname": "PICHU",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Hardy",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 84,
+            "name": "Thunder Shock"
+          },
+          {
+            "id": 204,
+            "name": "Charm"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 0,
+        "pid": 0,
+        "originGame": "GSC",
+        "language": "English"
+      },
+      "status": "ok",
+      "reasons": [],
+      "inBox1": true,
+      "transported": {
+        "speciesName": "Pichu",
+        "level": 5,
+        "nature": "Hardy",
+        "ability": "Lightning Rod",
+        "hiddenAbility": true,
+        "isShiny": false,
+        "guaranteedPerfectIvs": 3
+      }
+    },
+    {
+      "id": "Crystal:1:2",
+      "source": {
+        "saveId": "Crystal",
+        "location": "box",
+        "box": 1,
+        "slot": 2,
+        "id": "Crystal:1:2"
+      },
+      "info": {
+        "species": 152,
+        "speciesName": "Chikorita",
+        "nickname": "CHIKORITA",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Hardy",
+        "isShiny": false,
+        "heldItemId": 0,
+        "heldItem": null,
+        "moves": [
+          {
+            "id": 33,
+            "name": "Tackle"
+          },
+          {
+            "id": 45,
+            "name": "Growl"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 0,
+        "pid": 0,
+        "originGame": "GSC",
+        "language": "English"
+      },
+      "status": "ok",
+      "reasons": [],
+      "inBox1": true,
+      "transported": {
+        "speciesName": "Chikorita",
+        "level": 5,
+        "nature": "Timid",
+        "ability": "Leaf Guard",
+        "hiddenAbility": true,
+        "isShiny": false,
+        "guaranteedPerfectIvs": 3
+      }
+    },
+    {
+      "id": "Crystal:1:3",
+      "source": {
+        "saveId": "Crystal",
+        "location": "box",
+        "box": 1,
+        "slot": 3,
+        "id": "Crystal:1:3"
+      },
+      "info": {
+        "species": 161,
+        "speciesName": "Sentret",
+        "nickname": "SENTRET",
+        "isNicknamed": false,
+        "isEgg": false,
+        "level": 5,
+        "nature": "Hardy",
+        "isShiny": false,
+        "heldItemId": 173,
+        "heldItem": "Berry",
+        "moves": [
+          {
+            "id": 33,
+            "name": "Tackle"
+          },
+          {
+            "id": 111,
+            "name": "Defense Curl"
+          }
+        ],
+        "otName": "KEVIN",
+        "tid": 12345,
+        "sid": 0,
+        "pid": 0,
+        "originGame": "GSC",
+        "language": "English"
+      },
+      "status": "refused",
+      "reasons": [
+        {
+          "code": "held_item",
+          "message": "Holds an item (Berry): Poké Transporter refuses Pokémon holding an item. Take it back in the game first.",
+          "details": null
+        }
+      ],
+      "inBox1": true,
+      "transported": {
+        "speciesName": "Sentret",
+        "level": 5,
+        "nature": "Hardy",
+        "ability": "Frisk",
+        "hiddenAbility": true,
+        "isShiny": false,
+        "guaranteedPerfectIvs": 3
+      }
+    }
+  ],
+  "summary": {
+    "total": 4,
+    "ok": 3,
+    "refused": 1,
+    "box1Total": 3,
+    "box1Ok": 2,
+    "box1Refused": 1
+  },
+  "warnings": [],
+  "backupDir": "/Users/me/Documents/PokeHop/backups/20261210-120000"
+}

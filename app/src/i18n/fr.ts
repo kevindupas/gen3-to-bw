@@ -4,7 +4,8 @@ import { numbers } from './lang'
 const n = numbers('fr')
 const pl = (x: number, one: string, many: string) => (x > 1 ? many : one)
 const s = (x: number) => pl(x, '', 's')
-const which = (p: ErrorParams) => (p.save === 'gen3' ? 'Save 3G' : 'Save Noir/Blanc')
+const which = (p: ErrorParams) =>
+  p.save === 'gen3' ? 'Save 3G' : p.save === 'gb' ? 'Save 1G/2G' : 'Save Noir/Blanc'
 
 const fr: Dict = {
   common: {
@@ -38,6 +39,16 @@ const fr: Dict = {
     W: { name: 'Blanc' },
     B2: { name: 'Noir 2' },
     W2: { name: 'Blanc 2' },
+    RD: { name: 'Rouge' },
+    GN: { name: 'Vert' },
+    BU: { name: 'Bleu' },
+    YW: { name: 'Jaune' },
+    RB: { name: 'Rouge/Bleu' },
+    RBY: { name: 'Rouge/Bleu' },
+    GD: { name: 'Or' },
+    SI: { name: 'Argent' },
+    GS: { name: 'Or/Argent' },
+    C: { name: 'Cristal' },
   },
 
   busy: {
@@ -77,6 +88,7 @@ const fr: Dict = {
   nav: {
     transfer: 'Transfert',
     plugins: 'Plugins',
+    vc: '1G/2G',
     report: 'Rapport',
     help: 'Aide',
     settings: 'Réglages',
@@ -484,6 +496,41 @@ const fr: Dict = {
     fileName: 'rapport-pokehop.md',
     saved: (path) => `Rapport enregistré : ${path}`,
     loading: 'Lecture du rapport…',
+  },
+
+  vc: {
+    title: '1G/2G → Console virtuelle',
+    hint: 'Rouge, Bleu, Jaune, Or, Argent, Cristal (cartouche ou Console virtuelle de la 3DS)',
+    drop: 'Dépose ta save 1G/2G ici',
+    pick: 'Choisir la save',
+    change: 'Changer',
+    recheck: 'Revérifier',
+    checking: 'Vérification de la save…',
+    readOnly:
+      'Lecture seule : ta save n’est jamais modifiée. Une copie datée est faite avant chaque vérification.',
+    origin: (game: string, language: string) => `Poké Transporter écrira : ${game}, ${language}`,
+    languageGuessed: 'Langue devinée d’après les noms des Pokémon.',
+    box1: 'Boîte 1 : envoyée par Poké Transporter',
+    box1Empty:
+      'La boîte 1 est vide. Dans le jeu, mets les Pokémon à envoyer dans la boîte 1, sauvegarde, puis revérifie.',
+    others: 'Autres boîtes et équipe : non envoyés',
+    othersHint: 'Pour les envoyer aussi : mets-les dans la boîte 1 dans le jeu, sauvegarde, puis revérifie.',
+    ready: (x: number) => `${n(x)} ${pl(x, 'prêt', 'prêts')}`,
+    toFix: (x: number) => `${n(x)} à corriger`,
+    nature: (x: string) => `nature ${x}`,
+    hidden: 'talent caché',
+    ivs: (x: number) => `${x} IV parfaits ou plus`,
+    routeTitle: 'LE TRAJET',
+    route: [
+      'Installe la version Console virtuelle du jeu sur la 3DS (même jeu, même langue).',
+      'Mets-y cette save avec Checkpoint (Restore), puis lance le jeu une fois pour vérifier.',
+      'Dans le jeu, mets les Pokémon à envoyer dans la boîte 1 et sauvegarde.',
+      'Lance Poké Transporter : il envoie la boîte 1 vers Pokémon Bank.',
+      'Dans Pokémon Bank, récupère-les dans Soleil, Lune, Ultra-Soleil ou Ultra-Lune, puis envoie-les dans HOME.',
+    ],
+    oneWay: 'Sans retour : une fois envoyés, les Pokémon ne reviennent jamais dans le jeu Game Boy.',
+    checked: (game: string, trainer: string) => `Save ${game} de ${trainer} vérifiée.`,
+    fileFilter: 'Saves',
   },
 
   plugins: {

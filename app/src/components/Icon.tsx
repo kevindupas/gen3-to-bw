@@ -31,6 +31,7 @@ export type IconName =
   | 'shield'
   | 'sd'
   | 'gamepad'
+  | 'gameboy'
   | 'box'
   | 'bag'
   | 'cloud'
@@ -41,6 +42,15 @@ export type IconName =
   | 'pokeball'
 
 const PATHS: Record<IconName, React.ReactNode> = {
+  gameboy: (
+    <>
+      <rect x="5.5" y="2.5" width="13" height="19" rx="2" />
+      <rect x="8" y="5" width="8" height="6.5" rx="1" />
+      <path d="M8.6 15.4v2.6M7.3 16.7h2.6" />
+      <circle cx="15.6" cy="15.6" r=".9" fill="currentColor" />
+      <circle cx="13.9" cy="17.6" r=".9" fill="currentColor" />
+    </>
+  ),
   shield: (
     <>
       <path d="M12 3.5l7 2.6v5.6c0 4.4-3 7.6-7 8.8-4-1.2-7-4.4-7-8.8V6.1z" />

@@ -3,7 +3,8 @@ import { numbers } from './lang'
 
 const n = numbers('de')
 const pl = (x: number, one: string, many: string) => (x === 1 ? one : many)
-const which = (p: ErrorParams) => (p.save === 'gen3' ? 'Gen-3-Spielstand' : 'Schwarz/Weiß-Spielstand')
+const which = (p: ErrorParams) =>
+  p.save === 'gen3' ? 'Gen-3-Spielstand' : p.save === 'gb' ? 'Gen-1/2-Spielstand' : 'Schwarz/Weiß-Spielstand'
 
 const de: Dict = {
   common: {
@@ -37,6 +38,16 @@ const de: Dict = {
     W: { name: 'Weiß' },
     B2: { name: 'Schwarz 2' },
     W2: { name: 'Weiß 2' },
+    RD: { name: 'Rot' },
+    GN: { name: 'Grün' },
+    BU: { name: 'Blau' },
+    YW: { name: 'Gelb' },
+    RB: { name: 'Rot/Blau' },
+    RBY: { name: 'Rot/Blau' },
+    GD: { name: 'Gold' },
+    SI: { name: 'Silber' },
+    GS: { name: 'Gold/Silber' },
+    C: { name: 'Kristall' },
   },
 
   busy: {
@@ -72,6 +83,7 @@ const de: Dict = {
   nav: {
     transfer: 'Transfer',
     plugins: 'Plugins',
+    vc: 'Gen 1/2',
     report: 'Bericht',
     help: 'Hilfe',
     settings: 'Optionen',
@@ -486,6 +498,40 @@ const de: Dict = {
     fileName: 'bericht-pokehop.md',
     saved: (path) => `Bericht gespeichert: ${path}`,
     loading: 'Bericht wird gelesen…',
+  },
+
+  vc: {
+    title: 'Gen 1/2 → Virtual Console',
+    hint: 'Rot, Blau, Gelb, Gold, Silber, Kristall (vom Modul oder von der Virtual Console des 3DS)',
+    drop: 'Leg deinen Gen-1/2-Spielstand hier ab',
+    pick: 'Spielstand wählen',
+    change: 'Ändern',
+    recheck: 'Erneut prüfen',
+    checking: 'Spielstand wird geprüft …',
+    readOnly:
+      'Nur lesen: Dein Spielstand wird nie verändert. Vor jeder Prüfung wird eine datierte Kopie angelegt.',
+    origin: (game: string, language: string) => `Poké Transporter trägt ein: ${game}, ${language}`,
+    languageGuessed: 'Sprache anhand der Pokémon-Namen erraten.',
+    box1: 'Box 1: wird von Poké Transporter gesendet',
+    box1Empty: 'Box 1 ist leer. Leg im Spiel die zu sendenden Pokémon in Box 1, speichere und prüfe erneut.',
+    others: 'Andere Boxen und Team: werden nicht gesendet',
+    othersHint: 'Um sie auch zu senden: Verschieb sie im Spiel in Box 1, speichere und prüfe erneut.',
+    ready: (x: number) => `${n(x)} bereit`,
+    toFix: (x: number) => `${n(x)} zu korrigieren`,
+    nature: (x: string) => `Wesen ${x}`,
+    hidden: 'versteckte Fähigkeit',
+    ivs: (x: number) => `mindestens ${x} perfekte IS-Werte`,
+    routeTitle: 'DER WEG',
+    route: [
+      'Installiere die Virtual-Console-Version des Spiels auf dem 3DS (gleiches Spiel, gleiche Sprache).',
+      'Spiel diesen Spielstand mit Checkpoint ein (Restore) und starte das Spiel einmal zur Kontrolle.',
+      'Leg im Spiel die zu sendenden Pokémon in Box 1 und speichere.',
+      'Starte Poké Transporter: Er sendet Box 1 an die Pokémon Bank.',
+      'Hol sie in der Pokémon Bank in Sonne, Mond, Ultrasonne oder Ultramond ab und schick sie dann nach HOME.',
+    ],
+    oneWay: 'Ohne Rückweg: Einmal gesendet, kehren die Pokémon nie ins Game-Boy-Spiel zurück.',
+    checked: (game: string, trainer: string) => `${game}-Spielstand von ${trainer} geprüft.`,
+    fileFilter: 'Spielstände',
   },
 
   plugins: {

@@ -61,6 +61,67 @@ pub struct ReportDocument {
     pub transporter_plan: Option<TransporterPlan>,
 }
 
+/// Output of the `vc` mode: a Gen 1/2 save checked for Poké Transporter (read only).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct VcReportDocument {
+    pub schema_version: u32,
+    pub generated_at: String,
+    /// `kind` is `gen1` or `gen2`.
+    pub save: SaveSummary,
+    /// Origin game written by Poké Transporter (`RD`, `GN`, `BU`, `YW`, `GD`, `SI`, `C`).
+    pub transfer_game: String,
+    pub transfer_game_name: String,
+    /// Party first, then the boxes.
+    pub mons: Vec<VcMon>,
+    pub summary: VcSummary,
+    pub warnings: Vec<String>,
+    pub backup_dir: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct VcMon {
+    pub id: String,
+    pub source: SlotRef,
+    pub info: MonInfo,
+    /// `ok` or `refused`.
+    pub status: MonStatus,
+    pub reasons: Vec<Reason>,
+    /// In box 1: sent on the next Poké Transporter trip.
+    pub in_box1: bool,
+    /// What Poké Transporter makes of it (null for an Egg).
+    pub transported: Option<VcTransported>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct VcTransported {
+    pub species_name: String,
+    pub level: u32,
+    pub nature: String,
+    pub ability: String,
+    pub hidden_ability: bool,
+    pub is_shiny: bool,
+    /// At least this many perfect IVs (3, or 5 for Mew and Celebi); the others are random.
+    pub guaranteed_perfect_ivs: u32,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct VcSummary {
+    pub total: u32,
+    pub ok: u32,
+    pub refused: u32,
+    pub box1_total: u32,
+    pub box1_ok: u32,
+    pub box1_refused: u32,
+}
+
 /// A Pokémon in one Poké Transporter run.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]

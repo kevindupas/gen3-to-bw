@@ -11,6 +11,7 @@ use crate::cli::{self, Workdirs};
 use crate::console;
 use crate::model::{
     AppError, ClassifiedSave, ErrorKey, JournalInfo, ReportDocument, SavesInput, TransferInput,
+    VcReportDocument,
 };
 
 /// Working folder: `~/Documents/PokeHop/`, or `~/Documents/gen3-to-bw/` (the app's former name) if it
@@ -61,6 +62,15 @@ fn read_dirs(app: &AppHandle, keep_report: Option<bool>) -> Result<Workdirs, App
 }
 
 async fn run_sidecar(app: &AppHandle, args: Vec<String>) -> Result<ReportDocument, AppError> {
+    let (code, stdout, stderr) = run_cli(app, args).await?;
+    cli::parse_output(code, &stdout, &stderr)
+}
+
+/// Runs the CLI: exit code, stdout, stderr.
+async fn run_cli(
+    app: &AppHandle,
+    args: Vec<String>,
+) -> Result<(Option<i32>, String, String), AppError> {
     let cmd = app
         .shell()
         .sidecar(cli::SIDECAR)
@@ -81,9 +91,11 @@ async fn run_sidecar(app: &AppHandle, args: Vec<String>) -> Result<ReportDocumen
             format!("The CLI can't be started: {e}"),
         )
     })?;
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    let stderr = String::from_utf8_lossy(&out.stderr);
-    cli::parse_output(out.status.code(), &stdout, &stderr)
+    Ok((
+        out.status.code(),
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    ))
 }
 
 fn selection_file(app: &AppHandle, input: &TransferInput) -> Result<Option<PathBuf>, AppError> {
@@ -113,6 +125,19 @@ pub fn classify_saves(paths: Vec<String>) -> Vec<ClassifiedSave> {
             }
         })
         .collect()
+}
+
+/// Gen 1/2 page: a Red, Blue, Yellow, Gold, Silver or Crystal save checked for Poké Transporter.
+/// Read only: the CLI only makes its backup.
+#[tauri::command]
+pub async fn check_vc(
+    app: AppHandle,
+    save: String,
+    lang: String,
+) -> Result<VcReportDocument, AppError> {
+    let dirs = workdirs(&app)?;
+    let (code, stdout, stderr) = run_cli(&app, cli::vc_args(&save, &dirs, &lang)?).await?;
+    cli::parse_vc_output(code, &stdout, &stderr)
 }
 
 /// "Saves" screen: contents of the Gen 3 saves, and Black/White boxes if that save is given.
