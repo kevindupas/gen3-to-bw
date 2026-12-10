@@ -14,9 +14,9 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use suppaftp::FtpStream;
 use suppaftp::list::File;
 use suppaftp::types::FileType;
+use suppaftp::{FtpError, FtpStream, Status};
 use ts_rs::TS;
 
 use crate::model::AppError;
@@ -262,6 +262,15 @@ pub fn download(
     })
 }
 
+/// Crée un dossier. Certaines versions de ftpd répondent « 250 OK » au lieu du 257 de la norme :
+/// le dossier est bien créé, ce n'est pas une erreur.
+fn create_dir(ftp: &mut FtpStream, dir: &str) -> Result<(), AppError> {
+    match ftp.mkdir(dir) {
+        Err(FtpError::UnexpectedResponse(r)) if r.status == Status::RequestedFileActionOk => Ok(()),
+        other => other.map_err(net),
+    }
+}
+
 /// Dépose `local` dans un nouveau dossier de sauvegarde Checkpoint, puis relit et compare.
 pub fn upload(
     origin: &ConsoleOrigin,
@@ -291,7 +300,7 @@ pub fn upload(
         ));
     }
     let dir = format!("{game_dir}/{backup}");
-    ftp.mkdir(&dir).map_err(net)?;
+    create_dir(&mut ftp, &dir)?;
     let path = format!("{dir}/{}", origin.file);
     ftp.put_file(&path, &mut Cursor::new(&data)).map_err(net)?;
     // Relecture : le fichier sur la carte SD doit être identique, octet pour octet.
@@ -349,6 +358,81 @@ mod tests {
         assert_eq!(resolve("127.0.0.1").unwrap().port(), DEFAULT_PORT);
         assert_eq!(resolve("127.0.0.1:2121").unwrap().port(), 2121);
         assert!(resolve("").is_err());
+    }
+
+    /// Fausse 3DS : répond comme ftpd, avec « 250 OK » à la création d'un dossier.
+    fn fake_ftpd() -> SocketAddr {
+        use std::collections::HashMap;
+        use std::io::{BufRead, BufReader, Read, Write};
+        use std::net::TcpListener;
+
+        let server = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = server.local_addr().unwrap();
+        std::thread::spawn(move || {
+            let (mut ctl, _) = server.accept().unwrap();
+            let mut lines = BufReader::new(ctl.try_clone().unwrap()).lines();
+            let mut files: HashMap<String, Vec<u8>> = HashMap::new();
+            let mut dirs: Vec<String> = Vec::new();
+            let mut data: Option<TcpListener> = None;
+            ctl.write_all(b"220 Hello!\r\n").unwrap();
+            while let Some(Ok(line)) = lines.next() {
+                let (cmd, arg) = line.split_once(' ').unwrap_or((&line, ""));
+                let reply = match cmd {
+                    "USER" | "PASS" => "230 OK".to_string(),
+                    "TYPE" => "200 OK".to_string(),
+                    "PASV" => {
+                        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+                        let p = l.local_addr().unwrap().port();
+                        data = Some(l);
+                        format!(
+                            "227 Entering Passive Mode (127,0,0,1,{},{})",
+                            p >> 8,
+                            p & 255
+                        )
+                    }
+                    "MKD" => {
+                        dirs.push(arg.to_string());
+                        "250 OK".to_string()
+                    }
+                    "LIST" | "STOR" | "RETR" => {
+                        let (mut d, _) = data.take().unwrap().accept().unwrap();
+                        ctl.write_all(b"150 Ready\r\n").unwrap();
+                        if cmd == "STOR" {
+                            let parent = arg.rsplit_once('/').unwrap().0;
+                            assert!(dirs.iter().any(|x| x == parent), "dossier non créé");
+                            let mut buf = Vec::new();
+                            d.read_to_end(&mut buf).unwrap();
+                            files.insert(arg.to_string(), buf);
+                        } else if cmd == "RETR" {
+                            d.write_all(&files[arg]).unwrap();
+                        }
+                        "226 OK".to_string()
+                    }
+                    "QUIT" => "221 Bye".to_string(),
+                    _ => "502 Not implemented".to_string(),
+                };
+                ctl.write_all(format!("{reply}\r\n").as_bytes()).unwrap();
+            }
+        });
+        addr
+    }
+
+    #[test]
+    fn envoi_accepte_le_250_de_ftpd() {
+        let local = std::env::temp_dir().join(format!("gen3-ftpd-{}.sav", std::process::id()));
+        let data: Vec<u8> = (0..SAVE_SIZE).map(|i| (i % 251) as u8).collect();
+        std::fs::write(&local, &data).unwrap();
+        let origin = ConsoleOrigin {
+            address: fake_ftpd().to_string(),
+            folder: "IRAF POKEMON W".into(),
+            backup: "avant".into(),
+            file: "POKEMON W.sav".into(),
+        };
+        let up = upload(&origin, &local, "20261210-150000");
+        std::fs::remove_file(&local).ok();
+        let up = up.unwrap();
+        assert_eq!(up.backup, "gen3-to-bw-20261210-150000");
+        assert_eq!(up.sha256, sha256(&data));
     }
 
     /// Test réel, en lecture seule : `GEN3_3DS=192.168.1.12 cargo test console -- --ignored`.
