@@ -71,6 +71,7 @@ public class VirtualConsoleTests : IDisposable
         Assert.True(m.Transported!.HiddenAbility);
         Assert.Equal(3, m.Transported.GuaranteedPerfectIvs);
         Assert.Equal("C", doc.TransferGame);
+        Assert.Equal("en", doc.TransferLanguage);
         Assert.Equal("gen2", doc.Save.Kind);
     }
 

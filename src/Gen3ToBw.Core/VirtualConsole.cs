@@ -32,6 +32,8 @@ public sealed record VcReportDocument
     /// <summary>Game written by Poké Transporter as the origin (code: RD, GN, BU, YW, GD, SI, C).</summary>
     public required string TransferGame { get; init; }
     public required string TransferGameName { get; init; }
+    /// <summary>Language of the Virtual Console game (ja, en, fr, de, it, es): guessed unless Japanese.</summary>
+    public required string TransferLanguage { get; init; }
     public required IReadOnlyList<VcMon> Mons { get; init; }
     public required VcSummary Summary { get; init; }
     public required IReadOnlyList<string> Warnings { get; init; }
@@ -82,6 +84,7 @@ public static class VirtualConsole
             },
             TransferGame = version.ToString(),
             TransferGameName = GameNames.Get(version),
+            TransferLanguage = LanguageCode(language),
             Mons = mons,
             Summary = new VcSummary(
                 mons.Count, mons.Count(m => m.Status == MonStatus.Ok), mons.Count(m => m.Status == MonStatus.Refused),
@@ -202,6 +205,17 @@ public static class VirtualConsole
             return (int)LanguageID.Japanese;
         return DetectLanguage(sav) ?? (int)LanguageID.English;
     }
+
+    /// <summary>Short code of a Gen 1/2 language: ja, en, fr, de, it, es.</summary>
+    public static string LanguageCode(int language) => language switch
+    {
+        (int)LanguageID.Japanese => "ja",
+        (int)LanguageID.French => "fr",
+        (int)LanguageID.German => "de",
+        (int)LanguageID.Italian => "it",
+        (int)LanguageID.Spanish => "es",
+        _ => "en",
+    };
 
     private static int? DetectLanguage(SaveFile sav)
     {

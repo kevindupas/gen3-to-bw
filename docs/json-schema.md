@@ -216,6 +216,7 @@ Output of `vc`: a Gen 1/2 save (Red, Green, Blue, Yellow, Gold, Silver, Crystal)
 | `generatedAt` | `string` | ISO 8601 date |
 | `save` | `SaveSummary` | `kind` = `gen1` or `gen2`; `language` = language of the Virtual Console game (guessed from the Pokémon names, except Japanese) |
 | `transferGame`, `transferGameName` | `string` | origin game written by Poké Transporter (code `RD`, `GN`, `BU`, `YW`, `GD`, `SI`, `C`, and its localised name) |
+| `transferLanguage` | `string` | language of the Virtual Console game: `ja`, `en`, `fr`, `de`, `it`, `es` (guessed from the Pokémon unless the save is Japanese) |
 | `mons` | `VcMon[]` | party, then boxes |
 | `summary` | `{ total, ok, refused, box1Total, box1Ok, box1Refused }` | counts |
 | `warnings` | `string[]` | |
