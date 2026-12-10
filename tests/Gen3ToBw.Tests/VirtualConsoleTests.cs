@@ -15,7 +15,7 @@ public class VirtualConsoleTests : IDisposable
     private string SavePath(string name) => Path.Combine(_ws.Root, "saves", name + ".sav");
 
     /// <summary>Blank Crystal save, trainer "KEVIN". A party Pokémon is needed for PKHeX to recognise the file.</summary>
-    private static SAV2 NewCrystal(LanguageID language = LanguageID.English, GameVersion version = GameVersion.C)
+    internal static SAV2 NewCrystal(LanguageID language = LanguageID.English, GameVersion version = GameVersion.C)
     {
         var sav = new SAV2(language, version) { OT = "KEVIN", TID16 = Fixtures.Tid };
         sav.SetPartySlotAtIndex(Legal(sav, Species.Totodile, version), 0);
@@ -30,7 +30,7 @@ public class VirtualConsoleTests : IDisposable
     }
 
     /// <summary>Legal Gen 1/2 Pokémon of this species, generated from a real encounter, under the Virtual Console rules.</summary>
-    private static PKM Legal(SaveFile sav, Species species, GameVersion version)
+    internal static PKM Legal(SaveFile sav, Species species, GameVersion version)
     {
         var template = sav.BlankPKM;
         template.Species = (ushort)species;

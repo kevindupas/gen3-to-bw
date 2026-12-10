@@ -46,6 +46,8 @@ public static class Program
     {
         if (o.Mode == "vc")
             return RunVc(o);
+        if (o.Mode == "sm")
+            return RunSm(o);
 
         var gen3 = o.ResolveGen3Paths();
         bool needsBw = o.Mode != "list" || o.BwExplicit;
@@ -158,6 +160,85 @@ public static class Program
         return ExitOk;
     }
 
+    /// <summary>
+    /// Gen 1/2 → Sun/Moon/Ultra Sun/Ultra Moon. Without --output: simulation, nothing is written but the backup.
+    /// With --output: writes a new Gen 7 save (asks first, unless --yes), then the journal.
+    /// </summary>
+    private static int RunSm(CliOptions o)
+    {
+        foreach (var p in new[] { o.SavePath!, o.TargetPath! })
+            if (!File.Exists(p))
+                throw new SaveLoadException(Texts.T("error.fileNotFound", p));
+        var backupDir = Backup.CopyInputs(o.BackupsDir, [o.SavePath!, o.TargetPath!]);
+        Log(o, Texts.T("cli.backup", backupDir));
+
+        var journal = o.JournalPath is null ? null : Journal.Index(Journal.Load(o.JournalPath));
+        var plan = SunMoon.Plan(o.SavePath!, o.TargetPath!, journal);
+        var doc = plan.Doc with { BackupDir = backupDir };
+        if (o.Output is null || !plan.CanApply)
+        {
+            EmitSm(o, doc);
+            return o.Output is null || plan.CanApply ? ExitOk : ExitBlocked;
+        }
+
+        if (!o.Yes)
+        {
+            if (o.Json)
+                throw new UsageException(Texts.T("usage.jsonNeedsYes"));
+            EmitSm(o, doc);
+            Console.Write("\n" + Texts.T("cli.confirm", plan.ToTransfer.Count(), Path.GetFullPath(o.Output)));
+            var answer = Console.ReadLine()?.Trim().ToLowerInvariant();
+            if (answer is null || !Texts.T("cli.confirmAnswers").Split('|').Contains(answer))
+            {
+                Console.WriteLine(Texts.T("cli.cancelled"));
+                return ExitOk;
+            }
+        }
+
+        var result = SunMoon.Apply(plan, o.Output);
+        if (result.Verified && o.JournalPath is not null)
+        {
+            Journal.Append(o.JournalPath, SunMoon.JournalEntries(plan, result));
+            Log(o, Texts.T("cli.journalUpdated", Path.GetFullPath(o.JournalPath)));
+        }
+        var final = doc with { Mode = "sm-apply", Apply = result };
+        if (o.Json)
+            Console.WriteLine(Report.ToJson(final));
+        else if (result.Verified)
+            Console.WriteLine(Texts.T("cli.smWritten", result.Written, result.OutputPath));
+        else
+            foreach (var e in result.VerificationErrors)
+                Console.WriteLine($"❌ {e}");
+        return result.Verified ? ExitOk : ExitBlocked;
+    }
+
+    private static void EmitSm(CliOptions o, SmReportDocument doc)
+    {
+        if (o.Json)
+        {
+            Console.WriteLine(Report.ToJson(doc));
+            return;
+        }
+        foreach (var s in new[] { doc.Save, doc.Target })
+            Console.WriteLine("• " + Texts.Pair(s.Id, Texts.Join([s.GameName, $"{s.TrainerName} ({s.Tid:00000})", s.Language, s.PlayTime, Texts.T("count.pokemon", s.PokemonCount)])));
+        Console.WriteLine(Texts.T("cli.vcTransferGame", doc.TransferGameName, doc.Save.Language));
+        Console.WriteLine(Texts.T("cli.smTarget", doc.Target.GameName, doc.Summary.FreeSlots) + "\n");
+        foreach (var m in doc.Mons.Where(m => m.Target is not null))
+        {
+            var t = m.Transported!;
+            Console.WriteLine($"     {Pad(m.Id, 22)} {Pad(m.Info.SpeciesName, 12)} {Texts.T("common.level", $"{m.Info.Level,3}")}{(m.Info.IsShiny ? " ✨" : "")}  {Texts.T("cli.smGoes", m.Target)}  ({Texts.T("cli.vcBecomes", t.Nature, t.Ability)}{(t.HiddenAbility ? " " + Texts.T("cli.vcHidden") : "")})");
+        }
+        var stays = doc.Mons.Where(m => m.Target is null).ToList();
+        if (stays.Count > 0)
+        {
+            Console.WriteLine("\n" + Texts.T("cli.smStays"));
+            foreach (var m in stays)
+                PrintVcMon(m);
+        }
+        foreach (var w in doc.Warnings)
+            Console.WriteLine($"\n⚠️  {w}");
+    }
+
     private static void PrintVcMon(VcMon m)
     {
         var badge = m.Status == MonStatus.Refused ? "❌" : "  ";
@@ -268,6 +349,8 @@ public sealed class CliOptions
     public string? From { get; private set; }
     /// <summary>Gen 1/2 save checked by the <c>vc</c> mode.</summary>
     public string? SavePath { get; private set; }
+    /// <summary>Sun/Moon save of the <c>sm</c> mode.</summary>
+    public string? TargetPath { get; private set; }
     public HashSet<string>? Only { get; private set; }
     public int StartBox { get; private set; } = EngineOptions.DefaultStartBox;
     public bool FreeBox1 { get; private set; }
@@ -290,6 +373,7 @@ public sealed class CliOptions
             ("plan", Texts.T("help.plan")),
             ("apply", Texts.T("help.apply")),
             ("vc", Texts.T("help.vc")),
+            ("sm", Texts.T("help.sm")),
         ];
         (string Syntax, string Description)[] options =
         [
@@ -298,6 +382,7 @@ public sealed class CliOptions
             ($"--from {file}", Texts.T("help.from")),
             ($"--bw {file}", Texts.T("help.bw")),
             ($"--save {file}", Texts.T("help.save")),
+            ($"--target {file}", Texts.T("help.target")),
             ($"--out {folder}", Texts.T("help.out")),
             ($"--output {file}", Texts.T("help.output")),
             ($"--backups {folder}", Texts.T("help.backups")),
@@ -368,7 +453,7 @@ public sealed class CliOptions
 
             switch (a)
             {
-                case "list" or "plan" or "apply" or "vc": SetMode(a); break;
+                case "list" or "plan" or "apply" or "vc" or "sm": SetMode(a); break;
                 case "--dry-run": SetMode("plan"); break;
                 case "--apply": SetMode("apply"); break;
                 case "-h" or "--help": o.Help = true; break;
@@ -379,6 +464,7 @@ public sealed class CliOptions
                 case "--from": o.From = Next(); break;
                 case "--bw": o.BwPath = Next(); o.BwExplicit = true; break;
                 case "--save": o.SavePath = Next(); break;
+                case "--target": o.TargetPath = Next(); break;
                 case "--gen3": o.Gen3Files.Add(Next()); break;
                 case "--out": o.OutDir = Next(); break;
                 case "--journal": o.JournalPath = Next(); break;
@@ -405,8 +491,12 @@ public sealed class CliOptions
         }
         if (o.Mode == "vc" && o.SavePath is null && !o.Help)
             throw new UsageException(Texts.T("usage.vcNeedsSave"));
-        if (o.Mode != "vc" && o.SavePath is not null)
+        if (o.Mode == "sm" && (o.SavePath is null || o.TargetPath is null) && !o.Help)
+            throw new UsageException(Texts.T("usage.smNeedsSaves"));
+        if (o.Mode is not ("vc" or "sm") && o.SavePath is not null)
             throw new UsageException(Texts.T("usage.saveOnlyVc"));
+        if (o.Mode != "sm" && o.TargetPath is not null)
+            throw new UsageException(Texts.T("usage.targetOnlySm"));
         return o;
     }
 

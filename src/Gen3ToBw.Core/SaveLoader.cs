@@ -103,6 +103,27 @@ public static class SaveLoader
     }
 
     /// <summary>
+    /// Loads a Sun, Moon, Ultra Sun or Ultra Moon save (the one the Pokémon go into, read from the 3DS
+    /// with Checkpoint). Let's Go Pikachu/Eevee is refused: Pokémon Bank does not know it.
+    /// </summary>
+    public static LoadedSave LoadGen7(string path)
+    {
+        var (sav, bytes) = Load(path);
+        if (sav is not (SAV7SM or SAV7USUM))
+            throw new SaveLoadException(Texts.T("error.notGen7", path, Describe(sav)));
+        if (!sav.ChecksumsValid)
+            throw new SaveLoadException(Texts.T("error.gen7Checksums", path) + "\n" + sav.ChecksumInfo);
+
+        int count = sav.PartyCount;
+        for (int b = 0; b < sav.BoxCount; b++)
+            for (int s = 0; s < sav.BoxSlotCount; s++)
+                if (sav.GetBoxSlotAtIndex(b, s).Species != 0)
+                    count++;
+        var summary = BuildSummary(path, "gen7", sav, ambiguous: false, languageDetected: true, count, bytes);
+        return new LoadedSave(sav, summary, bytes);
+    }
+
+    /// <summary>
     /// The 14 main sectors (party, boxes, progress) must be valid, otherwise the save is refused.
     /// The extra sectors (Hall of Fame, e-Reader, recorded battle) contain no transferable Pokémon:
     /// an invalid checksum there only gives a warning.
@@ -274,6 +295,10 @@ public static class GameNames
         GameVersion.SI => Texts.T("game.silver"),
         GameVersion.GS => Texts.T("game.goldSilver"),
         GameVersion.C => Texts.T("game.crystal"),
+        GameVersion.SN => Texts.T("game.sun"),
+        GameVersion.MN => Texts.T("game.moon"),
+        GameVersion.US => Texts.T("game.ultraSun"),
+        GameVersion.UM => Texts.T("game.ultraMoon"),
         _ => v.ToString(),
     };
 }

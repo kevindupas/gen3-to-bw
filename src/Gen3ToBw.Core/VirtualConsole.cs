@@ -18,6 +18,8 @@ public sealed record VcMon
     public required bool InBox1 { get; init; }
     /// <summary>Result of the simulated transfer, null if it could not be simulated.</summary>
     public VcTransported? Transported { get; init; }
+    /// <summary><c>sm</c> mode: slot of the Sun/Moon save it goes to (null if it stays).</summary>
+    public TargetSlot? Target { get; init; }
 }
 
 public sealed record VcSummary(int Total, int Ok, int Refused, int Box1Total, int Box1Ok, int Box1Refused);
@@ -93,10 +95,18 @@ public static class VirtualConsole
         };
     }
 
-    private static VcMon CheckMon(PKM pk, SlotRef source, SaveFile sav, GameVersion version, int language, SAV7USUM receiver)
+    private static VcMon CheckMon(PKM pk, SlotRef source, SaveFile sav, GameVersion version, int language, SAV7 receiver)
+        => CheckMon(pk, source, sav, version, language, receiver, out _);
+
+    /// <summary>
+    /// Checks a Pokémon as Poké Transporter would take it, received by <paramref name="receiver"/> (the Gen 7
+    /// trainer who withdraws it from Pokémon Bank). <paramref name="pk7"/>: the Pokémon as it arrives, null for an Egg.
+    /// </summary>
+    internal static VcMon CheckMon(PKM pk, SlotRef source, SaveFile sav, GameVersion version, int language, SAV7 receiver, out PK7? pk7)
     {
         var reasons = new List<Reason>();
         VcTransported? transported = null;
+        pk7 = null;
 
         if (pk.IsEgg)
         {
@@ -117,7 +127,7 @@ public static class VirtualConsole
             // 2. The Pokémon as Poké Transporter makes it, then received in a Gen 7 game.
             ParseSettings.InitFromSaveFileData(receiver);
             RecentTrainerCache.SetRecentTrainer(receiver);
-            var pk7 = pk switch
+            pk7 = pk switch
             {
                 PK1 p1 => p1.ConvertToPK7(version, language),
                 PK2 p2 => p2.ConvertToPK7(version, language),
@@ -156,7 +166,7 @@ public static class VirtualConsole
     /// Legality settings for a Gen 1/2 save. PKHeX allows the cartridge-only events (Stadium 2, GB-era
     /// distributions) for a cartridge save: Poké Transporter only knows the Virtual Console games.
     /// </summary>
-    private static void UseSourceRules(SaveFile sav)
+    internal static void UseSourceRules(SaveFile sav)
     {
         ParseSettings.InitFromSaveFileData(sav);
         ParseSettings.AllowEraCartGB = false;
@@ -217,7 +227,7 @@ public static class VirtualConsole
         _ => "en",
     };
 
-    private static int? DetectLanguage(SaveFile sav)
+    internal static int? DetectLanguage(SaveFile sav)
     {
         var votes = sav.BoxData.Concat(sav.PartyData)
             .Where(p => p.Species != 0 && !p.IsEgg)
@@ -236,7 +246,7 @@ public static class VirtualConsole
         return (uint)ability < (uint)list.Length && list[ability].Length > 0 ? list[ability] : $"#{ability}";
     }
 
-    private static List<string> ReportLines(LegalityAnalysis la)
+    internal static List<string> ReportLines(LegalityAnalysis la)
         => la.Report(PkhexSetup.Language, verbose: false)
             .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .ToList();
