@@ -139,9 +139,9 @@ export function BwScreen({ app, onNext }: { app: AppState; onNext: () => void })
         )}
         {tp && box1Count > 0 && !movedTo && missing === 0 && wanted > 0 && (
           <Alert tone="warn">
-            <strong>La boîte 1 contient déjà {box1Count} Pokémon.</strong> Poké Transporter envoie tout ce
-            qu'elle contient : active « Libérer la boîte 1 » ci-dessus, ou vide-la en jeu avant le premier
-            passage.
+            <strong>Tes {box1Count} Pokémon de la boîte 1 partiraient aussi.</strong> Poké Transporter envoie
+            toute la boîte 1. Active « Libérer la boîte 1 » ci-dessus : ils seront rangés, inchangés, dans une
+            boîte vide.
           </Alert>
         )}
 

@@ -1,5 +1,5 @@
 import { save } from '@tauri-apps/plugin-dialog'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, errorMessage } from '../api'
 import type { ConsoleOrigin } from '../bindings/ConsoleOrigin'
 import type { ConsoleUpload } from '../bindings/ConsoleUpload'
@@ -20,6 +20,15 @@ export function TransferScreen({ app }: { app: AppState }) {
   const sim = app.simulation
   const [output, setOutput] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
+
+  // « Libérer la boîte 1 » depuis cet écran : la simulation est relancée avec l'option, une seule fois.
+  const freeing = useRef(false)
+  const { simulate, busy, startBox } = app
+  useEffect(() => {
+    if (!freeing.current || startBox !== 1 || busy) return
+    freeing.current = false
+    void simulate()
+  }, [startBox, busy, simulate])
 
   if (app.result?.apply)
     return (
@@ -98,15 +107,32 @@ export function TransferScreen({ app }: { app: AppState }) {
                 />
                 <Check
                   state={box1 === null || box1Pending ? 'todo' : box1 === 0 || movedTo ? 'ok' : 'warn'}
-                  title="Boîte 1"
+                  title={box1 && !movedTo && !box1Pending ? 'Boîte 1 à libérer' : 'Boîte 1'}
                   text={
                     movedTo
                       ? `Libérée : ses ${box1} Pokémon vont dans la boîte ${movedTo}, inchangés.`
                       : box1Pending
                         ? `Ses ${box1} Pokémon seront déplacés, inchangés, dans une boîte vide.`
                         : box1
-                          ? `Elle contient ${box1} Pokémon : vide-la en jeu avant le premier passage, Poké Transporter envoie tout son contenu.`
+                          ? app.startBox === 1
+                            ? `Impossible de déplacer ses ${box1} Pokémon : pas assez de boîtes vides. Décoche des Pokémon 3G.`
+                            : `Tes ${box1} Pokémon de ${bw?.gameName ?? 'Noir/Blanc'} y sont encore. Poké Transporter envoie toute la boîte 1 : ils partiraient aussi. Clique ici pour les ranger, inchangés, dans une boîte vide.`
                           : 'Vide : c’est la seule boîte que Poké Transporter envoie.'
+                  }
+                  action={
+                    box1 && app.startBox !== 1 ? (
+                      <Button
+                        variant="primary"
+                        className="mt-2"
+                        disabled={!!app.busy || app.selected.size === 0}
+                        onClick={() => {
+                          freeing.current = true
+                          app.setStartBox(1)
+                        }}
+                      >
+                        <Icon name="box" size={16} /> Libérer la boîte 1
+                      </Button>
+                    ) : null
                   }
                 />
                 <Check
@@ -278,10 +304,12 @@ function Check({
   state,
   title,
   text,
+  action,
 }: {
   state: 'ok' | 'todo' | 'bad' | 'warn'
   title: string
   text: string
+  action?: ReactNode
 }) {
   const style = {
     ok: 'bg-ok/15 text-ok ring-ok/40',
@@ -300,6 +328,7 @@ function Check({
       <div className="min-w-0">
         <div className="text-[13px] font-semibold">{title}</div>
         <div className="text-[12px] leading-snug text-ink-300">{text}</div>
+        {action}
       </div>
     </li>
   )
@@ -907,8 +936,8 @@ function TransporterChecklist({ plan, storageKey }: { plan: TransporterPlan; sto
       {plan.box1Occupied > 0 && !plan.box1MovedTo && (
         <div className="mt-4">
           <Alert tone="warn">
-            <strong>Avant le premier passage :</strong> ta boîte 1 contient {plan.box1Occupied} Pokémon.
-            Vide-la en jeu, sinon Poké Transporter les enverra aussi.
+            <strong>Avant de lancer Poké Transporter :</strong> en jeu, déplace les {plan.box1Occupied} Pokémon
+            de ta boîte 1 dans d’autres boîtes. Sinon ils partiront aussi.
           </Alert>
         </div>
       )}
