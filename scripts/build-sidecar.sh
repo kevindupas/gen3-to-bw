@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Publishes the .NET CLI as a self-contained single-file binary and copies it where Tauri expects it:
-# app/src-tauri/binaries/gen3-to-bw-cli-<target triple>
+# app/src-tauri/binaries/pokehop-cli-<target triple>
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -22,6 +22,6 @@ dotnet publish "$ROOT/src/Gen3ToBw.Cli" -c Release -r "$RID" --self-contained \
   -p:PublishSingleFile=true -p:DebugType=none -o "$OUT"
 
 mkdir -p "$DEST"
-cp "$OUT/gen3-to-bw" "$DEST/gen3-to-bw-cli-$TRIPLE"
-chmod +x "$DEST/gen3-to-bw-cli-$TRIPLE"
-echo "Sidecar ready: $DEST/gen3-to-bw-cli-$TRIPLE"
+cp "$OUT/pokehop" "$DEST/pokehop-cli-$TRIPLE"
+chmod +x "$DEST/pokehop-cli-$TRIPLE"
+echo "Sidecar ready: $DEST/pokehop-cli-$TRIPLE"

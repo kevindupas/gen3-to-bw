@@ -1,9 +1,9 @@
 //! Black/White saves on the 3DS, through ftpd (FTP) and Checkpoint's backups.
 //!
 //! - Reading: lists the Checkpoint backups of Black/White and Black 2/White 2, and downloads one
-//!   to `~/Documents/gen3-to-bw/3ds/`.
+//!   to `3ds/` in the working folder, `~/Documents/PokeHop/`.
 //! - Sending: the modified save goes to a **new** Checkpoint backup folder
-//!   (`gen3-to-bw-YYYYMMDD-HHMMSS`). Nothing is ever overwritten or deleted on the 3DS. The file is
+//!   (`pokehop-YYYYMMDD-HHMMSS`). Nothing is ever overwritten or deleted on the 3DS. The file is
 //!   read back and compared (SHA-256). All that is left is "Restore" in Checkpoint.
 
 use std::io::Cursor;
@@ -326,7 +326,7 @@ pub fn upload(
     }
     let mut ftp = connect(&origin.address)?;
     let game_dir = format!("{SAVES_DIR}/{}", origin.folder);
-    let backup = format!("gen3-to-bw-{stamp}");
+    let backup = format!("pokehop-{stamp}");
     let existing = entries(&mut ftp, &game_dir)?;
     if existing.iter().any(|(n, _, _)| *n == backup) {
         return Err(AppError::keyed(
@@ -470,7 +470,7 @@ mod tests {
         let up = upload(&origin, &local, "20261210-150000");
         std::fs::remove_file(&local).ok();
         let up = up.unwrap();
-        assert_eq!(up.backup, "gen3-to-bw-20261210-150000");
+        assert_eq!(up.backup, "pokehop-20261210-150000");
         assert_eq!(up.sha256, sha256(&data));
     }
 

@@ -1,4 +1,6 @@
-# gen3-to-bw
+# PokeHop
+
+**Move your Gen 3 Pokémon to Black & White in one hop.**
 
 Bulk transfer of Pokémon from **Gen 3 saves (Ruby, Sapphire, Emerald, FireRed, LeafGreen)** to a **Black/White save (1 or 2)**, from a Mac, using PKHeX.Core. From there, your Pokémon follow the official route: Poké Transporter → Pokémon Bank → HOME.
 
@@ -50,7 +52,7 @@ dotnet test
 dotnet publish src/Gen3ToBw.Cli -c Release -r osx-arm64 --self-contained -p:PublishSingleFile=true -o dist/osx-arm64
 ```
 
-The binary is `dist/osx-arm64/gen3-to-bw`. During development: `dotnet run --project src/Gen3ToBw.Cli -- <arguments>`.
+The binary is `dist/osx-arm64/pokehop`. During development: `dotnet run --project src/Gen3ToBw.Cli -- <arguments>`.
 
 ### Usage
 
@@ -66,9 +68,9 @@ saves/bw.sav                  Black/White save extracted with Checkpoint
 
 | Command | Effect |
 |---|---|
-| `gen3-to-bw list` | Inventory of the Gen 3 saves (eggs, HMs and Mail already flagged) |
-| `gen3-to-bw plan` | Full simulation: conversion, legality, duplicates, placement. **No save written.** (default mode) |
-| `gen3-to-bw apply` | Same as `plan`, then writes `out/bw_modified.sav` after confirmation |
+| `pokehop list` | Inventory of the Gen 3 saves (eggs, HMs and Mail already flagged) |
+| `pokehop plan` | Full simulation: conversion, legality, duplicates, placement. **No save written.** (default mode) |
+| `pokehop apply` | Same as `plan`, then writes `out/bw_modified.sav` after confirmation |
 
 Options:
 
@@ -96,9 +98,9 @@ On every run:
 
 ### First test with a single Pokémon
 
-1. Run `gen3-to-bw list` and pick a Pokémon with no HM and no Mail, for example `Emerald:1:1`.
-2. Run `gen3-to-bw plan --only Emerald:1:1` and read `out/report.md` (destination, item, warnings).
-3. Run `gen3-to-bw apply --only Emerald:1:1` and confirm.
+1. Run `pokehop list` and pick a Pokémon with no HM and no Mail, for example `Emerald:1:1`.
+2. Run `pokehop plan --only Emerald:1:1` and read `out/report.md` (destination, item, warnings).
+3. Run `pokehop apply --only Emerald:1:1` and confirm.
 4. In Checkpoint, make a fresh *Backup* of the cartridge. Then copy `out/bw_modified.sav` to the cartridge's Checkpoint folder, named like the original save, and *Restore* it.
 5. In game, check that the Pokémon is in its box with its moves and item.
 6. If all is well, make a new *Backup* (your new `bw.sav`) and run the full transfer with `apply`.

@@ -1257,26 +1257,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "gen3-to-bw"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "chrono",
- "reqwest",
- "serde",
- "serde_json",
- "sha2",
- "suppaftp",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-opener",
- "tauri-plugin-shell",
- "thiserror 2.0.21",
- "ts-rs",
-]
-
-[[package]]
 name = "getrandom"
 version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2781,6 +2761,26 @@ dependencies = [
  "fdeflate",
  "flate2",
  "miniz_oxide 0.8.9",
+]
+
+[[package]]
+name = "pokehop"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "chrono",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "suppaftp",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-opener",
+ "tauri-plugin-shell",
+ "thiserror 2.0.21",
+ "ts-rs",
 ]
 
 [[package]]

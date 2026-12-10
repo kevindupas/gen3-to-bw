@@ -120,7 +120,7 @@ public static class Report
             "plan" => Texts.T("report.titlePlan"),
             _ => Texts.T("report.titleList"),
         };
-        sb.AppendLine($"# {Texts.Pair("gen3-to-bw", title)}");
+        sb.AppendLine($"# {Texts.Pair("PokeHop", title)}");
         sb.AppendLine();
         sb.AppendLine(Texts.T("report.generated", Texts.Date(d.GeneratedAt), Texts.Time(d.GeneratedAt)));
         sb.AppendLine();

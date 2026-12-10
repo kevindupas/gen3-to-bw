@@ -220,7 +220,7 @@ const en = {
     connect: 'Connect',
     none: 'No Black/White backup found in Checkpoint. Back up the cartridge first (Checkpoint → your game → Backup).',
     game: (name: string) => `Pokémon ${name}`,
-    note: 'The save is copied to the Mac (Documents/gen3-to-bw/3ds). Nothing is changed on the 3DS at this step.',
+    note: 'The save is copied to the Mac (in Documents). Nothing is changed on the 3DS at this step.',
   },
 
   fix: {
@@ -463,7 +463,7 @@ const en = {
     on3dsText: (game: string, backup: string) =>
       `In Checkpoint: ${game} → <c>${backup}</c> → Restore. SHA-256 checked after sending.`,
     sendBackText: (backup: string) =>
-      `Placed in a <b>new</b> Checkpoint backup (gen3-to-bw-…), next to <c>${backup}</c>, which stays untouched. ftpd must be running.`,
+      `Placed in a <b>new</b> Checkpoint backup (pokehop-…), next to <c>${backup}</c>, which stays untouched. ftpd must be running.`,
     send: 'Send to the 3DS',
     sentToast: (backup: string) => `Save sent to the 3DS and checked: “${backup}” in Checkpoint.`,
     now: 'What now',
@@ -497,7 +497,7 @@ const en = {
     intro: 'Report of the last run (contents, analysis, simulation, writing).',
     download: 'Download the report',
     saveTitle: 'Save the report',
-    fileName: 'gen3-to-bw-report.md',
+    fileName: 'pokehop-report.md',
     saved: (path: string) => `Report saved: ${path}`,
     loading: 'Loading the report…',
   },

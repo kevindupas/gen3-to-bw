@@ -8,7 +8,7 @@ use crate::model::{
     AppError, ErrorDocument, ErrorKey, MonFix, ReportDocument, SCHEMA_VERSION, SavesInput,
 };
 
-pub const SIDECAR: &str = "gen3-to-bw-cli";
+pub const SIDECAR: &str = "pokehop-cli";
 pub const MAX_BOX: u32 = 24;
 /// Languages known by the CLI (`--lang`) and by the UI.
 pub const LANGS: [&str; 6] = ["en", "fr", "es", "de", "it", "ja"];

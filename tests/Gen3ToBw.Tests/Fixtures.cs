@@ -22,7 +22,7 @@ public sealed class Workspace : IDisposable
     {
         PkhexSetup.ApplyStrict();
         PkhexSetup.Language = Texts.DefaultLanguage;
-        Root = Path.Combine(Path.GetTempPath(), "gen3-to-bw-tests", Guid.NewGuid().ToString("N"));
+        Root = Path.Combine(Path.GetTempPath(), "pokehop-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Gen3Dir);
     }
 

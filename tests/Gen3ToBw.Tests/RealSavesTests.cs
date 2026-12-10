@@ -10,7 +10,7 @@ namespace Gen3ToBw.Tests;
 /// </summary>
 public class RealSavesTests : IDisposable
 {
-    private readonly string _tmp = Path.Combine(Path.GetTempPath(), "gen3-to-bw-real", Guid.NewGuid().ToString("N"));
+    private readonly string _tmp = Path.Combine(Path.GetTempPath(), "pokehop-real", Guid.NewGuid().ToString("N"));
     public void Dispose()
     {
         try { Directory.Delete(_tmp, recursive: true); } catch (IOException) { }

@@ -207,7 +207,7 @@ const fr: Dict = {
     connect: 'Se connecter',
     none: "Aucune sauvegarde Noir/Blanc trouvée dans Checkpoint. Fais d'abord une sauvegarde de la cartouche (Checkpoint → ton jeu → Backup).",
     game: (name) => `Pokémon ${name}`,
-    note: "La save est copiée sur le Mac (Documents/gen3-to-bw/3ds). Rien n'est modifié sur la 3DS à cette étape.",
+    note: "La save est copiée sur le Mac (dans Documents). Rien n'est modifié sur la 3DS à cette étape.",
   },
 
   fix: {
@@ -447,7 +447,7 @@ const fr: Dict = {
     on3dsText: (game, backup) =>
       `Dans Checkpoint : ${game} → <c>${backup}</c> → Restore. SHA-256 vérifié après envoi.`,
     sendBackText: (backup) =>
-      `Déposée dans une <b>nouvelle</b> sauvegarde Checkpoint (gen3-to-bw-…), à côté de <c>${backup}</c> qui reste intacte. ftpd doit être lancé.`,
+      `Déposée dans une <b>nouvelle</b> sauvegarde Checkpoint (pokehop-…), à côté de <c>${backup}</c> qui reste intacte. ftpd doit être lancé.`,
     send: 'Envoyer sur la 3DS',
     sentToast: (backup) => `Save envoyée sur la 3DS et vérifiée : « ${backup} » dans Checkpoint.`,
     now: 'Et maintenant',
@@ -481,7 +481,7 @@ const fr: Dict = {
     intro: 'Rapport du dernier traitement (inventaire, analyse, simulation, écriture).',
     download: 'Télécharger le rapport',
     saveTitle: 'Enregistrer le rapport',
-    fileName: 'rapport-gen3-to-bw.md',
+    fileName: 'rapport-pokehop.md',
     saved: (path) => `Rapport enregistré : ${path}`,
     loading: 'Lecture du rapport…',
   },

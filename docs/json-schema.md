@@ -30,16 +30,16 @@ A few technical details stay in English in every language: .NET error messages q
 
 ```bash
 # Loading the saves ("Saves" screen): Gen 3 inventory + Black/White boxes
-gen3-to-bw list --json --lang en --gen3 A.sav --gen3 B.sav --bw bw.sav --out <folder> --backups <folder> [--game A.sav=FR]
+pokehop list --json --lang en --gen3 A.sav --gen3 B.sav --bw bw.sav --out <folder> --backups <folder> [--game A.sav=FR]
 
 # Simulation
-gen3-to-bw plan --json --lang en --gen3 … --bw … --selection selection.json --start-box 2 --journal journal.json --out … --backups …
+pokehop plan --json --lang en --gen3 … --bw … --selection selection.json --start-box 2 --journal journal.json --out … --backups …
 
 # Writing
-gen3-to-bw apply --json --lang en --yes --gen3 … --bw … --selection selection.json --start-box 2 --journal journal.json --output <bw_modified.sav> --out … --backups …
+pokehop apply --json --lang en --yes --gen3 … --bw … --selection selection.json --start-box 2 --journal journal.json --output <bw_modified.sav> --out … --backups …
 ```
 
-`--journal`: local journal of the Pokémon already transferred. The ones it contains are duplicates (code `already_transferred`); after a verified `apply`, the written Pokémon are added to it. The app uses `~/Documents/gen3-to-bw/journal.json`. The key is PID + TID + SID; `sourceId` and `speciesName` are informational, so journals written by schema version 1 still work.
+`--journal`: local journal of the Pokémon already transferred. The ones it contains are duplicates (code `already_transferred`); after a verified `apply`, the written Pokémon are added to it. The app uses `~/Documents/pokehop/journal.json`. The key is PID + TID + SID; `sourceId` and `speciesName` are informational, so journals written by schema version 1 still work.
 
 `selection.json`: `["A:1:1", "A:party:2"]` or `{ "only": [...], "fixes": { ... } }`. Without a selection, everything is processed (same with `"only": null`). The old `A:equipe:2` spelling is still accepted as input, here and in `--only`.
 

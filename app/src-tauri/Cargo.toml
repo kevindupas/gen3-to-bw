@@ -1,14 +1,14 @@
 [package]
-name = "gen3-to-bw"
+name = "pokehop"
 version = "0.1.0"
-description = "Bulk transfer of Gen 3 Pokémon to Black/White"
+description = "Move your Gen 3 Pokémon to Black & White in one hop"
 authors = ["Kévin Dupas"]
 license = "MIT"
 edition = "2024"
 rust-version = "1.94"
 
 [lib]
-name = "gen3_to_bw_lib"
+name = "pokehop_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

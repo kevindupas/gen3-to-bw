@@ -13,7 +13,8 @@ use crate::model::{
     AppError, ClassifiedSave, ErrorKey, JournalInfo, ReportDocument, SavesInput, TransferInput,
 };
 
-/// Working folder: `~/Documents/gen3-to-bw/`.
+/// Working folder: `~/Documents/PokeHop/`, or `~/Documents/gen3-to-bw/` (the app's former name) if it
+/// exists: the journal and the backups are there.
 fn root_dir(app: &AppHandle) -> Result<PathBuf, AppError> {
     let docs = app.path().document_dir().map_err(|e| {
         AppError::keyed(
@@ -23,7 +24,12 @@ fn root_dir(app: &AppHandle) -> Result<PathBuf, AppError> {
             format!("Documents folder not found: {e}"),
         )
     })?;
-    Ok(docs.join("gen3-to-bw"))
+    let former = docs.join("gen3-to-bw");
+    Ok(if former.is_dir() {
+        former
+    } else {
+        docs.join("PokeHop")
+    })
 }
 
 fn workdirs(app: &AppHandle) -> Result<Workdirs, AppError> {
@@ -364,7 +370,7 @@ pub async fn console_list(address: String) -> Result<Vec<console::ConsoleGame>, 
     blocking(move || console::list(&address)).await
 }
 
-/// Downloads a backup to `~/Documents/gen3-to-bw/3ds/`.
+/// Downloads a backup to `3ds/` in the working folder.
 #[tauri::command]
 pub async fn console_download(
     app: AppHandle,

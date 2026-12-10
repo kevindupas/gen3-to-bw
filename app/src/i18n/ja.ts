@@ -198,7 +198,7 @@ const ja: Dict = {
     connect: '接続する',
     none: 'Checkpointにブラック・ホワイトのバックアップがありません。先にカードのバックアップを作ってください（Checkpoint → ゲーム → Backup）。',
     game: (name) => `ポケットモンスター${name}`,
-    note: 'セーブデータはMacにコピーされます（Documents/gen3-to-bw/3ds）。この段階では3DSの中は何も変わりません。',
+    note: 'セーブデータはMacにコピーされます（「書類」フォルダ）。この段階では3DSの中は何も変わりません。',
   },
 
   fix: {
@@ -442,7 +442,7 @@ const ja: Dict = {
     on3dsText: (game, backup) =>
       `Checkpointで：${game} → <c>${backup}</c> → Restore。送ったあとにSHA-256を確認しました。`,
     sendBackText: (backup) =>
-      `Checkpointの<b>新しい</b>バックアップ（gen3-to-bw-…）に入れます。<c>${backup}</c>はそのまま残ります。ftpdを起動しておいてください。`,
+      `Checkpointの<b>新しい</b>バックアップ（pokehop-…）に入れます。<c>${backup}</c>はそのまま残ります。ftpdを起動しておいてください。`,
     send: '3DSに送る',
     sentToast: (backup) => `3DSに送って確認しました：Checkpointの「${backup}」`,
     now: '次にすること',
@@ -476,7 +476,7 @@ const ja: Dict = {
     intro: '最後に行った処理のレポートです（中身、分析、シミュレーション、書き込み）。',
     download: 'レポートをダウンロード',
     saveTitle: 'レポートを保存',
-    fileName: 'report-gen3-to-bw.md',
+    fileName: 'report-pokehop.md',
     saved: (path) => `レポートを保存しました：${path}`,
     loading: 'レポートを読み込んでいます…',
   },

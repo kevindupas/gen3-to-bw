@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "gen3-to-bw",
+  "productName": "PokeHop",
   "version": "0.1.0",
   "identifier": "dev.kevindupas.gen3-to-bw",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "gen3-to-bw",
+        "title": "PokeHop",
         "width": 1440,
         "height": 900,
         "minWidth": 860,
@@ -53,10 +53,10 @@
       "icons/icon.ico"
     ],
     "externalBin": [
-      "binaries/gen3-to-bw-cli"
+      "binaries/pokehop-cli"
     ],
     "category": "Utility",
-    "shortDescription": "Transfer of Gen 3 Pokémon to Black/White",
+    "shortDescription": "Move your Gen 3 Pokémon to Black & White in one hop",
     "macOS": {
       "minimumSystemVersion": "12.0"
     }

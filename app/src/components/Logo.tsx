@@ -4,7 +4,7 @@
  */
 export function Logo({ size = 40 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="gen3-to-bw">
+    <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="PokeHop">
       <rect width="64" height="64" rx="16" fill="#2a8fd0" />
       {/* GBA cartridge */}
       <g transform="rotate(-10 20 33)">
