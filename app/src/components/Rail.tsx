@@ -18,10 +18,10 @@ export function Rail({
 }) {
   const t = useT().nav
   return (
-    <div className="flex w-[92px] shrink-0 flex-col">
+    <div className="flex w-[104px] shrink-0 flex-col">
       {/* Space for the macOS window buttons (built-in title bar), on the background: the window is dragged from here. */}
       <div data-tauri-drag-region className="h-8 shrink-0" />
-      <nav className="flex min-h-0 flex-1 flex-col items-center gap-1 rounded-2xl border border-ink-700 bg-ink-900/85 py-3">
+      <nav className="flex min-h-0 flex-1 flex-col items-center gap-1.5 overflow-y-auto rounded-2xl border border-ink-700 bg-ink-900/85 py-3">
         <div className="mb-3">
           <Logo size={36} />
         </div>
@@ -33,6 +33,7 @@ export function Rail({
           onClick={() => onPage('transfer')}
         />
         <RailItem icon="gameboy" label={t.vc} active={page === 'vc'} onClick={() => onPage('vc')} />
+        <div className="my-1.5 h-px w-12 shrink-0 bg-ink-700" />
         <RailItem
           icon="puzzle"
           label={t.plugins}
@@ -64,7 +65,7 @@ function RailItem({
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`flex w-[80px] flex-col items-center gap-1 rounded-xl px-1 py-2.5 text-center text-[12px] leading-tight transition ${
+      className={`flex w-[92px] shrink-0 flex-col items-center gap-1.5 rounded-xl px-1.5 py-2.5 text-center text-[12px] leading-snug transition ${
         active ? 'bg-ink-800 text-accent' : 'text-ink-300 hover:bg-ink-850 hover:text-ink-100'
       }`}
     >
