@@ -52,6 +52,12 @@ export const api = {
   consoleUpload: (origin: ConsoleOrigin, path: string) =>
     invoke<ConsoleUpload>('console_upload', { origin, path }),
   consoleListVc: (address: string) => invoke<ConsoleGame[]>('console_list_vc', { address }),
+  consoleListGen7: (address: string) => invoke<ConsoleGame[]>('console_list_gen7', { address }),
+  consoleDownloadGen7: (origin: ConsoleOrigin) =>
+    invoke<ConsoleDownload>('console_download_gen7', { origin }),
+  /** `path`: a save PokeHop wrote (in `out/`); `game`: its game (`SN`, `MN`, `US`, `UM`). */
+  consoleUploadGen7: (origin: ConsoleOrigin, path: string, game: string) =>
+    invoke<ConsoleUpload>('console_upload_gen7', { origin, path, game }),
   consoleDownloadVc: (origin: ConsoleOrigin) => invoke<ConsoleDownload>('console_download_vc', { origin }),
   /** `game` and `language`: Poké Transporter's game and language for the save (from its check). */
   consoleUploadVc: (origin: ConsoleOrigin, path: string, game: string, language: string) =>

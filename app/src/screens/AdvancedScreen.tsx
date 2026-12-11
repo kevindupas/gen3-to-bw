@@ -2,9 +2,12 @@ import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { open } from '@tauri-apps/plugin-dialog'
 import { useEffect, useRef, useState } from 'react'
 import { api, errorMessage } from '../api'
+import type { ConsoleOrigin } from '../bindings/ConsoleOrigin'
+import type { ConsoleUpload } from '../bindings/ConsoleUpload'
 import type { SmReportDocument } from '../bindings/SmReportDocument'
 import type { VcMon } from '../bindings/VcMon'
 import { Console3ds, GbCartridges } from '../components/Cartridges'
+import { ConsoleModal, Gen7SendModal } from '../components/ConsoleModal'
 import { GameEmblem } from '../components/GameEmblem'
 import { Icon } from '../components/Icon'
 import { EggBadge, Sprite } from '../components/Sprite'
@@ -33,14 +36,42 @@ const fileName = (p: string) => p.split(/[\\/]/).pop() ?? p
 export function AdvancedScreen({
   adv,
   notify,
+  plugin3ds,
 }: {
   adv: AdvState
   notify: (message: string, ok?: boolean) => void
+  /** "Wireless 3DS" plugin on (hacked 3DS, Checkpoint and ftpd). */
+  plugin3ds: boolean
 }) {
   const t = useT()
   const lang = useLang()
   const { doc, busy } = adv
   const [show, setShow] = useState<{ ready: boolean; doc: SmReportDocument } | null>(null)
+  const [fromConsole, setFromConsole] = useState(false)
+  const [sendOpen, setSendOpen] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState<unknown>(null)
+  // Last save sent to the 3DS: its path and the new Checkpoint backup.
+  const [sent, setSent] = useState<{ path: string; up: ConsoleUpload } | null>(null)
+  const written = doc?.mode === 'sm-apply' && doc.apply?.verified ? doc.apply : null
+
+  const send = async (choice: ConsoleOrigin) => {
+    if (!doc || !written) return
+    setSending(true)
+    setSendError(null)
+    try {
+      const up = await api.consoleUploadGen7(choice, written.outputPath, doc.target.game)
+      setSent({ path: written.outputPath, up })
+      setSendOpen(false)
+      playSound('success')
+      notify(getT().vc.sentToast(up.backup))
+    } catch (e) {
+      setSendError(e)
+      playSound('error')
+    } finally {
+      setSending(false)
+    }
+  }
 
   // Language changed: the simulation is read again (species, natures, reasons). Not after a write.
   const asked = useRef<string | null>(null)
@@ -73,7 +104,7 @@ export function AdvancedScreen({
       )}
 
       {!doc ? (
-        <Setup adv={adv} />
+        <Setup adv={adv} onFrom3ds={plugin3ds ? () => setFromConsole(true) : null} />
       ) : (
         <Board
           key={`${adv.from}|${adv.to}`}
@@ -86,7 +117,33 @@ export function AdvancedScreen({
             adv.setFrom(null)
           }}
           onWrite={() => void write()}
+          onSend={plugin3ds && written ? () => setSendOpen(true) : null}
+          sent={sent && written && sent.path === written.outputPath ? sent.up : null}
           onReveal={(p) => void api.reveal(p).catch((e: unknown) => notify(errorMessage(e, getT()), false))}
+        />
+      )}
+
+      {fromConsole && (
+        <ConsoleModal
+          gen7
+          onClose={() => setFromConsole(false)}
+          onLoaded={(d) => {
+            setFromConsole(false)
+            adv.setTo(d.path)
+          }}
+        />
+      )}
+
+      {sendOpen && doc && (
+        <Gen7SendModal
+          game={doc.target.game}
+          busy={sending}
+          error={sendError}
+          onClose={() => {
+            setSendOpen(false)
+            setSendError(null)
+          }}
+          onSend={(choice) => void send(choice)}
         />
       )}
 
@@ -113,7 +170,7 @@ export function AdvancedScreen({
 }
 
 /** The two saves to choose, and what the official route allows. */
-function Setup({ adv }: { adv: AdvState }) {
+function Setup({ adv, onFrom3ds }: { adv: AdvState; onFrom3ds: (() => void) | null }) {
   const t = useT()
   const [hover, setHover] = useState<'from' | 'to' | null>(null)
   const fromRef = useRef<HTMLDivElement>(null)
@@ -194,6 +251,13 @@ function Setup({ adv }: { adv: AdvState }) {
           drop={t.adv.dropTo}
           pickLabel={adv.to ? t.adv.change : t.adv.pickTo}
           onPick={() => void pick('to')}
+          extra={
+            onFrom3ds && (
+              <Button onClick={onFrom3ds} disabled={adv.busy != null} className="shrink-0">
+                <Icon name="download" size={16} /> {t.adv.from3ds}
+              </Button>
+            )
+          }
           art={
             <svg viewBox="-80 -60 160 120" className="h-[110px] w-auto overflow-visible" aria-hidden="true">
               <Console3ds />
@@ -243,6 +307,7 @@ function Zone({
   onPick,
   art,
   disabled,
+  extra,
 }: {
   ref: React.Ref<HTMLDivElement>
   title: string
@@ -254,6 +319,8 @@ function Zone({
   onPick: () => void
   art: React.ReactNode
   disabled: boolean
+  /** Another button next to the file picker. */
+  extra?: React.ReactNode
 }) {
   return (
     <section
@@ -267,9 +334,12 @@ function Zone({
           <h3 className="text-[16px] font-semibold">{title}</h3>
           <p className="text-[12px] text-ink-300">{games}</p>
         </div>
-        <Button onClick={onPick} disabled={disabled} className="shrink-0">
-          {pickLabel}
-        </Button>
+        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          {extra}
+          <Button onClick={onPick} disabled={disabled} className="shrink-0">
+            {pickLabel}
+          </Button>
+        </div>
       </header>
       <div className="flex flex-1 p-4">
         <div
@@ -304,6 +374,8 @@ function Board({
   onChange,
   onChangeFrom,
   onWrite,
+  onSend,
+  sent,
   onReveal,
 }: {
   doc: SmReportDocument
@@ -311,6 +383,9 @@ function Board({
   onChange: () => void
   onChangeFrom: () => void
   onWrite: () => void
+  /** `null`: plugin off, or nothing written yet. */
+  onSend: (() => void) | null
+  sent: ConsoleUpload | null
   onReveal: (path: string) => void
 }) {
   const t = useT()
@@ -367,6 +442,11 @@ function Board({
           <Button variant="primary" onClick={onWrite} disabled={!canWrite || busy != null}>
             {busy === 'write' ? <Spinner /> : null}
             {t.adv.write(doc.target.gameName)} <Icon name="arrow-right" size={16} strokeWidth={2.4} />
+          </Button>
+        )}
+        {onSend && (
+          <Button variant={sent ? 'secondary' : 'primary'} onClick={onSend}>
+            {t.adv.send} <Icon name="arrow-right" size={16} strokeWidth={2.4} />
           </Button>
         )}
       </div>
@@ -430,9 +510,16 @@ function Board({
           ) : (
             <aside className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto rounded-2xl border border-ink-700 bg-ink-900 p-5">
               {written ? (
-                <Alert tone="ok">
-                  <Rich code="text-accent break-all" text={t.adv.done(written.outputPath)} />
-                </Alert>
+                <>
+                  <Alert tone="ok">
+                    <Rich code="text-accent break-all" text={t.adv.done(written.outputPath)} />
+                  </Alert>
+                  {sent && (
+                    <Alert tone="ok">
+                      <Rich code="text-accent" text={t.adv.sent(sent.backup)} />
+                    </Alert>
+                  )}
+                </>
               ) : doc.summary.missing > 0 ? (
                 <Alert tone="bad">{t.adv.noRoom(doc.summary.missing)}</Alert>
               ) : going === 0 ? (

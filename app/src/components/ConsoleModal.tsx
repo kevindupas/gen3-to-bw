@@ -134,10 +134,13 @@ export function ConsoleModal({
   onClose,
   onLoaded,
   vc = false,
+  gen7 = false,
 }: {
   onClose: () => void
   onLoaded: (d: ConsoleDownload) => void
   vc?: boolean
+  /** Sun, Moon, Ultra Sun or Ultra Moon. */
+  gen7?: boolean
 }) {
   const t = useT()
   const [address, setAddress] = useState(savedAddress)
@@ -152,7 +155,9 @@ export function ConsoleModal({
     setGames(null)
     setChoice(null)
     try {
-      const list = await (vc ? api.consoleListVc : api.consoleList)(address.trim())
+      const list = await (gen7 ? api.consoleListGen7 : vc ? api.consoleListVc : api.consoleList)(
+        address.trim(),
+      )
       localStorage.setItem(ADDRESS_KEY, address.trim())
       setGames(list)
       const first = list[0]?.backups[0]
@@ -170,7 +175,9 @@ export function ConsoleModal({
     setBusy('get')
     setError(null)
     try {
-      onLoaded(await (vc ? api.consoleDownloadVc : api.consoleDownload)(choice))
+      onLoaded(
+        await (gen7 ? api.consoleDownloadGen7 : vc ? api.consoleDownloadVc : api.consoleDownload)(choice),
+      )
     } catch (e) {
       setError(e)
       setBusy(null)
@@ -207,7 +214,9 @@ export function ConsoleModal({
 
         {error != null && <Alert tone="bad">{errorMessage(error, t)}</Alert>}
 
-        {games && games.length === 0 && <Alert tone="warn">{vc ? t.vc.none : t.console.none}</Alert>}
+        {games && games.length === 0 && (
+          <Alert tone="warn">{gen7 ? t.adv.consoleNone : vc ? t.vc.none : t.console.none}</Alert>
+        )}
 
         {games?.map((g) => (
           <GameBackups
@@ -328,6 +337,105 @@ export function VcSendModal({
             )}
           </p>
         )}
+      </div>
+    </Modal>
+  )
+}
+
+/**
+ * Puts a Sun/Moon/Ultra save written by PokeHop into its game on the 3DS: one of the game's
+ * Checkpoint backups is copied to a new folder with the save in it, then read back. Nothing is
+ * overwritten. Only on the user's click.
+ */
+export function Gen7SendModal({
+  game,
+  busy: sending,
+  error: sendError,
+  onClose,
+  onSend,
+}: {
+  /** Game of the save (`SN`, `MN`, `US`, `UM`): only its backups are offered. */
+  game: string
+  busy: boolean
+  error: unknown
+  onClose: () => void
+  onSend: (choice: ConsoleOrigin) => void
+}) {
+  const t = useT()
+  const [address, setAddress] = useState(savedAddress)
+  const [games, setGames] = useState<ConsoleGame[] | null>(null)
+  const [choice, setChoice] = useState<ConsoleOrigin | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  const fits = games?.filter((g) => g.game === game && g.backups.length > 0) ?? []
+  const shownError = error ?? sendError
+
+  const connect = async () => {
+    setBusy(true)
+    setError(null)
+    setGames(null)
+    setChoice(null)
+    try {
+      const list = await api.consoleListGen7(address.trim())
+      localStorage.setItem(ADDRESS_KEY, address.trim())
+      setGames(list)
+      const first = list.find((g) => g.game === game && g.backups.length > 0)
+      if (first)
+        setChoice({
+          address: address.trim(),
+          folder: first.folder,
+          backup: first.backups[0].name,
+          file: first.backups[0].file,
+        })
+    } catch (e) {
+      setError(e)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal
+      title={t.adv.sendTitle}
+      onClose={busy || sending ? undefined : onClose}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={busy || sending}>
+            {t.common.cancel}
+          </Button>
+          <Button
+            variant="primary"
+            onClick={() => choice && onSend(choice)}
+            disabled={!choice || busy || sending}
+          >
+            {sending ? <Spinner /> : <Icon name="arrow-right" size={16} strokeWidth={2.4} />}
+            {sending ? t.adv.sending : t.adv.sendButton}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <p className="text-[13px] leading-relaxed text-ink-200">
+          <Rich text={t.adv.sendIntro} />
+        </p>
+        <AddressForm
+          address={address}
+          setAddress={setAddress}
+          busy={busy || sending}
+          onConnect={() => void connect()}
+        />
+        {shownError != null && <Alert tone="bad">{errorMessage(shownError, t)}</Alert>}
+        {games && fits.length === 0 && <Alert tone="warn">{t.adv.sendNone(gameName(t, game))}</Alert>}
+        {fits.map((g) => (
+          <GameBackups
+            key={g.folder}
+            g={g}
+            choice={choice}
+            onPick={(b) =>
+              setChoice({ address: address.trim(), folder: g.folder, backup: b.name, file: b.file })
+            }
+          />
+        ))}
       </div>
     </Modal>
   )

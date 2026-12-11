@@ -608,6 +608,19 @@ const de: Dict = {
   },
 
   adv: {
+    from3ds: 'From the 3DS',
+    send: 'Send to the 3DS',
+    fromConsole: (backup: string) => `From the 3DS: Checkpoint backup ${backup}`,
+    consoleNone:
+      'No Sun, Moon, Ultra Sun or Ultra Moon backup in Checkpoint. Back the game up first (Checkpoint → your game → Backup), then connect again.',
+    sendTitle: 'Put this save into the game on the 3DS',
+    sendIntro:
+      'On the 3DS: back the game up with <b>Checkpoint</b>, then start <b>ftpd</b>. PokeHop copies that backup to a new folder with the new save in it: nothing is overwritten on the 3DS.',
+    sendNone: (game: string) => `No ${game} backup in Checkpoint. Back the game up with Checkpoint first.`,
+    sendButton: 'Send into this game',
+    sending: 'Sending to the 3DS…',
+    sent: (backup: string) =>
+      `Sent and checked: backup <c>${backup}</c>. On the 3DS: Checkpoint → the game → <c>${backup}</c> → Restore.`,
     title: 'Erweiterter Transfer',
     hint: 'Direkt von einem Spielstand in einen anderen, auf dem offiziellen Weg. Deine beiden Spielstände werden nie verändert: PokeHop erstellt einen neuen.',
     fromTitle: 'Start',
@@ -751,6 +764,9 @@ const de: Dict = {
     vc_save_size: (p) =>
       `Diese Datei hat ${p.size} Bytes: Ein Game-Boy-Spielstand hat 32 KB (64 KB bei japanischem Gold, Silber und Kristall). Es wird nichts gesendet.`,
     vc_game_mismatch: () => `Dieser Spielstand passt nicht zu diesem Spiel. Es wird nichts gesendet.`,
+    not_gen7_game: (p) => `${p.folder} is not Sun, Moon, Ultra Sun or Ultra Moon.`,
+    gen7_save_size: (p) => `This file is ${p.size} bytes: it is not the save of this game. Nothing is done.`,
+    gen7_game_mismatch: () => `This save does not go into this game. Nothing is sent.`,
     vc_backup_unexpected: (p) =>
       `Die Sicherung ${p.backup} ist keine einfache Virtual-Console-Sicherung. Es wird nichts gesendet.`,
   },

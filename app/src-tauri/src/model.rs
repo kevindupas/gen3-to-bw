@@ -538,6 +538,9 @@ pub enum ErrorKey {
     VcSaveSize,
     VcGameMismatch,
     VcBackupUnexpected,
+    NotGen7Game,
+    Gen7SaveSize,
+    Gen7GameMismatch,
 }
 
 /// Error returned to the front end.

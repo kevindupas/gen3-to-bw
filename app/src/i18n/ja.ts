@@ -600,6 +600,19 @@ const ja: Dict = {
   },
 
   adv: {
+    from3ds: 'From the 3DS',
+    send: 'Send to the 3DS',
+    fromConsole: (backup: string) => `From the 3DS: Checkpoint backup ${backup}`,
+    consoleNone:
+      'No Sun, Moon, Ultra Sun or Ultra Moon backup in Checkpoint. Back the game up first (Checkpoint → your game → Backup), then connect again.',
+    sendTitle: 'Put this save into the game on the 3DS',
+    sendIntro:
+      'On the 3DS: back the game up with <b>Checkpoint</b>, then start <b>ftpd</b>. PokeHop copies that backup to a new folder with the new save in it: nothing is overwritten on the 3DS.',
+    sendNone: (game: string) => `No ${game} backup in Checkpoint. Back the game up with Checkpoint first.`,
+    sendButton: 'Send into this game',
+    sending: 'Sending to the 3DS…',
+    sent: (backup: string) =>
+      `Sent and checked: backup <c>${backup}</c>. On the 3DS: Checkpoint → the game → <c>${backup}</c> → Restore.`,
     title: '上級者向け転送',
     hint: '公式ルートどおりに、セーブから別のセーブへ直接。2つのセーブは変更されません。PokeHopが新しいセーブを作ります。',
     fromTitle: '送る側',
@@ -740,6 +753,9 @@ const ja: Dict = {
     vc_save_size: (p) =>
       `このファイルは${p.size}バイトです。ゲームボーイのセーブは32KB（日本版の金・銀・クリスタルは64KB）です。何も送信されません。`,
     vc_game_mismatch: () => `このセーブはこのゲームには入りません。何も送信されません。`,
+    not_gen7_game: (p) => `${p.folder} is not Sun, Moon, Ultra Sun or Ultra Moon.`,
+    gen7_save_size: (p) => `This file is ${p.size} bytes: it is not the save of this game. Nothing is done.`,
+    gen7_game_mismatch: () => `This save does not go into this game. Nothing is sent.`,
     vc_backup_unexpected: (p) =>
       `バックアップ ${p.backup} は通常のバーチャルコンソールのバックアップではありません。何も送信されません。`,
   },

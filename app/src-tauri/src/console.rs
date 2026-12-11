@@ -176,6 +176,35 @@ pub fn vc_game(folder: &str) -> Option<(&str, &'static str, &'static str)> {
         .map(|(_, g, l)| (code, *g, *l))
 }
 
+/// Sun, Moon, Ultra Sun and Ultra Moon: unique id (title id `00040000_00XXXX00`, same in every
+/// region), game, size of the save file `main`.
+const GEN7_TITLES: &[(u32, &str, usize)] = &[
+    (0x1648, "SN", 0x6BE00),
+    (0x1649, "MN", 0x6BE00),
+    (0x1B50, "US", 0x6CC00),
+    (0x1B51, "UM", 0x6CC00),
+];
+/// The save of Sun/Moon/Ultra Sun/Ultra Moon, in its save archive.
+const GEN7_SAVE: &str = "main";
+
+/// Unique id of a Checkpoint 3DS folder, `0x01648 Pokémon Sun` (Checkpoint writes `0x%05X `).
+fn unique_id(folder: &str) -> Option<(&str, u32)> {
+    let code = folder.get(..7)?;
+    if !code.starts_with("0x") || folder.as_bytes().get(7) != Some(&b' ') {
+        return None;
+    }
+    Some((code, u32::from_str_radix(&code[2..], 16).ok()?))
+}
+
+/// Sun/Moon/Ultra game from its Checkpoint folder: (code `0x01648`, game, save size).
+pub fn gen7_game(folder: &str) -> Option<(&str, &'static str, usize)> {
+    let (code, id) = unique_id(folder)?;
+    GEN7_TITLES
+        .iter()
+        .find(|(u, _, _)| *u == id)
+        .map(|(_, g, n)| (code, *g, *n))
+}
+
 /// Can a save whose Poké Transporter game is `save_game` go into the Virtual Console game
 /// `title_game`? Red, Green and Blue share one save format, so do Gold and Silver; Yellow and
 /// Crystal only go into themselves. Japanese saves only go into Japanese games, and the others
@@ -309,6 +338,15 @@ pub fn list(address: &str) -> Result<Vec<ConsoleGame>, AppError> {
         |f| f.to_lowercase().ends_with(".sav"),
     )?;
     Ok(found)
+}
+
+/// Sun/Moon/Ultra Sun/Ultra Moon games and their Checkpoint backups.
+pub fn list_gen7(address: &str) -> Result<Vec<ConsoleGame>, AppError> {
+    list_games(
+        address,
+        |folder| gen7_game(folder).map(|(code, game, _)| (code.to_string(), game, None)),
+        |f| f == GEN7_SAVE,
+    )
 }
 
 /// Gen 1/2 Virtual Console games and their Checkpoint backups.
@@ -536,6 +574,93 @@ pub fn download_vc(
     })
 }
 
+fn not_gen7(folder: &str) -> AppError {
+    AppError::keyed(
+        "security",
+        ErrorKey::NotGen7Game,
+        &[("folder", &folder)],
+        format!("{folder} is not Sun, Moon, Ultra Sun or Ultra Moon."),
+    )
+}
+
+fn gen7_size_error(len: usize) -> AppError {
+    AppError::keyed(
+        "security",
+        ErrorKey::Gen7SaveSize,
+        &[("size", &len)],
+        format!("This file is {len} bytes: it is not the save of this game. Nothing is done."),
+    )
+}
+
+/// Downloads the `main` of a Sun/Moon/Ultra backup to `dest_dir` (read twice, new timestamped
+/// file, nothing overwritten).
+pub fn download_gen7(
+    origin: &ConsoleOrigin,
+    dest_dir: &Path,
+    stamp: &str,
+) -> Result<ConsoleDownload, AppError> {
+    for s in [&origin.folder, &origin.backup, &origin.file] {
+        check_name(s)?;
+    }
+    let (code, game, size) = gen7_game(&origin.folder).ok_or_else(|| not_gen7(&origin.folder))?;
+    let mut ftp = connect(&origin.address)?;
+    let data = retr_twice(
+        &mut ftp,
+        &remote(&origin.folder, &origin.backup, &origin.file),
+    )?;
+    ftp.quit().ok();
+    if data.len() != size {
+        return Err(gen7_size_error(data.len()));
+    }
+    std::fs::create_dir_all(dest_dir).map_err(|e| AppError::new("io", e.to_string()))?;
+    let dest = dest_dir.join(format!("{stamp} {code} {game} {}.sav", origin.backup));
+    if dest.exists() {
+        return Err(already_exists(&dest));
+    }
+    std::fs::write(&dest, &data).map_err(|e| AppError::new("io", e.to_string()))?;
+    Ok(ConsoleDownload {
+        path: dest.to_string_lossy().into_owned(),
+        sha256: sha256(&data),
+        origin: origin.clone(),
+    })
+}
+
+/// Puts a Sun/Moon/Ultra save written by PokeHop into its game on the 3DS: a copy of the backup
+/// `origin.backup` in a new Checkpoint folder, its `main` replaced by `local`, then read back.
+/// `save_game` is the game of `local` (`SN`, `MN`, `US`, `UM`): it must be the game of the folder.
+pub fn upload_gen7(
+    origin: &ConsoleOrigin,
+    local: &Path,
+    save_game: &str,
+    stamp: &str,
+) -> Result<ConsoleUpload, AppError> {
+    for s in [&origin.folder, &origin.backup, &origin.file] {
+        check_name(s)?;
+    }
+    let (_, title_game, size) =
+        gen7_game(&origin.folder).ok_or_else(|| not_gen7(&origin.folder))?;
+    if title_game != save_game || origin.file != GEN7_SAVE {
+        return Err(AppError::keyed(
+            "security",
+            ErrorKey::Gen7GameMismatch,
+            &[("game", &title_game), ("save", &save_game)],
+            format!(
+                "This save ({save_game}) does not go into this game ({title_game}). Nothing is sent."
+            ),
+        ));
+    }
+    let data = std::fs::read(local).map_err(|e| AppError::new("io", e.to_string()))?;
+    if data.len() != size {
+        return Err(gen7_size_error(data.len()));
+    }
+    clone_backup(origin, stamp, |remote| {
+        if remote.len() != size {
+            return Err(gen7_size_error(remote.len()));
+        }
+        Ok(data.clone())
+    })
+}
+
 fn not_vc(folder: &str) -> AppError {
     AppError::keyed(
         "security",
@@ -588,6 +713,17 @@ pub fn upload_vc(
     let data = std::fs::read(local).map_err(|e| AppError::new("io", e.to_string()))?;
     gb_main_size(data.len()).ok_or_else(|| vc_size_error(data.len(), true))?;
 
+    clone_backup(origin, stamp, |remote| vc_merge(&data, remote))
+}
+
+/// Copies the Checkpoint backup `origin.backup` to a **new** folder (`pokehop-YYYYMMDD-HHMMSS`),
+/// its save file `origin.file` replaced by `save(old save)`, then reads every file back and
+/// compares. Every file of the backup is read twice first. Nothing is overwritten or deleted.
+fn clone_backup(
+    origin: &ConsoleOrigin,
+    stamp: &str,
+    save: impl Fn(&[u8]) -> Result<Vec<u8>, AppError>,
+) -> Result<ConsoleUpload, AppError> {
     let mut ftp = connect(&origin.address)?;
     let game_dir = format!("{SAVES_DIR}/{}", origin.folder);
     let src_dir = format!("{game_dir}/{}", origin.backup);
@@ -599,7 +735,7 @@ pub fn upload_vc(
             ErrorKey::VcBackupUnexpected,
             &[("backup", &origin.backup)],
             format!(
-                "The backup {} is not a plain Virtual Console backup. Nothing is sent.",
+                "The backup {} is not a plain save backup. Nothing is sent.",
                 origin.backup
             ),
         ));
@@ -609,7 +745,7 @@ pub fn upload_vc(
         check_name(name)?;
         let bytes = retr_twice(&mut ftp, &format!("{src_dir}/{name}"))?;
         let bytes = if *name == origin.file {
-            vc_merge(&data, &bytes)?
+            save(&bytes)?
         } else {
             bytes
         };
@@ -753,6 +889,11 @@ mod tests {
 
     /// Fake 3DS: answers like ftpd, with "250 OK" when a folder is created.
     fn fake_ftpd() -> SocketAddr {
+        fake_ftpd_with(Vec::new())
+    }
+
+    /// Fake 3DS holding `initial` files (full paths); LIST shows the files and folders of a folder.
+    fn fake_ftpd_with(initial: Vec<(String, Vec<u8>)>) -> SocketAddr {
         use std::collections::HashMap;
         use std::io::{BufRead, BufReader, Read, Write};
         use std::net::TcpListener;
@@ -762,7 +903,7 @@ mod tests {
         std::thread::spawn(move || {
             let (mut ctl, _) = server.accept().unwrap();
             let mut lines = BufReader::new(ctl.try_clone().unwrap()).lines();
-            let mut files: HashMap<String, Vec<u8>> = HashMap::new();
+            let mut files: HashMap<String, Vec<u8>> = initial.into_iter().collect();
             let mut dirs: Vec<String> = Vec::new();
             let mut data: Option<TcpListener> = None;
             ctl.write_all(b"220 Hello!\r\n").unwrap();
@@ -796,6 +937,29 @@ mod tests {
                             files.insert(arg.to_string(), buf);
                         } else if cmd == "RETR" {
                             d.write_all(&files[arg]).unwrap();
+                        } else {
+                            let dir = arg.trim_end_matches('/');
+                            let mut seen: Vec<String> = Vec::new();
+                            let paths = files.keys().cloned().chain(dirs.iter().cloned());
+                            for path in paths.collect::<Vec<_>>() {
+                                let Some(rest) = path.strip_prefix(&format!("{dir}/")) else {
+                                    continue;
+                                };
+                                let (name, is_dir) = match rest.split_once('/') {
+                                    Some((n, _)) => (n.to_string(), true),
+                                    None => (rest.to_string(), dirs.contains(&path)),
+                                };
+                                if seen.contains(&name) {
+                                    continue;
+                                }
+                                seen.push(name.clone());
+                                let size = files.get(&path).map_or(0, Vec::len);
+                                let kind = if is_dir { 'd' } else { '-' };
+                                let line = format!(
+                                    "{kind}rw-r--r-- 1 3ds 3ds {size} Jan 01 00:00 {name}\r\n"
+                                );
+                                d.write_all(line.as_bytes()).unwrap();
+                            }
                         }
                         "226 OK".to_string()
                     }
@@ -824,6 +988,79 @@ mod tests {
         let up = up.unwrap();
         assert_eq!(up.backup, "pokehop-20261210-150000");
         assert_eq!(up.sha256, sha256(&data));
+    }
+
+    #[test]
+    fn sun_moon_folders() {
+        assert_eq!(
+            gen7_game("0x01648 Pokémon Sun"),
+            Some(("0x01648", "SN", 0x6BE00))
+        );
+        assert_eq!(
+            gen7_game("0x01B51 Pokémon Ultra Moon"),
+            Some(("0x01B51", "UM", 0x6CC00))
+        );
+        assert_eq!(gen7_game("0x01728 Pokémon Crystal"), None);
+        assert_eq!(gen7_game("IRAF POKEMON W"), None);
+    }
+
+    #[test]
+    fn gen7_upload_clones_the_backup_with_the_new_main() {
+        let folder = "0x01B50 Pokémon Ultra Sun";
+        let dir = format!("{SAVES_DIR}/{folder}/20261201-100000");
+        let old: Vec<u8> = vec![7; 0x6CC00];
+        let new: Vec<u8> = (0..0x6CC00).map(|i| (i % 253) as u8).collect();
+        let local = std::env::temp_dir().join(format!("pokehop-us-{}.sav", std::process::id()));
+        std::fs::write(&local, &new).unwrap();
+        let origin = |addr: SocketAddr| ConsoleOrigin {
+            address: addr.to_string(),
+            folder: folder.into(),
+            backup: "20261201-100000".into(),
+            file: "main".into(),
+        };
+
+        // Wrong game: nothing is sent (no connection even needed).
+        let err = upload_gen7(&origin(fake_ftpd()), &local, "SN", "20261211-120000").unwrap_err();
+        assert_eq!(err.key, Some(ErrorKey::Gen7GameMismatch));
+
+        let addr = fake_ftpd_with(vec![(format!("{dir}/main"), old)]);
+        let up = upload_gen7(&origin(addr), &local, "US", "20261211-120000");
+        std::fs::remove_file(&local).ok();
+        let up = up.unwrap();
+        assert_eq!(up.backup, "pokehop-20261211-120000");
+        assert_eq!(up.sha256, sha256(&new));
+        assert!(
+            up.remote_path
+                .ends_with(&format!("{folder}/pokehop-20261211-120000/main"))
+        );
+    }
+
+    #[test]
+    fn vc_upload_still_clones_every_file() {
+        let (id, _, _) = VC_TITLES
+            .iter()
+            .find(|(_, g, l)| *g == "C" && *l == "en")
+            .unwrap();
+        let folder = format!("0x{id:05X} Pokémon Crystal");
+        let dir = format!("{SAVES_DIR}/{folder}/before");
+        let new: Vec<u8> = (0..0x8000).map(|i| (i % 249) as u8).collect();
+        let local = std::env::temp_dir().join(format!("pokehop-c-{}.sav", std::process::id()));
+        std::fs::write(&local, &new).unwrap();
+        let addr = fake_ftpd_with(vec![
+            (format!("{dir}/sav.dat"), vec![1; 0x8010]),
+            (format!("{dir}/other.bin"), vec![2; 16]),
+        ]);
+        let origin = ConsoleOrigin {
+            address: addr.to_string(),
+            folder,
+            backup: "before".into(),
+            file: "sav.dat".into(),
+        };
+        let up = upload_vc(&origin, &local, "C", "en", "20261211-130000");
+        std::fs::remove_file(&local).ok();
+        let mut expected = new.clone();
+        expected.extend_from_slice(&[1; 0x10]);
+        assert_eq!(up.unwrap().sha256, sha256(&expected));
     }
 
     /// Real test, read-only: `GEN3_3DS=192.168.1.12 cargo test console -- --ignored`.

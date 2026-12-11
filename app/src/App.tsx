@@ -216,7 +216,7 @@ export default function App() {
                 onAdv={() => setPage('adv')}
               />
             )}
-            {page === 'adv' && <AdvancedScreen adv={adv} notify={app.notify} />}
+            {page === 'adv' && <AdvancedScreen adv={adv} notify={app.notify} plugin3ds={app.plugin3ds} />}
             {page === 'vc' && <VcScreen vc={vc} notify={app.notify} plugin3ds={app.plugin3ds} />}
             {page === 'plugins' && <PluginsScreen app={app} />}
             {page === 'report' && <ReportScreen notify={app.notify} dataLang={app.dataLang} />}

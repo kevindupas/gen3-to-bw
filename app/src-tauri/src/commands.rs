@@ -498,3 +498,47 @@ pub async fn console_upload_vc(
     }
     blocking(move || console::upload_vc(&origin, &p, &game, &language, &stamp())).await
 }
+
+/// Checkpoint backups of Sun, Moon, Ultra Sun and Ultra Moon on the 3DS.
+#[tauri::command]
+pub async fn console_list_gen7(address: String) -> Result<Vec<console::ConsoleGame>, AppError> {
+    blocking(move || console::list_gen7(&address)).await
+}
+
+/// Downloads the save of a Sun/Moon/Ultra backup to `3ds/` in the working folder.
+#[tauri::command]
+pub async fn console_download_gen7(
+    app: AppHandle,
+    origin: console::ConsoleOrigin,
+) -> Result<console::ConsoleDownload, AppError> {
+    let dir = root_dir(&app)?.join("3ds");
+    blocking(move || console::download_gen7(&origin, &dir, &stamp())).await
+}
+
+/// Puts a Sun/Moon/Ultra save written by PokeHop into its game: a copy of one of its Checkpoint
+/// backups, in a new folder, its save replaced, then read back. Only the saves PokeHop wrote, in
+/// `out/`, can be sent.
+#[tauri::command]
+pub async fn console_upload_gen7(
+    app: AppHandle,
+    origin: console::ConsoleOrigin,
+    path: String,
+    game: String,
+) -> Result<console::ConsoleUpload, AppError> {
+    let p = PathBuf::from(&path);
+    let out = workdirs(&app)?.out;
+    let inside = p
+        .canonicalize()
+        .ok()
+        .zip(out.canonicalize().ok())
+        .is_some_and(|(f, o)| f.starts_with(o));
+    if !p.is_absolute() || !p.is_file() || !inside {
+        return Err(AppError::keyed(
+            "security",
+            ErrorKey::OnlySavFiles,
+            &[],
+            "Only a save written by PokeHop can be sent.",
+        ));
+    }
+    blocking(move || console::upload_gen7(&origin, &p, &game, &stamp())).await
+}

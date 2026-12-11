@@ -31,6 +31,9 @@ pub fn run() {
             commands::console_list_vc,
             commands::console_download_vc,
             commands::console_upload_vc,
+            commands::console_list_gen7,
+            commands::console_download_gen7,
+            commands::console_upload_gen7,
         ])
         .run(tauri::generate_context!())
         .expect("error while running the application");
