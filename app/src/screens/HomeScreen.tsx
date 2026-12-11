@@ -30,7 +30,6 @@ export function HomeScreen({
               onStart={onGen3}
               from={['S', 'R', 'E']}
               to={<GameCart game="W" />}
-              home
               after={t.gen3After}
               afterLabel={t.afterLabel}
             />
@@ -47,7 +46,6 @@ export function HomeScreen({
                   <Console3ds />
                 </g>
               }
-              home
               after={t.vcAfter}
               afterLabel={t.afterLabel}
             />
@@ -66,7 +64,6 @@ export function HomeScreen({
                   <Console3ds />
                 </g>
               }
-              home
               after={t.advAfter}
               afterLabel={t.afterLabel}
               badge={t.advBadge}
