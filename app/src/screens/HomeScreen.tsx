@@ -41,6 +41,7 @@ export function HomeScreen({
               start={t.start}
               onStart={onVc}
               from={['RD', 'C', 'GD']}
+              gb
               to={
                 <g transform="scale(0.82)">
                   <Console3ds />
@@ -59,6 +60,7 @@ export function HomeScreen({
               start={t.start}
               onStart={onAdv}
               from={['GS', 'C', 'YW']}
+              gb
               to={
                 <g transform="scale(0.82)">
                   <Console3ds />
@@ -106,6 +108,13 @@ function Group({
   )
 }
 
+/** Drawing layout (SVG units): fan centre, arrival centre, and the space around the arrow. */
+const FAN_X = 90
+const TO_X = 350
+const GAP = 16
+/** The arrival (DS card or 3DS) is about 74 wide: the tip stops GAP before its left edge. */
+const ARROW_TIP = TO_X - 37 - GAP
+
 function Choice({
   title,
   games,
@@ -115,8 +124,8 @@ function Choice({
   onStart,
   from,
   to,
-  home = false,
   badge,
+  gb = false,
   after,
   afterLabel,
 }: {
@@ -130,14 +139,17 @@ function Choice({
   from: string[]
   /** Drawing of where they arrive. */
   to: ReactNode
-  /** Adds the last stop, HOME, after the arrival. */
-  home?: boolean
+  /** The fan holds Game Boy carts, narrower than the GBA ones. */
+  gb?: boolean
   /** Small label next to the title. */
   badge?: string
   /** What comes after PokeHop, on the official route. */
   after?: string
   afterLabel?: string
 }) {
+  // Right edge of the fan: Game Boy carts are narrower than GBA ones.
+  const fanRight = FAN_X + (gb ? 69 : 88)
+  const arrowStart = fanRight + GAP
   return (
     <button
       type="button"
@@ -146,11 +158,11 @@ function Choice({
     >
       <div className="flex items-center justify-center border-b border-ink-700 px-4 py-6 @5xl:py-8">
         <svg
-          viewBox="-24 0 460 150"
-          className="h-auto w-full max-w-[460px] overflow-visible"
+          viewBox="-18 0 425 150"
+          className="h-auto w-full max-w-[425px] overflow-visible"
           aria-hidden="true"
         >
-          <g transform="translate(78 78) scale(0.8)">
+          <g transform={`translate(${FAN_X} 78) scale(0.8)`}>
             {from.map((game, i) => {
               const side = i - (from.length - 1) / 2
               return (
@@ -160,45 +172,23 @@ function Choice({
               )
             })}
           </g>
+          {/* Dotted arrow, centred in the gap between the fan and the arrival. */}
           <path
-            d={home ? 'M150 78H205' : 'M160 78H250'}
+            d={`M${arrowStart} 78H${ARROW_TIP - 10}`}
             stroke="var(--color-accent)"
             strokeWidth="4"
             strokeDasharray="2 10"
             strokeLinecap="round"
           />
           <path
-            d={home ? 'M200 70l9 8-9 8' : 'M245 70l9 8-9 8'}
+            d={`M${ARROW_TIP - 9} 70l9 8-9 8`}
             fill="none"
             stroke="var(--color-accent)"
             strokeWidth="4"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <g transform={home ? 'translate(268 78) scale(0.8)' : 'translate(330 78) scale(0.8)'}>{to}</g>
-          {home && (
-            <>
-              <path
-                d="M330 78H352"
-                stroke="var(--color-accent)"
-                strokeWidth="4"
-                strokeDasharray="2 10"
-                strokeLinecap="round"
-              />
-              <g transform="translate(388 78)">
-                <circle r="32" fill="var(--color-ink-800)" stroke="var(--color-accent)" strokeWidth="3" />
-                <text
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fontSize="17"
-                  fontWeight="700"
-                  fill="var(--color-ink-100)"
-                >
-                  HOME
-                </text>
-              </g>
-            </>
-          )}
+          <g transform={`translate(${TO_X} 78) scale(0.8)`}>{to}</g>
         </svg>
       </div>
       <div className="flex flex-1 flex-col gap-3 p-5 @5xl:p-6">
