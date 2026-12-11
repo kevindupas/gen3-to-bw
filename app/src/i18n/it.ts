@@ -148,7 +148,7 @@ const it: Dict = {
     ],
     gen3After: 'Poké Transporter → Banca Pokémon → HOME',
     vcAfter: 'Poké Transporter → Pokémon Bank → HOME',
-    advAfter: 'Put the save back on your 3DS → Pokémon Bank → HOME',
+    advAfter: 'Pokémon Bank → HOME',
     afterLabel: 'Dopo',
     officialTitle: 'Official route',
     officialText: "The same steps as Nintendo's own tools",

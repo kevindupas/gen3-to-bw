@@ -141,7 +141,7 @@ const fr: Dict = {
     ],
     gen3After: 'Poké Transporter → Pokémon Bank → HOME',
     vcAfter: 'Poké Transporter → Pokémon Bank → HOME',
-    advAfter: 'Remets la sauvegarde sur ta 3DS → Pokémon Bank → HOME',
+    advAfter: 'Pokémon Bank → HOME',
     afterLabel: 'Ensuite',
     officialTitle: 'Chemin officiel',
     officialText: 'Les mêmes étapes que les outils de Nintendo',
