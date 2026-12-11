@@ -133,7 +133,11 @@ export default function App() {
           {/* Same height as the space for the window buttons above the rail: everything lines up. */}
           <div data-tauri-drag-region className="h-8 shrink-0" />
           {/* Transfer steps */}
-          <header data-tauri-drag-region className="flex shrink-0 items-start justify-center gap-3 pb-3">
+          {/* Home: no title bar, the cards get the height. */}
+          <header
+            data-tauri-drag-region
+            className={`flex shrink-0 items-start justify-center gap-3 ${page === 'home' ? 'h-0' : 'pb-3'}`}
+          >
             {page === 'vc' ? (
               <StepBar
                 steps={t.nav.vcSteps}
@@ -144,9 +148,9 @@ export default function App() {
                 steps={t.nav.advSteps}
                 current={adv.doc?.mode === 'sm-apply' && adv.doc.apply?.verified ? 3 : adv.doc ? 1 : 0}
               />
-            ) : page !== 'transfer' ? (
+            ) : page === 'home' ? null : page !== 'transfer' ? (
               <div className="flex min-h-[46px] items-center text-[15px] font-semibold text-ink-100">
-                {page === 'plugins' ? t.nav.plugins : page === 'home' ? 'PokeHop' : t.nav.report}
+                {page === 'plugins' ? t.nav.plugins : t.nav.report}
               </div>
             ) : (
               <nav className="flex items-center gap-0.5 rounded-2xl border border-ink-700 bg-ink-900/85 p-1">

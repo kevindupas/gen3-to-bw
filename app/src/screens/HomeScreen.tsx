@@ -192,16 +192,35 @@ function Choice({
             </li>
           ))}
         </ol>
-        {after && (
-          <p className="flex items-start gap-2.5 rounded-lg bg-ink-850 px-3 py-2 text-[13px] text-ink-200">
-            <span className="shrink-0 font-semibold text-accent">{afterLabel}</span>
-            <span>{after}</span>
-          </p>
-        )}
-        <div className="mt-auto pt-3">
-          <span className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-5 text-[14px] transition bg-accent text-ink-950 hover:brightness-110 font-semibold">
-            {start} <Icon name="arrow-right" size={16} strokeWidth={2.4} />
-          </span>
+        <div className="mt-auto flex flex-col gap-4 pt-3">
+          {after && (
+            <div className="border-t border-ink-700 pt-3">
+              <div className="mb-2 text-[11px] font-semibold tracking-wider text-ink-300 uppercase">
+                {afterLabel}
+              </div>
+              <ol className="flex flex-wrap items-center gap-1.5">
+                {after.split(' → ').map((stop, i, all) => (
+                  <li key={stop} className="flex items-center gap-1.5">
+                    {i > 0 && <Icon name="chevron-right" size={14} className="text-ink-500" />}
+                    <span
+                      className={`rounded-full border px-2.5 py-1 text-[12px] font-medium whitespace-nowrap ${
+                        i === all.length - 1
+                          ? 'border-accent/50 bg-accent/10 text-accent'
+                          : 'border-ink-700 bg-ink-850 text-ink-200'
+                      }`}
+                    >
+                      {stop}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+          <div>
+            <span className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-5 text-[14px] transition bg-accent text-ink-950 hover:brightness-110 font-semibold">
+              {start} <Icon name="arrow-right" size={16} strokeWidth={2.4} />
+            </span>
+          </div>
         </div>
       </div>
     </button>
