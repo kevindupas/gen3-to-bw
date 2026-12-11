@@ -18,12 +18,13 @@ export function Rail({
 }) {
   const t = useT().nav
   return (
-    <div className="flex w-[104px] shrink-0 flex-col">
+    <div className="flex w-[216px] shrink-0 flex-col">
       {/* Space for the macOS window buttons (built-in title bar), on the background: the window is dragged from here. */}
       <div data-tauri-drag-region className="h-8 shrink-0" />
-      <nav className="flex min-h-0 flex-1 flex-col items-center gap-1.5 overflow-y-auto rounded-2xl border border-ink-700 bg-ink-900/85 py-3">
-        <div className="mb-3">
-          <Logo size={36} />
+      <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto rounded-2xl border border-ink-700 bg-ink-900/85 px-3 py-4">
+        <div className="mb-5 flex items-center gap-2.5 px-2">
+          <Logo size={32} />
+          <span className="text-[15px] font-semibold text-ink-100">PokeHop</span>
         </div>
         <RailItem icon="home" label={t.home} active={page === 'home'} onClick={() => onPage('home')} />
         <RailItem
@@ -34,7 +35,7 @@ export function Rail({
         />
         <RailItem icon="gameboy" label={t.vc} active={page === 'vc'} onClick={() => onPage('vc')} />
         <RailItem icon="globe" label={t.adv} active={page === 'adv'} onClick={() => onPage('adv')} />
-        <div className="my-1.5 h-px w-12 shrink-0 bg-ink-700" />
+        <div className="mx-2 my-3 h-px shrink-0 bg-ink-700" />
         <RailItem
           icon="puzzle"
           label={t.plugins}
@@ -66,12 +67,12 @@ function RailItem({
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`flex w-[92px] shrink-0 flex-col items-center gap-1.5 rounded-xl px-1.5 py-2.5 text-center text-[12px] leading-snug transition ${
+      className={`flex min-h-10 w-full shrink-0 items-center gap-3 rounded-xl px-3 py-2 text-left text-[13.5px] leading-snug transition ${
         active ? 'bg-ink-800 text-accent' : 'text-ink-300 hover:bg-ink-850 hover:text-ink-100'
       }`}
     >
-      <Icon name={icon} size={22} strokeWidth={1.7} />
-      <span className={active ? 'text-ink-100' : ''}>{label}</span>
+      <Icon name={icon} size={20} strokeWidth={1.7} />
+      <span className={active ? 'font-medium text-ink-100' : ''}>{label}</span>
     </button>
   )
 }
