@@ -97,8 +97,8 @@ export function useAppState() {
   const [currentSave, setCurrentSave] = useState(0)
   /** Filter of the Pokémon screen. */
   const [pokemonFilter, setPokemonFilter] = useState<Filter>('all')
-  /** 3DS plugin (ftpd + Checkpoint): off by default, turned on from the Plugins page. */
-  const [plugin3ds, setPlugin3dsState] = useState(() => localStorage.getItem(PLUGIN_3DS_KEY) === '1')
+  /** 3DS plugin (ftpd + Checkpoint): on by default, can be turned off from the Plugins page. */
+  const [plugin3ds, setPlugin3dsState] = useState(() => localStorage.getItem(PLUGIN_3DS_KEY) !== '0')
   const setPlugin3ds = useCallback(
     (on: boolean) => {
       setPlugin3dsState(on)

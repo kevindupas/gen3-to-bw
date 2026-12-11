@@ -28,6 +28,7 @@ export function HomeScreen({
               steps={t.gen3Steps}
               start={t.start}
               onStart={onGen3}
+              icon="swap"
               from={['S', 'R', 'E']}
               to={<GameCart game="W" />}
               after={t.gen3After}
@@ -40,6 +41,7 @@ export function HomeScreen({
               steps={t.vcSteps}
               start={t.start}
               onStart={onVc}
+              icon="gameboy"
               from={['RD', 'C', 'GD']}
               gb
               to={
@@ -59,6 +61,7 @@ export function HomeScreen({
               steps={t.advSteps}
               start={t.start}
               onStart={onAdv}
+              icon="globe"
               from={['GS', 'C', 'YW']}
               gb
               toHalf={54}
@@ -126,6 +129,7 @@ function Choice({
   steps,
   start,
   onStart,
+  icon,
   from,
   to,
   badge,
@@ -140,6 +144,8 @@ function Choice({
   steps: string[]
   start: string
   onStart: () => void
+  /** Same icon as this page in the rail, as a reminder. */
+  icon: IconName
   /** Cartridges the Pokémon leave from (fanned out). */
   from: string[]
   /** Drawing of where they arrive. */
@@ -248,7 +254,7 @@ function Choice({
           )}
           <div>
             <span className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-5 text-[14px] transition bg-accent text-ink-950 hover:brightness-110 font-semibold">
-              {start} <Icon name="arrow-right" size={16} strokeWidth={2.4} />
+              <Icon name={icon} size={17} strokeWidth={2.2} /> {start}
             </span>
           </div>
         </div>
