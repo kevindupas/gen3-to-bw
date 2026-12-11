@@ -128,7 +128,7 @@ const en = {
     adv: 'Advanced transfer',
     advSteps: ['Your saves', 'Check', 'Write'],
     report: 'Report',
-    help: 'Help',
+    docs: 'Documentation',
     settings: 'Settings',
     steps: {
       saves: { label: 'Saves', hint: 'Pick the files' },
@@ -170,18 +170,6 @@ const en = {
     advBadge: 'NEW',
     advSteps: ['Choose the starting save', 'Choose the arrival save', 'PokeHop writes a new save'],
     start: 'Start',
-  },
-
-  help: {
-    title: 'How it works',
-    steps: [
-      'Add your Gen 3 saves and the Black/White save you extracted with Checkpoint.',
-      'Tick the Pokémon to transfer; fix the ones that know an HM move or hold Mail.',
-      'Check the preview: one box per batch of 30. There you can free box 1 and keep your box names.',
-      'Simulate, then write the save. Your original saves are never changed.',
-      'Put the save back on the cartridge with Checkpoint (Restore).',
-      'That’s it: your Pokémon are in the game. Later, if you want to send them further: put them in box 1, save, then start Poké Transporter. After that, Pokémon Bank → HOME → Scarlet/Violet.',
-    ],
   },
 
   settings: {

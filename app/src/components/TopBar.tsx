@@ -7,12 +7,12 @@ import type { Page } from './Rail'
 export function TopBar({
   page,
   onPage,
-  onHelp,
+  onDocs,
   onSettings,
 }: {
   page: Page
   onPage: (p: Page) => void
-  onHelp: () => void
+  onDocs: () => void
   onSettings: () => void
 }) {
   const t = useT().nav
@@ -58,7 +58,7 @@ export function TopBar({
       <div className="flex shrink-0 items-center gap-0.5">
         <Tool icon="puzzle" label={t.plugins} active={page === 'plugins'} onClick={() => onPage('plugins')} />
         <Tool icon="file" label={t.report} active={page === 'report'} onClick={() => onPage('report')} />
-        <Tool icon="book" label={t.help} onClick={onHelp} />
+        <Tool icon="book" label={t.docs} onClick={onDocs} />
         <Tool icon="gear" label={t.settings} onClick={onSettings} />
       </div>
     </header>

@@ -125,7 +125,7 @@ const es: Dict = {
     adv: 'Transferencia avanzada',
     advSteps: ['Tus partidas', 'Comprobación', 'Escritura'],
     report: 'Informe',
-    help: 'Ayuda',
+    docs: 'Documentation',
     settings: 'Ajustes',
     steps: {
       saves: { label: 'Partidas', hint: 'Elegir los archivos' },
@@ -175,18 +175,6 @@ const es: Dict = {
       'PokeHop escribe una partida nueva',
     ],
     start: 'Empezar',
-  },
-
-  help: {
-    title: 'Cómo funciona',
-    steps: [
-      'Añade tus partidas de Gen 3 y la partida de Negro/Blanco extraída con Checkpoint.',
-      'Marca los Pokémon que quieras transferir; corrige los que tengan una MO o una Carta.',
-      'Revisa la vista previa: una caja por cada tanda de 30. Ahí puedes liberar la caja 1 y conservar los nombres de tus cajas.',
-      'Simula y luego escribe la partida. Tus partidas originales nunca se modifican.',
-      'Devuelve la partida al cartucho con Checkpoint (Restore).',
-      'Ya está: tus Pokémon están en el juego. Más adelante, si quieres enviarlos más lejos: ponlos en la caja 1, guarda y abre el Poké Trasladador. Después, Banco de Pokémon → HOME → Escarlata/Púrpura.',
-    ],
   },
 
   settings: {

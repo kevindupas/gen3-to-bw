@@ -117,7 +117,7 @@ const fr: Dict = {
     adv: 'Transfert avancé',
     advSteps: ['Tes sauvegardes', 'Vérification', 'Écriture'],
     report: 'Rapport',
-    help: 'Aide',
+    docs: 'Documentation',
     settings: 'Réglages',
     steps: {
       saves: { label: 'Sauvegardes', hint: 'Choisir les fichiers' },
@@ -167,18 +167,6 @@ const fr: Dict = {
       'PokeHop écrit une nouvelle sauvegarde',
     ],
     start: 'Commencer',
-  },
-
-  help: {
-    title: 'Comment ça marche',
-    steps: [
-      'Ajoute tes sauvegardes 3G et la sauvegarde Noir/Blanc extraite avec Checkpoint.',
-      'Coche les Pokémon à transférer ; corrige ceux qui ont une CS ou une Lettre.',
-      'Vérifie l’aperçu : une boîte par fournée de 30. Tu peux y libérer la boîte 1 et garder tes noms de boîtes.',
-      'Simule, puis écris la sauvegarde. Tes sauvegardes d’origine ne sont jamais modifiées.',
-      'Remets la sauvegarde sur la cartouche avec Checkpoint (Restore).',
-      'C’est fini : tes Pokémon sont dans le jeu. Plus tard, si tu veux les envoyer plus loin : mets-les dans la boîte 1, sauvegarde, puis lance Poké Transporter. Ensuite Pokémon Bank → HOME → Écarlate/Violet.',
-    ],
   },
 
   settings: {

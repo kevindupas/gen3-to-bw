@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { errorMessage } from './api'
+import { api, errorMessage } from './api'
 import { LANG_NAMES, LANGS, setLang, useLang, useT, type Lang } from './i18n'
 import { SpritesContext } from './lib/settings'
 import { playSound, setSoundsEnabled, soundsEnabled, unlockSound } from './lib/sound'
@@ -43,7 +43,6 @@ export default function App() {
   const [sprites, setSprites] = useState(() => localStorage.getItem(SPRITES_KEY) !== '0')
   const [sounds, setSounds] = useState(soundsEnabled)
   const [page, setPage] = useState<Page>('home')
-  const [help, setHelp] = useState(false)
   const [settings, setSettings] = useState(() => import.meta.env.DEV && !!import.meta.env.VITE_DEMO_SETTINGS)
 
   const current = STEPS.findIndex((s) => s.id === screen)
@@ -125,7 +124,7 @@ export default function App() {
         <Rail
           page={page}
           onPage={setPage}
-          onHelp={() => setHelp(true)}
+          onDocs={() => void api.openDocs().catch((e: unknown) => app.notify(errorMessage(e, t), false))}
           onSettings={() => setSettings(true)}
         />
 
@@ -260,24 +259,6 @@ export default function App() {
           <Toast key={m.id} message={m.message} ok={m.ok} onDone={() => app.hideToast(m.id)} />
         ))}
       </div>
-
-      {help && (
-        <Modal
-          title={t.help.title}
-          onClose={() => setHelp(false)}
-          footer={
-            <Button variant="primary" onClick={() => setHelp(false)}>
-              {t.common.close}
-            </Button>
-          }
-        >
-          <ol className="list-decimal space-y-2.5 pl-5 text-[14px] leading-relaxed">
-            {t.help.steps.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
-        </Modal>
-      )}
 
       {settings && (
         <Modal

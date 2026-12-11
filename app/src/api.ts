@@ -42,6 +42,8 @@ export const api = {
     invoke<ReportDocument>('apply', { input, output, lang }),
   defaultOutputPath: (bw: string) => invoke<string>('default_output_path', { bw }),
   openReport: () => invoke<void>('open_report'),
+  /** The documentation website, in the default browser. */
+  openDocs: () => invoke<void>('open_docs'),
   readReport: () => invoke<string>('read_report'),
   exportReport: (dest: string) => invoke<void>('export_report', { dest }),
   reveal: (path: string) => invoke<void>('reveal', { path }),

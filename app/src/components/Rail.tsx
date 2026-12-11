@@ -8,12 +8,12 @@ export type Page = 'home' | 'transfer' | 'vc' | 'adv' | 'plugins' | 'report'
 export function Rail({
   page,
   onPage,
-  onHelp,
+  onDocs,
   onSettings,
 }: {
   page: Page
   onPage: (p: Page) => void
-  onHelp: () => void
+  onDocs: () => void
   onSettings: () => void
 }) {
   const t = useT().nav
@@ -43,7 +43,7 @@ export function Rail({
           onClick={() => onPage('plugins')}
         />
         <RailItem icon="file" label={t.report} active={page === 'report'} onClick={() => onPage('report')} />
-        <RailItem icon="book" label={t.help} onClick={onHelp} />
+        <RailItem icon="book" label={t.docs} onClick={onDocs} />
         <div className="flex-1" />
         <RailItem icon="gear" label={t.settings} onClick={onSettings} />
       </nav>

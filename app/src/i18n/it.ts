@@ -124,7 +124,7 @@ const it: Dict = {
     adv: 'Trasferimento avanzato',
     advSteps: ['I tuoi salvataggi', 'Verifica', 'Scrittura'],
     report: 'Rapporto',
-    help: 'Aiuto',
+    docs: 'Documentation',
     settings: 'Opzioni',
     steps: {
       saves: { label: 'Salvataggi', hint: 'Scegliere i file' },
@@ -174,18 +174,6 @@ const it: Dict = {
       'PokeHop scrive un nuovo salvataggio',
     ],
     start: 'Inizia',
-  },
-
-  help: {
-    title: 'Come funziona',
-    steps: [
-      'Aggiungi i tuoi salvataggi Gen 3 e il salvataggio di Nero/Bianco estratto con Checkpoint.',
-      'Spunta i Pokémon da trasferire; correggi quelli che hanno una MN o un Messaggio.',
-      'Controlla l’anteprima: un Box ogni 30 Pokémon. Lì puoi liberare il Box 1 e tenere i nomi dei tuoi Box.',
-      'Simula, poi scrivi il salvataggio. I tuoi salvataggi originali non vengono mai modificati.',
-      'Rimetti il salvataggio sulla scheda di gioco con Checkpoint (Restore).',
-      'Finito: i tuoi Pokémon sono nel gioco. Più avanti, se vuoi mandarli oltre: mettili nel Box 1, salva, poi avvia il Pokétrasferitore. Dopo, Banca Pokémon → HOME → Scarlatto/Violetto.',
-    ],
   },
 
   settings: {

@@ -112,7 +112,7 @@ const de: Dict = {
     adv: 'Erweiterter Transfer',
     advSteps: ['Deine Spielstände', 'Prüfung', 'Schreiben'],
     report: 'Bericht',
-    help: 'Hilfe',
+    docs: 'Documentation',
     settings: 'Optionen',
     steps: {
       saves: { label: 'Spielstände', hint: 'Dateien auswählen' },
@@ -162,18 +162,6 @@ const de: Dict = {
       'PokeHop schreibt einen neuen Spielstand',
     ],
     start: 'Loslegen',
-  },
-
-  help: {
-    title: 'So funktioniert’s',
-    steps: [
-      'Füge deine Gen-3-Spielstände und den mit Checkpoint ausgelesenen Schwarz/Weiß-Spielstand hinzu.',
-      'Hake die Pokémon an, die du übertragen willst; korrigiere die mit einer VM oder einem Brief.',
-      'Prüfe die Vorschau: eine Box pro 30 Pokémon. Dort kannst du Box 1 freimachen und deine Boxnamen behalten.',
-      'Simuliere und schreibe dann den Spielstand. Deine Original-Spielstände werden nie verändert.',
-      'Spiele den Spielstand mit Checkpoint wieder auf das Modul (Restore).',
-      'Fertig: Deine Pokémon sind im Spiel. Wenn du sie später weiterschicken willst: Lege sie in Box 1, speichere und starte dann den PokéMover. Danach Pokémon Bank → HOME → Karmesin/Purpur.',
-    ],
   },
 
   settings: {
