@@ -102,7 +102,7 @@ function Group({
     <section
       className={`flex flex-col gap-3 rounded-[22px] border border-ink-700/70 bg-ink-900/40 p-3 @5xl:p-4 ${wide ? '@3xl:col-span-2' : ''}`}
     >
-      <header className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 px-1">
+      <header className="flex flex-col gap-0.5 px-1">
         <h2 className="flex items-center gap-2 text-[14px] font-semibold text-ink-100">
           <Icon name={icon} size={16} className="text-accent" />
           {title}

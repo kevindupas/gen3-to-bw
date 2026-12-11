@@ -6,14 +6,14 @@ const pl = (x: number, one: string, many: string) => (x > 1 ? many : one)
 const s = (x: number) => pl(x, '', 's')
 const which = (p: ErrorParams) =>
   p.save === 'gen3'
-    ? 'Save 3G'
+    ? 'Sauvegarde 3G'
     : p.save === 'gb'
-      ? 'Save 1G/2G'
+      ? 'Sauvegarde 1G/2G'
       : p.save === 'source'
-        ? 'Save de départ'
+        ? 'Sauvegarde de départ'
         : p.save === 'target'
-          ? "Save d'arrivée"
-          : 'Save Noir/Blanc'
+          ? "Sauvegarde d'arrivée"
+          : 'Sauvegarde Noir/Blanc'
 
 const fr: Dict = {
   common: {
@@ -75,11 +75,11 @@ const fr: Dict = {
   },
 
   busy: {
-    reading: 'Lecture des saves…',
+    reading: 'Lecture des sauvegardes…',
     analysing: 'Analyse : conversion et légalité de chaque Pokémon…',
     fixing: 'Vérification des corrections…',
     simulating: 'Simulation…',
-    writing: 'Écriture de la save et vérification…',
+    writing: 'Écriture de la sauvegarde et vérification…',
     language: 'Changement de langue…',
   },
 
@@ -97,7 +97,7 @@ const fr: Dict = {
     refused: { label: 'Refusé', short: 'Refusés', count: (x) => `${n(x)} refusés` },
     duplicate: { label: 'Doublon', short: 'Doublons', count: (x) => `${n(x)} doublons` },
     pending: {
-      label: 'À vérifier (ajoute la save Noir/Blanc)',
+      label: 'À vérifier (ajoute la sauvegarde Noir/Blanc)',
       short: 'À vérifier',
       count: (x) => `${n(x)} à vérifier`,
     },
@@ -110,17 +110,17 @@ const fr: Dict = {
 
   nav: {
     home: 'Accueil',
-    vcSteps: ['Ta save', 'Vérification', 'Envoi sur la 3DS'],
+    vcSteps: ['Ta sauvegarde', 'Vérification', 'Envoi sur la 3DS'],
     transfer: '3G → Noir/Blanc',
     plugins: 'Plugins',
     vc: '1G/2G → Console virtuelle',
     adv: 'Transfert avancé',
-    advSteps: ['Tes saves', 'Vérification', 'Écriture'],
+    advSteps: ['Tes sauvegardes', 'Vérification', 'Écriture'],
     report: 'Rapport',
     help: 'Aide',
     settings: 'Réglages',
     steps: {
-      saves: { label: 'Saves', hint: 'Choisir les fichiers' },
+      saves: { label: 'Sauvegardes', hint: 'Choisir les fichiers' },
       pokemon: { label: 'Pokémon 3G', hint: 'Trier et corriger' },
       bw: { label: 'Noir/Blanc', hint: 'Placer dans les boîtes' },
       transfer: { label: 'Transfert', hint: 'Simuler et écrire' },
@@ -133,15 +133,15 @@ const fr: Dict = {
     gen3Title: 'Pokémon 3G → Noir/Blanc',
     gen3Games: 'Rubis, Saphir, Émeraude, Rouge Feu, Vert Feuille',
     gen3Text:
-      'À la place du Parc des Amis et du Poké Transfert : tes Pokémon arrivent dans ta save Noir/Blanc, exactement comme par la voie officielle.',
+      'À la place du Parc des Amis et du Poké Transfert : tes Pokémon arrivent dans ta sauvegarde Noir/Blanc, exactement comme par la voie officielle.',
     gen3Steps: [
-      'Ajoute tes saves 3G et ta save Noir/Blanc',
+      'Ajoute tes sauvegardes 3G et ta sauvegarde Noir/Blanc',
       'Choisis les Pokémon',
-      'PokeHop écrit la save Noir/Blanc',
+      'PokeHop écrit la sauvegarde Noir/Blanc',
     ],
     gen3After: 'Poké Transporter → Pokémon Bank → HOME',
     vcAfter: 'Poké Transporter → Pokémon Bank → HOME',
-    advAfter: 'Remets la save sur ta 3DS → Pokémon Bank → HOME',
+    advAfter: 'Remets la sauvegarde sur ta 3DS → Pokémon Bank → HOME',
     afterLabel: 'Ensuite',
     officialTitle: 'Chemin officiel',
     officialText: 'Les mêmes étapes que les outils de Nintendo',
@@ -150,29 +150,33 @@ const fr: Dict = {
     vcTitle: 'Pokémon 1G/2G → Console virtuelle',
     vcGames: 'Rouge, Bleu, Jaune, Or, Argent, Cristal',
     vcText:
-      'Prépare ta save pour Poké Transporter, dans la Console virtuelle de la 3DS. Ensuite, Pokémon Bank les envoie dans HOME.',
+      'Prépare ta sauvegarde pour Poké Transporter, dans la Console virtuelle de la 3DS. Ensuite, Pokémon Bank les envoie dans HOME.',
     vcSteps: [
-      'Ajoute ta save Game Boy',
+      'Ajoute ta sauvegarde Game Boy',
       'PokeHop vérifie chaque Pokémon',
       'Envoie-la dans la Console virtuelle de la 3DS',
     ],
     advTitle: 'Transfert avancé',
-    advGames: "D'une save directement à une autre",
+    advGames: "D'une sauvegarde directement à une autre",
     advText:
-      "Tu choisis la save de départ et le jeu d'arrivée. PokeHop suit la voie officielle et écrit une nouvelle save.",
+      "Tu choisis la sauvegarde de départ et le jeu d'arrivée. PokeHop suit la voie officielle et écrit une nouvelle sauvegarde.",
     advBadge: 'NOUVEAU',
-    advSteps: ['Choisis la save de départ', "Choisis la save d'arrivée", 'PokeHop écrit une nouvelle save'],
+    advSteps: [
+      'Choisis la sauvegarde de départ',
+      "Choisis la sauvegarde d'arrivée",
+      'PokeHop écrit une nouvelle sauvegarde',
+    ],
     start: 'Commencer',
   },
 
   help: {
     title: 'Comment ça marche',
     steps: [
-      'Ajoute tes saves 3G et la save Noir/Blanc extraite avec Checkpoint.',
+      'Ajoute tes sauvegardes 3G et la sauvegarde Noir/Blanc extraite avec Checkpoint.',
       'Coche les Pokémon à transférer ; corrige ceux qui ont une CS ou une Lettre.',
       'Vérifie l’aperçu : une boîte par fournée de 30. Tu peux y libérer la boîte 1 et garder tes noms de boîtes.',
-      'Simule, puis écris la save. Tes saves d’origine ne sont jamais modifiées.',
-      'Remets la save sur la cartouche avec Checkpoint (Restore).',
+      'Simule, puis écris la sauvegarde. Tes sauvegardes d’origine ne sont jamais modifiées.',
+      'Remets la sauvegarde sur la cartouche avec Checkpoint (Restore).',
       'C’est fini : tes Pokémon sont dans le jeu. Plus tard, si tu veux les envoyer plus loin : mets-les dans la boîte 1, sauvegarde, puis lance Poké Transporter. Ensuite Pokémon Bank → HOME → Écarlate/Violet.',
     ],
   },
@@ -194,56 +198,56 @@ const fr: Dict = {
     journalLoading: 'Lecture…',
     journalEmpty: 'Aucun Pokémon transféré pour l’instant.',
     journalCount: (x) =>
-      `${n(x)} Pokémon déjà écrits dans une save Noir/Blanc vérifiée : ils sont marqués « déjà transféré » et ne sont plus proposés.`,
+      `${n(x)} Pokémon déjà écrits dans une sauvegarde Noir/Blanc vérifiée : ils sont marqués « déjà transféré » et ne sont plus proposés.`,
     journalConfirm: 'Ces Pokémon seront à nouveau proposés. L’ancien journal est gardé.',
     journalClear: 'Vider le journal',
     journalCleared: 'Journal vidé : l’ancien est archivé à côté.',
   },
 
   saves: {
-    gen3Title: 'Saves 3G',
+    gen3Title: 'Sauvegardes 3G',
     gen3Hint: 'Rubis, Saphir, Émeraude, Rouge Feu, Vert Feuille (128 Ko)',
-    gen3Drop: 'Dépose tes saves 3G ici',
-    addSave: 'Ajouter une save',
-    pickSaves: 'Choisir des saves',
-    bwTitle: 'Save Noir/Blanc',
+    gen3Drop: 'Dépose tes sauvegardes 3G ici',
+    addSave: 'Ajouter une sauvegarde',
+    pickSaves: 'Choisir des sauvegardes',
+    bwTitle: 'Sauvegarde Noir/Blanc',
     bwHint: 'Noir, Blanc, Noir 2, Blanc 2 (512 Ko)',
-    bwDrop: 'Dépose ta save Noir/Blanc ici',
+    bwDrop: 'Dépose ta sauvegarde Noir/Blanc ici',
     from3ds: 'Depuis la 3DS',
     change: 'Changer',
-    pickSave: 'Choisir la save',
+    pickSave: 'Choisir la sauvegarde',
     orButton: 'ou utilise le bouton en haut à droite',
-    fileFilter: 'Saves',
+    fileFilter: 'Sauvegardes',
     transfer: 'Transfert',
     added: (game, trainer) => `${game} ajoutée${trainer ? ` · ${trainer}` : ''}`,
-    addedMany: (games) => `${games.length} saves ajoutées : ${games.join(', ')}`,
-    dropBwOnLeft: (file) => `« ${file} » est une save Noir/Blanc : placée à droite.`,
-    dropGen3OnRight: (files) => `${files.join(', ')} : save(s) 3G, placée(s) à gauche.`,
-    dropOneBw: (file) => `Une seule save Noir/Blanc à la fois : « ${file} » est gardée.`,
-    dropUnknown: (files) => `Pas une save 3G (128 Ko) ni Noir/Blanc (512 Ko) : ${files.join(', ')}`,
-    alreadyListed: 'Cette save est déjà dans la liste.',
-    alreadyLoaded: 'Cette save est déjà chargée.',
-    gameSet: 'Jeu de la save précisé.',
-    removed: 'Save retirée de la liste (le fichier est intact).',
-    bwRemoved: 'Save Noir/Blanc retirée (le fichier est intact).',
+    addedMany: (games) => `${games.length} sauvegardes ajoutées : ${games.join(', ')}`,
+    dropBwOnLeft: (file) => `« ${file} » est une sauvegarde Noir/Blanc : placée à droite.`,
+    dropGen3OnRight: (files) => `${files.join(', ')} : sauvegarde(s) 3G, placée(s) à gauche.`,
+    dropOneBw: (file) => `Une seule sauvegarde Noir/Blanc à la fois : « ${file} » est gardée.`,
+    dropUnknown: (files) => `Pas une sauvegarde 3G (128 Ko) ni Noir/Blanc (512 Ko) : ${files.join(', ')}`,
+    alreadyListed: 'Cette sauvegarde est déjà dans la liste.',
+    alreadyLoaded: 'Cette sauvegarde est déjà chargée.',
+    gameSet: 'Jeu de la sauvegarde précisé.',
+    removed: 'Sauvegarde retirée de la liste (le fichier est intact).',
+    bwRemoved: 'Sauvegarde Noir/Blanc retirée (le fichier est intact).',
     noBackup: 'aucune copie créée',
-    backupDone: (x) => `Sauvegarde créée et vérifiée : ${x} save${s(x)} copiée${s(x)}.`,
+    backupDone: (x) => `Sauvegarde créée et vérifiée : ${x} sauvegarde${s(x)} copiée${s(x)}.`,
     backupFailed: (why) => `Sauvegarde impossible : ${why}`,
     lastBackup: (time) => `Dernière sauvegarde créée à ${time}.`,
     neverModified:
-      'Tes saves ne sont jamais modifiées : une copie de sauvegarde est faite à chaque traitement.',
-    backupTip: 'Copie tes saves chargées dans un dossier daté, sur le Mac',
+      'Tes sauvegardes ne sont jamais modifiées : une copie de sauvegarde est faite à chaque traitement.',
+    backupTip: 'Copie tes sauvegardes chargées dans un dossier daté, sur le Mac',
     createBackup: 'Créer une sauvegarde',
     seePokemon: 'Voir les Pokémon',
-    fetched: (backup) => `Save récupérée sur la 3DS : « ${backup} ».`,
+    fetched: (backup) => `Sauvegarde récupérée sur la 3DS : « ${backup} ».`,
   },
 
   card: {
     destination: 'Destination',
-    gen3Save: 'Save 3G',
+    gen3Save: 'Sauvegarde 3G',
     loading: 'Lecture…',
     loadingLong: 'Lecture en cours…',
-    readWithGen3: 'Lue avec les saves 3G.',
+    readWithGen3: 'Lue avec les sauvegardes 3G.',
     hide: 'Masquer',
     details: 'Détails',
     remove: 'Retirer',
@@ -274,7 +278,7 @@ const fr: Dict = {
   },
 
   console: {
-    title: 'Récupérer la save sur la 3DS',
+    title: 'Récupérer la sauvegarde sur la 3DS',
     use: 'Utiliser cette sauvegarde',
     intro:
       "Sur la 3DS : fais une sauvegarde de ta cartouche avec <b>Checkpoint</b>, puis lance <b>ftpd</b>. L'adresse s'affiche en haut de l'écran de ftpd.",
@@ -283,7 +287,7 @@ const fr: Dict = {
     connect: 'Se connecter',
     none: "Aucune sauvegarde Noir/Blanc trouvée dans Checkpoint. Fais d'abord une sauvegarde de la cartouche (Checkpoint → ton jeu → Backup).",
     game: (name) => `Pokémon ${name}`,
-    note: "La save est copiée sur le Mac (dans Documents). Rien n'est modifié sur la 3DS à cette étape.",
+    note: "La sauvegarde est copiée sur le Mac (dans Documents). Rien n'est modifié sur la 3DS à cette étape.",
   },
 
   fix: {
@@ -300,17 +304,17 @@ const fr: Dict = {
     pickMove: 'Choisir une attaque…',
     noMove: 'Aucune, garder les autres attaques',
     takeMail: 'Reprendre la Lettre',
-    takeMailHint: 'Elle reste dans ta save 3G.',
+    takeMailHint: 'Elle reste dans ta sauvegarde 3G.',
     before: 'Avant',
     after: 'Après',
     noMoves: 'Aucune attaque',
-    note: 'La correction s’applique à la copie transférée : ta save 3G n’est pas modifiée. Le Pokémon est ensuite converti et vérifié par l’analyse de légalité, comme les autres. S’il ne passe pas, il reste refusé.',
+    note: 'La correction s’applique à la copie transférée : ta sauvegarde 3G n’est pas modifiée. Le Pokémon est ensuite converti et vérifié par l’analyse de légalité, comme les autres. S’il ne passe pas, il reste refusé.',
     bulk: (x) => `Corriger ${n(x)} Pokémon`,
-    bulkTip: 'CS à oublier ou Lettre à retirer, sur une copie : ta save 3G ne bouge pas.',
+    bulkTip: 'CS à oublier ou Lettre à retirer, sur une copie : ta sauvegarde 3G ne bouge pas.',
     bulkTitle: (x) => `Corriger ${n(x)} Pokémon ?`,
     bulkConfirm: (x) => `Corriger les ${n(x)} Pokémon`,
     bulkText:
-      "Exactement ce que tu ferais dans le jeu 3G : l'Effaceur de capacités pour les CS, et la Lettre reprise. Chaque Pokémon est ensuite reconverti et revérifié par l'analyse de légalité, comme les autres. Ta save 3G n'est jamais modifiée.",
+      "Exactement ce que tu ferais dans le jeu 3G : l'Effaceur de capacités pour les CS, et la Lettre reprise. Chaque Pokémon est ensuite reconverti et revérifié par l'analyse de légalité, comme les autres. Ta sauvegarde 3G n'est jamais modifiée.",
     forgets: (moves) => `oublie ${moves.join(', ')}`,
     removes: (mail) => `retire ${mail}`,
     done: (x) => `${n(x)} Pokémon corrigé${s(x)} : transférable${s(x)}.`,
@@ -319,7 +323,7 @@ const fr: Dict = {
   },
 
   pokemon: {
-    addSaves: "Ajoute d'abord tes saves.",
+    addSaves: "Ajoute d'abord tes sauvegardes.",
     all: 'Tous',
     search: 'Espèce, surnom ou n°…',
     previousBox: 'Boîte précédente',
@@ -334,7 +338,7 @@ const fr: Dict = {
     ticked: (x, total) =>
       `${n(x)} Pokémon cochés${x < total ? ` sur ${n(total)} : toutes les places sont prises` : ''}.`,
     missingOnly: 'Ceux qui me manquent',
-    missingTip: 'Un seul Pokémon par espèce absente de ta save Noir/Blanc (boîtes et équipe)',
+    missingTip: 'Un seul Pokémon par espèce absente de ta sauvegarde Noir/Blanc (boîtes et équipe)',
     missingTicked: (x, total) =>
       x === 0
         ? 'Aucune espèce manquante parmi les Pokémon transférables.'
@@ -368,7 +372,7 @@ const fr: Dict = {
   },
 
   bw: {
-    addSave: "Ajoute d'abord la save Noir/Blanc.",
+    addSave: "Ajoute d'abord la sauvegarde Noir/Blanc.",
     receives: 'Reçoit tes Pokémon',
     noneTicked: "Aucun Pokémon coché : retourne à l'étape Pokémon 3G.",
     placed: (x, boxes, range) =>
@@ -406,9 +410,9 @@ const fr: Dict = {
   },
 
   transfer: {
-    saveTitle: 'Enregistrer la save Noir/Blanc modifiée',
-    fileFilter: 'Save',
-    isOriginal: "C'est ta save d'origine : choisis un autre nom, elle ne doit jamais être écrasée.",
+    saveTitle: 'Enregistrer la sauvegarde Noir/Blanc modifiée',
+    fileFilter: 'Sauvegarde',
+    isOriginal: "C'est ta sauvegarde d'origine : choisis un autre nom, elle ne doit jamais être écrasée.",
     heading: (game) => `Transfert vers ${game}`,
     ready: 'Pokémon prêts',
     toSimulate: 'Simulation à lancer',
@@ -421,11 +425,11 @@ const fr: Dict = {
       `Il manque ${n(x)} place${s(x)} : décoche des Pokémon, ou vide des boîtes entières en jeu.`,
     roomBox1: (x, to) => `Il y a la place. Tes ${n(x)} Pokémon de la boîte 1 vont dans la boîte ${to}.`,
     roomOk: (game) => `Il y a la place. Tes Pokémon déjà dans ${game} ne bougent pas.`,
-    safe: 'Tes saves sont protégées',
-    safeText: 'L’appli écrit un nouveau fichier et le vérifie. Tes saves d’origine ne changent pas.',
+    safe: 'Tes sauvegardes sont protégées',
+    safeText: 'L’appli écrit un nouveau fichier et le vérifie. Tes sauvegardes d’origine ne changent pas.',
     again: 'Relancer la simulation',
     start: 'Lancer la simulation',
-    write: 'Écrire la save Noir/Blanc…',
+    write: 'Écrire la sauvegarde Noir/Blanc…',
     simulateFirst: 'Simule d’abord pour débloquer l’écriture.',
     nextHeading: 'Pour la suite : vers la Banque Pokémon',
     nextText: (game) => `Facultatif, une fois tes Pokémon dans ${game}. Ça ne change rien au transfert.`,
@@ -438,7 +442,7 @@ const fr: Dict = {
     nationalDex: 'Pokédex National',
     nationalDexOk: 'Débloqué.',
     nationalDexMissing: 'Pas encore débloqué : pense à le débloquer en jeu.',
-    from: (saves) => `Depuis ${saves > 1 ? `${saves} saves 3G` : 'la save 3G'}`,
+    from: (saves) => `Depuis ${saves > 1 ? `${saves} sauvegardes 3G` : 'la sauvegarde 3G'}`,
     to: 'Vers',
     readyToGo: 'Pokémon prêts à partir',
     selected: 'Pokémon sélectionnés',
@@ -451,7 +455,7 @@ const fr: Dict = {
     simulating: 'Simulation en cours…',
     readyToSimulate: 'Prêt pour la simulation',
     explain: (x) =>
-      `Chacun des ${n(x)} Pokémon cochés est converti comme par le Parc des Amis puis le Poké Transfert, vérifié par l’analyse de légalité, puis placé dans un emplacement vide de ta save Noir/Blanc. Rien n’est écrit.`,
+      `Chacun des ${n(x)} Pokémon cochés est converti comme par le Parc des Amis puis le Poké Transfert, vérifié par l’analyse de légalité, puis placé dans un emplacement vide de ta sauvegarde Noir/Blanc. Rien n’est écrit.`,
   },
 
   results: {
@@ -464,8 +468,8 @@ const fr: Dict = {
     boxesFilled: 'Boîtes remplies',
     perBox: '30 max. par boîte',
     unlockedBoxes: (unlocked, total) =>
-      `Seules les ${unlocked} premières boîtes sont débloquées dans ta save Noir/Blanc : les boîtes ${unlocked + 1} à ${total} ne sont pas utilisées.`,
-    perSave: 'Par save',
+      `Seules les ${unlocked} premières boîtes sont débloquées dans ta sauvegarde Noir/Blanc : les boîtes ${unlocked + 1} à ${total} ne sont pas utilisées.`,
+    perSave: 'Par sauvegarde',
     ok: 'transférés',
     duplicatesPart: 'doublons',
     refusedPart: 'refusés',
@@ -479,7 +483,7 @@ const fr: Dict = {
   },
 
   confirm: {
-    title: 'Écrire la save Noir/Blanc ?',
+    title: 'Écrire la sauvegarde Noir/Blanc ?',
     write: (x) => `Écrire ${n(x)} Pokémon`,
     added: (x, boxes, first) =>
       `<b>${n(x)} Pokémon</b> ajoutés dans ${boxes} boîte${s(boxes)} vide${s(boxes)} à partir de la boîte ${first}. Aucun Pokémon existant n’est modifié.`,
@@ -492,8 +496,8 @@ const fr: Dict = {
       }</b>.`,
     box1Moved: (x, to) => `Les ${n(x)} Pokémon de la boîte 1 sont déplacés, inchangés, dans la boîte ${to}.`,
     dex: 'Pokédex mis à jour (vu + capturé), comme par la vraie voie. Rien d’autre ne change.',
-    original: 'Ta save d’origine n’est pas modifiée ; une copie de sauvegarde est faite avant.',
-    verified: 'La save écrite est relue et vérifiée Pokémon par Pokémon.',
+    original: 'Ta sauvegarde d’origine n’est pas modifiée ; une copie de sauvegarde est faite avant.',
+    verified: 'La sauvegarde écrite est relue et vérifiée Pokémon par Pokémon.',
     file: 'Fichier écrit :',
   },
 
@@ -501,15 +505,15 @@ const fr: Dict = {
     written: (x) => `${n(x)} Pokémon écrits et vérifiés`,
     failed: 'La vérification a échoué',
     openReport: 'Ouvrir le rapport',
-    showSave: 'Montrer la save dans le Finder',
+    showSave: 'Montrer la sauvegarde dans le Finder',
     backup: 'Copie de sauvegarde',
     dontUse: 'N’utilise pas ce fichier. Détails :',
-    sentTitle: 'Save envoyée sur la 3DS',
+    sentTitle: 'Sauvegarde envoyée sur la 3DS',
     sentText: (backup) =>
       `Nouvelle sauvegarde Checkpoint <c>${backup}</c>, vérifiée octet par octet. L’ancienne est intacte.`,
     copyTitle: 'Copie sur la carte SD',
     copyText: (file) =>
-      `Mets <c>${file}</c> dans le dossier Checkpoint de ta cartouche, sous le nom de la save d’origine.`,
+      `Mets <c>${file}</c> dans le dossier Checkpoint de ta cartouche, sous le nom de la sauvegarde d’origine.`,
     restoreTitle: 'Restore dans Checkpoint',
     restoreSent: (game, backup) => `Checkpoint → ${game} → <c>${backup}</c> → Restore.`,
     restoreText: 'Sélectionne ce dossier puis Restore sur la cartouche.',
@@ -518,14 +522,14 @@ const fr: Dict = {
       `Lance le jeu et regarde tes boîtes : tes Pokémon 3G sont dans ${game}. Le transfert est terminé.`,
     laterTitle: 'Plus tard, si tu veux : Écarlate/Violet',
     laterText: 'Poké Transporter (voir plus bas), puis Pokémon Bank → HOME → Écarlate/Violet.',
-    on3ds: 'Save déposée sur la 3DS',
-    sendBack: 'Ta save vient de la 3DS : renvoie-la directement',
+    on3ds: 'Sauvegarde déposée sur la 3DS',
+    sendBack: 'Ta sauvegarde vient de la 3DS : renvoie-la directement',
     on3dsText: (game, backup) =>
       `Dans Checkpoint : ${game} → <c>${backup}</c> → Restore. SHA-256 vérifié après envoi.`,
     sendBackText: (backup) =>
       `Déposée dans une <b>nouvelle</b> sauvegarde Checkpoint (pokehop-…), à côté de <c>${backup}</c> qui reste intacte. ftpd doit être lancé.`,
     send: 'Envoyer sur la 3DS',
-    sentToast: (backup) => `Save envoyée sur la 3DS et vérifiée : « ${backup} » dans Checkpoint.`,
+    sentToast: (backup) => `Sauvegarde envoyée sur la 3DS et vérifiée : « ${backup} » dans Checkpoint.`,
     now: 'Et maintenant',
     step: (x) => `ÉTAPE ${x}`,
   },
@@ -548,8 +552,8 @@ const fr: Dict = {
     label: 'Transfert en cours',
     running: 'Transfert en cours…',
     arrived: (x, game) => `${n(x)} Pokémon ${pl(x, 'est arrivé', 'sont arrivés')} dans ${game} !`,
-    verified: 'Save écrite, relue et vérifiée Pokémon par Pokémon.',
-    writing: 'Écriture et vérification de la save',
+    verified: 'Sauvegarde écrite, relue et vérifiée Pokémon par Pokémon.',
+    writing: 'Écriture et vérification de la sauvegarde',
     next: 'Voir la suite',
   },
 
@@ -565,13 +569,13 @@ const fr: Dict = {
   vc: {
     title: '1G/2G → Console virtuelle',
     hint: 'Rouge, Bleu, Jaune, Or, Argent, Cristal (cartouche ou Console virtuelle de la 3DS)',
-    drop: 'Dépose ta save 1G/2G ici',
-    pick: 'Choisir la save',
+    drop: 'Dépose ta sauvegarde 1G/2G ici',
+    pick: 'Choisir la sauvegarde',
     change: 'Changer',
     recheck: 'Revérifier',
-    checking: 'Vérification de la save…',
+    checking: 'Vérification de la sauvegarde…',
     readOnly:
-      'Lecture seule : ta save n’est jamais modifiée. Une copie datée est faite avant chaque vérification.',
+      'Lecture seule : ta sauvegarde n’est jamais modifiée. Une copie datée est faite avant chaque vérification.',
     origin: (game: string, language: string) => `Poké Transporter écrira : ${game}, ${language}`,
     languageGuessed: 'Langue devinée d’après les noms des Pokémon.',
     box1: 'Boîte 1 : envoyée par Poké Transporter',
@@ -587,29 +591,29 @@ const fr: Dict = {
     routeTitle: 'LE TRAJET',
     route: [
       'Installe la version Console virtuelle du jeu sur la 3DS (même jeu, même langue).',
-      'Mets-y cette save avec Checkpoint (Restore), puis lance le jeu une fois pour vérifier.',
+      'Mets-y cette sauvegarde avec Checkpoint (Restore), puis lance le jeu une fois pour vérifier.',
       'Dans le jeu, mets les Pokémon à envoyer dans la boîte 1 et sauvegarde.',
       'Lance Poké Transporter : il envoie la boîte 1 vers Pokémon Bank.',
       'Depuis Pokémon Bank, envoie-les directement dans Pokémon HOME.',
     ],
     oneWay: 'Sans retour : une fois envoyés, les Pokémon ne reviennent jamais dans le jeu Game Boy.',
-    checked: (game: string, trainer: string) => `Save ${game} de ${trainer} vérifiée.`,
+    checked: (game: string, trainer: string) => `Sauvegarde ${game} de ${trainer} vérifiée.`,
     from3ds: 'Depuis la 3DS',
     send: 'Envoyer sur la 3DS',
     fromConsole: (backup: string) => `Depuis la 3DS : sauvegarde Checkpoint ${backup}`,
     none: 'Aucune sauvegarde de jeu 1G/2G Console virtuelle dans Checkpoint. Lance le jeu une fois, sauvegarde-le (Checkpoint → ton jeu → Backup), puis reconnecte-toi.',
-    sendTitle: 'Mettre cette save dans un jeu Console virtuelle',
+    sendTitle: 'Mettre cette sauvegarde dans un jeu Console virtuelle',
     sendIntro:
-      'Sur la 3DS : installe le jeu Console virtuelle, lance-le une fois, sauvegarde-le avec <b>Checkpoint</b>, puis lance <b>ftpd</b>. PokeHop copie cette sauvegarde dans un nouveau dossier avec ta save dedans : rien n’est écrasé sur la 3DS.',
+      'Sur la 3DS : installe le jeu Console virtuelle, lance-le une fois, sauvegarde-le avec <b>Checkpoint</b>, puis lance <b>ftpd</b>. PokeHop copie cette sauvegarde dans un nouveau dossier avec ta sauvegarde dedans : rien n’est écrasé sur la 3DS.',
     sendNone:
-      'Aucun jeu Console virtuelle pour cette save dans Checkpoint. Il faut le même jeu (Rouge, Bleu et Vert vont ensemble, Or et Argent aussi) et une sauvegarde faite avec Checkpoint.',
-    incompatible: (names: string) => `Pas pour cette save : ${names}`,
+      'Aucun jeu Console virtuelle pour cette sauvegarde dans Checkpoint. Il faut le même jeu (Rouge, Bleu et Vert vont ensemble, Or et Argent aussi) et une sauvegarde faite avec Checkpoint.',
+    incompatible: (names: string) => `Pas pour cette sauvegarde : ${names}`,
     langMismatch: (game: string, save: string) =>
       `Ce jeu est en ${game}, tes Pokémon semblent en ${save}. Poké Transporter écrit la langue du jeu : prends celui dans la langue de ta cartouche.`,
     sendButton: 'Envoyer dans ce jeu',
     sent: (backup: string) =>
       `Envoyée et vérifiée : sauvegarde <c>${backup}</c>. Sur la 3DS : Checkpoint → le jeu → <c>${backup}</c> → Restore.`,
-    sentToast: (backup: string) => `Save envoyée sur la 3DS : sauvegarde ${backup}.`,
+    sentToast: (backup: string) => `Sauvegarde envoyée sur la 3DS : sauvegarde ${backup}.`,
     statusOk: 'Prêt pour Poké Transporter',
     statusRefused: 'Refusé par Poké Transporter',
     statusStays: 'Pas dans la boîte 1 : reste dans le jeu',
@@ -621,8 +625,8 @@ const fr: Dict = {
     showRunning: 'Envoi vers la 3DS…',
     showWriting: 'Copie de la sauvegarde Checkpoint, puis vérification',
     showArrived: (x: number) => `${n(x)} Pokémon ${pl(x, 'prêt', 'prêts')} dans la 3DS !`,
-    showVerified: 'Save relue et vérifiée sur la 3DS.',
-    fileFilter: 'Saves',
+    showVerified: 'Sauvegarde relue et vérifiée sur la 3DS.',
+    fileFilter: 'Sauvegardes',
   },
 
   adv: {
@@ -631,9 +635,9 @@ const fr: Dict = {
     fromConsole: (backup: string) => `Depuis la 3DS : sauvegarde Checkpoint ${backup}`,
     consoleNone:
       'Aucune sauvegarde Soleil, Lune, Ultra-Soleil ou Ultra-Lune dans Checkpoint. Sauvegarde d’abord le jeu (Checkpoint → ton jeu → Backup), puis reconnecte-toi.',
-    sendTitle: 'Mettre cette save dans le jeu de la 3DS',
+    sendTitle: 'Mettre cette sauvegarde dans le jeu de la 3DS',
     sendIntro:
-      'Sur la 3DS : sauvegarde le jeu avec <b>Checkpoint</b>, puis lance <b>ftpd</b>. PokeHop copie cette sauvegarde dans un nouveau dossier avec la nouvelle save dedans : rien n’est écrasé sur la 3DS.',
+      'Sur la 3DS : sauvegarde le jeu avec <b>Checkpoint</b>, puis lance <b>ftpd</b>. PokeHop copie cette sauvegarde dans un nouveau dossier avec la nouvelle sauvegarde dedans : rien n’est écrasé sur la 3DS.',
     sendNone: (game: string) =>
       `Aucune sauvegarde ${game} dans Checkpoint. Sauvegarde d’abord le jeu avec Checkpoint.`,
     sendButton: 'Envoyer dans ce jeu',
@@ -641,18 +645,18 @@ const fr: Dict = {
     sent: (backup: string) =>
       `Envoyée et vérifiée : sauvegarde <c>${backup}</c>. Sur la 3DS : Checkpoint → le jeu → <c>${backup}</c> → Restore.`,
     title: 'Transfert avancé',
-    hint: "Directement d'une save à une autre, par la voie officielle. Tes deux saves ne sont jamais modifiées : PokeHop en crée une nouvelle.",
+    hint: "Directement d'une sauvegarde à une autre, par la voie officielle. Tes deux sauvegardes ne sont jamais modifiées : PokeHop en crée une nouvelle.",
     fromTitle: 'Départ',
     toTitle: 'Arrivée',
     fromGames: 'De Rouge à Ultra-Lune (1G à 7G)',
     toGames: 'De Rubis à Ultra-Lune (3G à 7G)',
-    pickFrom: 'Choisir la save de départ',
-    pickTo: "Choisir la save d'arrivée",
+    pickFrom: 'Choisir la sauvegarde de départ',
+    pickTo: "Choisir la sauvegarde d'arrivée",
     change: 'Changer',
-    fileFilter: 'Saves',
+    fileFilter: 'Sauvegardes',
     checking: 'Vérification…',
-    dropFrom: 'Dépose la save de départ ici',
-    dropTo: "Dépose la save d'arrivée ici",
+    dropFrom: 'Dépose la sauvegarde de départ ici',
+    dropTo: "Dépose la sauvegarde d'arrivée ici",
     reachTitle: 'Ce que permet la voie officielle',
     reach: [
       { from: '1G/2G', to: 'Soleil, Lune, Ultra-Soleil, Ultra-Lune', ready: true },
@@ -670,22 +674,22 @@ const fr: Dict = {
     statusNoRoom: 'Plus de place libre',
     statusRefused: 'Refusé',
     noRoom: (n: number) =>
-      `${n} Pokémon n'ont pas de place libre dans la save d'arrivée. Libère de la place dans ses boîtes : rien n'est écrit d'ici là.`,
-    noneGo: 'Aucun Pokémon de cette save ne peut partir.',
+      `${n} Pokémon n'ont pas de place libre dans la sauvegarde d'arrivée. Libère de la place dans ses boîtes : rien n'est écrit d'ici là.`,
+    noneGo: 'Aucun Pokémon de cette sauvegarde ne peut partir.',
     goesTo: 'Arrive dans',
     after: "À L'ARRIVÉE",
     write: (game: string) => `Écrire dans ${game}`,
-    showRunning: 'PokeHop écrit la nouvelle save…',
+    showRunning: 'PokeHop écrit la nouvelle sauvegarde…',
     showWriting: 'Relecture…',
     showArrived: (n: number) => (n === 1 ? '1 Pokémon est arrivé !' : `${n} Pokémon sont arrivés !`),
-    showVerified: 'Nouvelle save écrite et relue',
-    done: (path: string) => `Nouvelle save écrite : <c>${path}</c>`,
+    showVerified: 'Nouvelle sauvegarde écrite et relue',
+    done: (path: string) => `Nouvelle sauvegarde écrite : <c>${path}</c>`,
     doneToast: (n: number, game: string) => `${n} Pokémon écrits dans ${game}`,
     nextTitle: 'ENSUITE',
     next: (kind: string) => [
       kind === 'gen6' || kind === 'gen7'
-        ? 'Remets cette nouvelle save sur ta 3DS avec Checkpoint (Restaurer).'
-        : 'Remets cette nouvelle save sur ta cartouche.',
+        ? 'Remets cette nouvelle sauvegarde sur ta 3DS avec Checkpoint (Restaurer).'
+        : 'Remets cette nouvelle sauvegarde sur ta cartouche.',
       'Lance le jeu : les Pokémon sont dans tes boîtes.',
       kind === 'gen3'
         ? 'Puis Parc des Amis, Poké Transfert, Poké Transporter → Pokémon Bank → HOME.'
@@ -696,9 +700,9 @@ const fr: Dict = {
             : "Puis Pokémon Bank → HOME, comme d'habitude.",
     ],
     itemStays: (item: string) =>
-      `Son objet (${item}) reste dans la save de départ : le Poké Transfert, Poké Transporter et la Banque ne transfèrent pas les objets.`,
+      `Son objet (${item}) reste dans la sauvegarde de départ : le Poké Transfert, Poké Transporter et la Banque ne transfèrent pas les objets.`,
     itemKept: (item: string) => `Arrive avec son objet : ${item}.`,
-    safe: "Tes deux saves ne sont jamais modifiées. Le journal empêche d'envoyer deux fois le même Pokémon.",
+    safe: "Tes deux sauvegardes ne sont jamais modifiées. Le journal empêche d'envoyer deux fois le même Pokémon.",
   },
   plugins: {
     on: 'Activé',
@@ -708,11 +712,11 @@ const fr: Dict = {
     console: {
       name: '3DS sans fil',
       summary:
-        'Récupère la save Noir/Blanc directement sur la 3DS et y renvoie la save modifiée, sans carte SD à sortir.',
+        'Récupère la sauvegarde Noir/Blanc directement sur la 3DS et y renvoie la sauvegarde modifiée, sans carte SD à sortir.',
       needs: ['3DS avec Luma3DS', 'Checkpoint', 'ftpd lancé, sur le même Wi-Fi que le Mac'],
       steps: [
-        'Saves : bouton « Depuis la 3DS » pour choisir une sauvegarde Checkpoint de ta cartouche.',
-        'Transfert : bouton « Envoyer sur la 3DS ». La save est déposée dans une nouvelle sauvegarde Checkpoint, vérifiée après envoi ; l’ancienne n’est jamais écrasée.',
+        'Sauvegardes : bouton « Depuis la 3DS » pour choisir une sauvegarde Checkpoint de ta cartouche.',
+        'Transfert : bouton « Envoyer sur la 3DS ». La sauvegarde est déposée dans une nouvelle sauvegarde Checkpoint, vérifiée après envoi ; l’ancienne n’est jamais écrasée.',
         'Sur la 3DS : Checkpoint → ton jeu → la nouvelle sauvegarde → Restore.',
       ],
       enabled: 'Plugin « 3DS sans fil » activé.',
@@ -729,8 +733,8 @@ const fr: Dict = {
     missing: (x) => `Il manque ${n(x)} places dans Noir/Blanc.`,
     simulated: (x, boxes) => `Simulation réussie : ${n(x)} Pokémon placés dans ${boxes} boîte${s(boxes)}.`,
     written: (x, box1MovedTo) =>
-      `Save écrite et vérifiée : ${n(x)} Pokémon ajouté${s(x)}${box1MovedTo ? `, ancienne boîte 1 rangée dans la boîte ${box1MovedTo}` : ''}.`,
-    checkFailed: 'La vérification de la save écrite a échoué : ne l’utilise pas.',
+      `Sauvegarde écrite et vérifiée : ${n(x)} Pokémon ajouté${s(x)}${box1MovedTo ? `, ancienne boîte 1 rangée dans la boîte ${box1MovedTo}` : ''}.`,
+    checkFailed: 'La vérification de la sauvegarde écrite a échoué : ne l’utilise pas.',
     notWritten: 'Rien n’a été écrit : pas assez de place dans Noir/Blanc.',
     namesKept: 'Tes noms de boîtes seront gardés.',
     namesChanged: 'Les boîtes remplies seront renommées « Envoi 1 », « Envoi 2 »…',
@@ -743,17 +747,17 @@ const fr: Dict = {
     save_path_not_absolute: (p) => `${which(p)} : chemin absolu attendu (${p.path}).`,
     save_not_found: (p) => `${which(p)} introuvable : ${p.path}`,
     save_not_a_file: (p) => `${which(p)} : ce n'est pas un fichier (${p.path}).`,
-    save_too_big: (p) => `${which(p)} : fichier trop gros pour une save (${p.path}).`,
-    no_gen3_save: () => 'Ajoute au moins une save 3G.',
-    no_bw_save: () => 'Ajoute la save Noir/Blanc.',
-    same_save_twice: () => 'La même save est donnée en 3G et en Noir/Blanc.',
+    save_too_big: (p) => `${which(p)} : fichier trop gros pour une sauvegarde (${p.path}).`,
+    no_gen3_save: () => 'Ajoute au moins une sauvegarde 3G.',
+    no_bw_save: () => 'Ajoute la sauvegarde Noir/Blanc.',
+    same_save_twice: () => 'La même sauvegarde est donnée en 3G et en Noir/Blanc.',
     unknown_game: (p) => `Jeu inconnu : ${p.game}`,
-    invalid_save_path: () => 'Chemin de save invalide.',
+    invalid_save_path: () => 'Chemin de sauvegarde invalide.',
     equals_in_file_name: () => 'Le nom du fichier ne doit pas contenir « = ».',
     invalid_start_box: (p) => `Boîte de départ invalide : ${p.box}.`,
     output_not_absolute: () => 'Chemin de sortie absolu attendu.',
     output_folder_not_found: () => 'Dossier de sortie introuvable.',
-    output_is_input: () => "Refus : le fichier de sortie est une save d'entrée. Choisis un autre nom.",
+    output_is_input: () => "Refus : le fichier de sortie est une sauvegarde d'entrée. Choisis un autre nom.",
     invalid_mon_id: (p) => `Identifiant de Pokémon invalide : ${p.id}`,
     invalid_replacement: (p) => `${p.id} : attaque de remplacement invalide.`,
     cli_no_output: (p) => `Le CLI n'a rien renvoyé (code ${p.code}). ${p.detail}`.trim(),
@@ -778,21 +782,21 @@ const fr: Dict = {
       `Pas de réponse de la 3DS (${p.address}) : lance ftpd et vérifie le Wi-Fi. (${p.detail})`,
     checkpoint_not_found: (p) => `Dossier ${p.folder} introuvable sur la 3DS : Checkpoint est-il installé ?`,
     name_refused: (p) => `Nom refusé : ${p.name}`,
-    downloaded_save_size: (p) => `Save de ${p.size} octets : une save Noir/Blanc fait 512 Ko.`,
+    downloaded_save_size: (p) => `Sauvegarde de ${p.size} octets : une sauvegarde Noir/Blanc fait 512 Ko.`,
     uploaded_save_size: (p) =>
-      `Fichier de ${p.size} octets : une save Noir/Blanc fait 512 Ko. Rien n'est envoyé.`,
+      `Fichier de ${p.size} octets : une sauvegarde Noir/Blanc fait 512 Ko. Rien n'est envoyé.`,
     console_folder_exists: (p) => `Le dossier ${p.backup} existe déjà sur la 3DS : rien n'est écrasé.`,
     read_back_mismatch: (p) =>
-      `La save relue sur la 3DS diffère de celle envoyée (${p.read} au lieu de ${p.sent}). N'utilise pas la sauvegarde ${p.backup} dans Checkpoint.`,
+      `La sauvegarde relue sur la 3DS diffère de celle envoyée (${p.read} au lieu de ${p.sent}). N'utilise pas la sauvegarde ${p.backup} dans Checkpoint.`,
     reads_differ: (p) => `Deux lectures de ${p.path} diffèrent : vérifie le Wi-Fi et réessaie.`,
     not_vc_game: (p) => `${p.folder} n’est pas un jeu 1G/2G Console virtuelle.`,
     vc_save_size: (p) =>
-      `Ce fichier fait ${p.size} octets : une save Game Boy fait 32 Ko (64 Ko pour Or, Argent et Cristal japonais). Rien n’est envoyé.`,
-    vc_game_mismatch: () => `Cette save ne va pas dans ce jeu. Rien n’est envoyé.`,
+      `Ce fichier fait ${p.size} octets : une sauvegarde Game Boy fait 32 Ko (64 Ko pour Or, Argent et Cristal japonais). Rien n’est envoyé.`,
+    vc_game_mismatch: () => `Cette sauvegarde ne va pas dans ce jeu. Rien n’est envoyé.`,
     not_gen7_game: (p) => `${p.folder} n’est pas Soleil, Lune, Ultra-Soleil ou Ultra-Lune.`,
     gen7_save_size: (p) =>
-      `Ce fichier fait ${p.size} octets : ce n’est pas la save de ce jeu. Rien n’est fait.`,
-    gen7_game_mismatch: () => `Cette save ne va pas dans ce jeu. Rien n’est envoyé.`,
+      `Ce fichier fait ${p.size} octets : ce n’est pas la sauvegarde de ce jeu. Rien n’est fait.`,
+    gen7_game_mismatch: () => `Cette sauvegarde ne va pas dans ce jeu. Rien n’est envoyé.`,
     vc_backup_unexpected: (p) =>
       `La sauvegarde ${p.backup} n’est pas une sauvegarde Console virtuelle simple. Rien n’est envoyé.`,
   },
