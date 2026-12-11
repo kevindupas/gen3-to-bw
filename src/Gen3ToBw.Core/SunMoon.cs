@@ -8,17 +8,17 @@ public sealed record SmSummary(int Total, int Ok, int Refused, int FreeSlots, in
 public sealed record SmReportDocument
 {
     public int SchemaVersion { get; init; } = ReportDocument.CurrentSchemaVersion;
-    /// <summary><c>sm</c> (simulation, nothing written) or <c>sm-apply</c> (the Sun/Moon save was written).</summary>
+    /// <summary><c>sm</c> (simulation, nothing written) or <c>sm-apply</c> (the target save was written).</summary>
     public required string Mode { get; init; }
     public required DateTime GeneratedAt { get; init; }
-    /// <summary>The Gen 1/2 save (<c>kind</c> gen1 or gen2), never modified.</summary>
+    /// <summary>The save the Pokémon leave (<c>kind</c> gen1 … gen7), never modified.</summary>
     public required SaveSummary Save { get; init; }
-    /// <summary>The Sun, Moon, Ultra Sun or Ultra Moon save (<c>kind</c> gen7), never modified: the result is a new file.</summary>
+    /// <summary>The save they go into (<c>kind</c> gen3 … gen7), never modified: the result is a new file.</summary>
     public required SaveSummary Target { get; init; }
     public required string TransferGame { get; init; }
     public required string TransferGameName { get; init; }
     public required string TransferLanguage { get; init; }
-    /// <summary>Every Pokémon of the Gen 1/2 save; those that go have a <c>target</c>.</summary>
+    /// <summary>Every Pokémon of the source save; those that go have a <c>target</c>.</summary>
     public required IReadOnlyList<VcMon> Mons { get; init; }
     public required SmSummary Summary { get; init; }
     public ApplyResult? Apply { get; init; }
@@ -26,8 +26,8 @@ public sealed record SmReportDocument
     public string? BackupDir { get; init; }
 }
 
-/// <summary>Result of <see cref="SunMoon.Plan"/>: the document, and what <see cref="SunMoon.Apply"/> needs.</summary>
-public sealed record SmPlan(SmReportDocument Doc, LoadedSave Gb, LoadedSave Target, IReadOnlyDictionary<string, PK7> Converted)
+/// <summary>Result of <see cref="SunMoon.Plan"/> or <see cref="Hop.Plan"/>: the document, and what <see cref="SunMoon.Apply"/> needs.</summary>
+public sealed record SmPlan(SmReportDocument Doc, LoadedSave Source, LoadedSave Target, IReadOnlyDictionary<string, PKM> Converted)
 {
     public bool CanApply => Doc.Summary.Missing == 0 && Doc.Summary.Ok > 0;
     public IEnumerable<VcMon> ToTransfer => Doc.Mons.Where(m => m.Target is not null);
@@ -60,7 +60,7 @@ public static class SunMoon
         int freeSlots = free.Count;
 
         var mons = new List<VcMon>();
-        var converted = new Dictionary<string, PK7>();
+        var converted = new Dictionary<string, PKM>();
         string saveId = gb.Summary.Id;
         void Add(PKM pk, SlotRef source)
         {
@@ -116,7 +116,7 @@ public static class SunMoon
     }
 
     /// <summary>
-    /// Writes a new Gen 7 save (<paramref name="outputPath"/>): the loaded one plus the Pokémon, each in an
+    /// Writes a new target save (any generation, see <see cref="Hop"/>) (<paramref name="outputPath"/>): the loaded one plus the Pokémon, each in an
     /// empty slot. Then reloads it and checks every slot. The input saves are never modified.
     /// </summary>
     public static ApplyResult Apply(SmPlan plan, string outputPath)
@@ -124,7 +124,7 @@ public static class SunMoon
         if (!plan.CanApply)
             throw new InvalidOperationException(Texts.N("error.notEnoughRoom", plan.Doc.Summary.Missing));
         var full = Path.GetFullPath(outputPath);
-        if (new[] { plan.Gb.Summary.Path, plan.Target.Summary.Path }.Any(p => string.Equals(Path.GetFullPath(p), full, StringComparison.Ordinal)))
+        if (new[] { plan.Source.Summary.Path, plan.Target.Summary.Path }.Any(p => string.Equals(Path.GetFullPath(p), full, StringComparison.Ordinal)))
             throw new InvalidOperationException(Texts.T("error.outputIsInput", full));
 
         var sav = plan.Target.Sav.Clone();
@@ -154,7 +154,7 @@ public static class SunMoon
         LoadedSave after;
         try
         {
-            after = SaveLoader.LoadGen7(path);
+            after = SaveLoader.LoadAny(path);
         }
         catch (SaveLoadException e)
         {
@@ -209,11 +209,11 @@ public static class SunMoon
     public static IEnumerable<JournalEntry> JournalEntries(SmPlan plan, ApplyResult result)
     {
         var now = DateTime.Now;
-        var sav = plan.Gb.Sav;
+        var sav = plan.Source.Sav;
         foreach (var m in plan.ToTransfer)
         {
             var pk = m.Source.Box is { } b ? sav.GetBoxSlotAtIndex(b - 1, m.Source.Slot - 1) : sav.GetPartySlotAtIndex(m.Source.Slot - 1);
-            var (pid, tid, sid) = Key(pk);
+            var (pid, tid, sid) = pk is GBPKM ? Key(pk) : Journal.Key(pk.PID, pk.TID16, pk.SID16);
             yield return new JournalEntry(pid, tid, sid, m.Info.Species, m.Info.SpeciesName, m.Id, now, result.OutputPath, result.Sha256);
         }
     }

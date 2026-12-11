@@ -33,6 +33,10 @@ public static class ReasonCode
     public const string InvalidFix = "invalid_fix";
     /// <summary>Gen 2: Poké Transporter refuses a Pokémon holding an item.</summary>
     public const string HeldItem = "held_item";
+    /// <summary>Advanced transfer: blocked by a rule of the official route (form, Pokédex, game…).</summary>
+    public const string Route = "route";
+    /// <summary>Advanced transfer: the target game does not know the species, a move, the item or the form.</summary>
+    public const string Incompatible = "incompatible";
 }
 
 public sealed record Reason(string Code, string Message, IReadOnlyList<string>? Details = null);
@@ -41,7 +45,7 @@ public sealed record SaveSummary
 {
     public required string Id { get; init; }
     public required string Path { get; init; }
-    public required string Kind { get; init; } // "gen3" | "gen5"
+    public required string Kind { get; init; } // "gen1" … "gen7"
     public required string Game { get; init; } // code: R, S, E, FR, LG, RS, FRLG, B, W, B2, W2
     public required string GameName { get; init; }
     public required bool GameAmbiguous { get; init; }

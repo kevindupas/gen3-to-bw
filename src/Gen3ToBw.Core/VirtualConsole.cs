@@ -18,8 +18,10 @@ public sealed record VcMon
     public required bool InBox1 { get; init; }
     /// <summary>Result of the simulated transfer, null if it could not be simulated.</summary>
     public VcTransported? Transported { get; init; }
-    /// <summary><c>sm</c> mode: slot of the Sun/Moon save it goes to (null if it stays).</summary>
+    /// <summary><c>sm</c> mode: slot of the target save it goes to (null if it stays).</summary>
     public TargetSlot? Target { get; init; }
+    /// <summary>Advanced transfer from Gen 3 on: its held item, and whether it arrives with it.</summary>
+    public ItemChange? Item { get; init; }
 }
 
 public sealed record VcSummary(int Total, int Ok, int Refused, int Box1Total, int Box1Ok, int Box1Refused);

@@ -124,6 +124,36 @@ public static class SaveLoader
     }
 
     /// <summary>
+    /// Loads a save of any game the advanced transfer knows: Gen 1/2 (<see cref="LoadGb"/>), Gen 3 (<see cref="LoadGen3"/>),
+    /// Diamond … Ultra Moon. Colosseum/XD, Let's Go and the Switch games are refused: no official route uses them here.
+    /// </summary>
+    public static LoadedSave LoadAny(string path)
+    {
+        var (sav, bytes) = Load(path);
+        switch (sav)
+        {
+            case SAV1 or SAV2:
+                return LoadGb(path);
+            case SAV3RS or SAV3E or SAV3FRLG:
+                return LoadGen3(path);
+            case SAV4DP or SAV4Pt or SAV4HGSS or SAV5BW or SAV5B2W2 or SAV6XY or SAV6AO or SAV7SM or SAV7USUM:
+                break;
+            default:
+                throw new SaveLoadException(Texts.T("error.notHopSave", path, Describe(sav)));
+        }
+        if (!sav.ChecksumsValid)
+            throw new SaveLoadException(Texts.T("error.hopChecksums", path) + "\n" + sav.ChecksumInfo);
+
+        int count = sav.PartyCount;
+        for (int b = 0; b < sav.BoxCount; b++)
+            for (int s = 0; s < sav.BoxSlotCount; s++)
+                if (sav.GetBoxSlotAtIndex(b, s).Species != 0)
+                    count++;
+        var summary = BuildSummary(path, $"gen{sav.Generation}", sav, ambiguous: false, languageDetected: true, count, bytes);
+        return new LoadedSave(sav, summary, bytes);
+    }
+
+    /// <summary>
     /// The 14 main sectors (party, boxes, progress) must be valid, otherwise the save is refused.
     /// The extra sectors (Hall of Fame, e-Reader, recorded battle) contain no transferable Pokémon:
     /// an invalid checksum there only gives a warning.
@@ -232,6 +262,7 @@ public static class SaveLoader
         NationalDex = sav switch
         {
             SAV3 s3 => s3.NationalDex,
+            SAV4 s4 => s4.NationalDex,
             SAV5 s5 => s5.Zukan.IsNationalDexUnlocked,
             _ => null,
         },
@@ -299,6 +330,17 @@ public static class GameNames
         GameVersion.MN => Texts.T("game.moon"),
         GameVersion.US => Texts.T("game.ultraSun"),
         GameVersion.UM => Texts.T("game.ultraMoon"),
+        GameVersion.D => Texts.T("game.diamond"),
+        GameVersion.P => Texts.T("game.pearl"),
+        GameVersion.DP => Texts.T("game.diamondPearl"),
+        GameVersion.Pt => Texts.T("game.platinum"),
+        GameVersion.HG => Texts.T("game.heartGold"),
+        GameVersion.SS => Texts.T("game.soulSilver"),
+        GameVersion.HGSS => Texts.T("game.heartGoldSoulSilver"),
+        GameVersion.X => Texts.T("game.x"),
+        GameVersion.Y => Texts.T("game.y"),
+        GameVersion.OR => Texts.T("game.omegaRuby"),
+        GameVersion.AS => Texts.T("game.alphaSapphire"),
         _ => v.ToString(),
     };
 }

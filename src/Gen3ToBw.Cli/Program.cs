@@ -161,7 +161,8 @@ public static class Program
     }
 
     /// <summary>
-    /// Gen 1/2 → Sun/Moon/Ultra Sun/Ultra Moon. Without --output: simulation, nothing is written but the backup.
+    /// Advanced transfer: Gen 1/2 → Sun/Moon/Ultra Sun/Ultra Moon, or Gen 3 … 7 → a later game (or a trade within one
+    /// generation), along the official route. Without --output: simulation, nothing is written but the backup.
     /// With --output: writes a new Gen 7 save (asks first, unless --yes), then the journal.
     /// </summary>
     private static int RunSm(CliOptions o)
@@ -173,7 +174,7 @@ public static class Program
         Log(o, Texts.T("cli.backup", backupDir));
 
         var journal = o.JournalPath is null ? null : Journal.Index(Journal.Load(o.JournalPath));
-        var plan = SunMoon.Plan(o.SavePath!, o.TargetPath!, journal);
+        var plan = Hop.Plan(o.SavePath!, o.TargetPath!, journal);
         var doc = plan.Doc with { BackupDir = backupDir };
         if (o.Output is null || !plan.CanApply)
         {
@@ -221,12 +222,14 @@ public static class Program
         }
         foreach (var s in new[] { doc.Save, doc.Target })
             Console.WriteLine("• " + Texts.Pair(s.Id, Texts.Join([s.GameName, $"{s.TrainerName} ({s.Tid:00000})", s.Language, s.PlayTime, Texts.T("count.pokemon", s.PokemonCount)])));
-        Console.WriteLine(Texts.T("cli.vcTransferGame", doc.TransferGameName, doc.Save.Language));
+        if (doc.Save.Kind is "gen1" or "gen2")
+            Console.WriteLine(Texts.T("cli.vcTransferGame", doc.TransferGameName, doc.Save.Language));
         Console.WriteLine(Texts.T("cli.smTarget", doc.Target.GameName, doc.Summary.FreeSlots) + "\n");
         foreach (var m in doc.Mons.Where(m => m.Target is not null))
         {
-            var t = m.Transported!;
-            Console.WriteLine($"     {Pad(m.Id, 22)} {Pad(m.Info.SpeciesName, 12)} {Texts.T("common.level", $"{m.Info.Level,3}")}{(m.Info.IsShiny ? " ✨" : "")}  {Texts.T("cli.smGoes", m.Target)}  ({Texts.T("cli.vcBecomes", t.Nature, t.Ability)}{(t.HiddenAbility ? " " + Texts.T("cli.vcHidden") : "")})");
+            var t = m.Transported;
+            var becomes = t is null ? "" : $"  ({Texts.T("cli.vcBecomes", t.Nature, t.Ability)}{(t.HiddenAbility ? " " + Texts.T("cli.vcHidden") : "")})";
+            Console.WriteLine($"     {Pad(m.Id, 22)} {Pad(m.Info.SpeciesName, 12)} {Texts.T("common.level", $"{m.Info.Level,3}")}{(m.Info.IsShiny ? " ✨" : "")}  {Texts.T("cli.smGoes", m.Target)}{becomes}");
         }
         var stays = doc.Mons.Where(m => m.Target is null).ToList();
         if (stays.Count > 0)

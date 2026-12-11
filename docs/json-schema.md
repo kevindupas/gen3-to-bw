@@ -164,6 +164,8 @@ An impossible fix (move outside the list, nothing to fix) refuses the Pokémon w
 | `already_transferred` | already transferred by a previous run (`--journal` journal) |
 | `invalid_fix` | requested fix not allowed |
 | `held_item` | `vc` mode: holds an item (Poké Transporter refuses it) |
+| `route` | `sm` mode: blocked by a rule of the official route (Origin Forme Giratina, fused Kyurem, Pikachu in costume) |
+| `incompatible` | `sm` mode: the target game doesn’t know the species, a move, the item or the form |
 
 ### `FixOptions`
 
@@ -230,3 +232,11 @@ Output of `vc`: a Gen 1/2 save (Red, Green, Blue, Yellow, Gold, Silver, Crystal)
 - `transported`: what Poké Transporter makes of it, `{ speciesName, level, nature, ability, hiddenAbility, isShiny, guaranteedPerfectIvs }`, or `null` for an Egg. The other IVs are random.
 
 The checks: Egg (`egg`), held item (`held_item`, Gen 2), `LegalityAnalysis` in the original game under the Virtual Console rules, then on the Pokémon as Poké Transporter converts it (`illegal`), and the conversion itself (`conversion_anomaly`).
+
+## `sm` mode (advanced transfer)
+
+`pokehop sm --save <source> --target <target> [--output <new file> --yes]`. The document has `save`, `target`, `mons` (`VcMon`, each with a `target` slot when it goes), `summary` (`{ total, ok, refused, freeSlots, missing }`), `apply` once written, `warnings` and `backupDir`. `mode` is `sm`, then `sm-apply`.
+
+Routes (reach of the official route): Gen 1/2 → Gen 7 (Poké Transporter, see above), Gen 3 → Gen 4 to 7, Gen 4 → 5 to 7, Gen 5 → 6 and 7, Gen 6 → 7, and trades within one generation from Gen 3 on. Anything else is refused before any Pokémon is read.
+
+From Gen 3 on, each Pokémon goes one step at a time, each with the rules of Nintendo's tool: Pal Park (no HM move, no Mail, National Pokédex in the Gen 4 game), Poké Transfer (no Gen 4 HM move, no Origin Forme Giratina), Poké Transporter and Pokémon Bank (no fused Kyurem, no Pikachu in costume). The held item stays behind from Poké Transfer on: `item` (`ItemChange`) says so. Eggs are refused. The Pokémon must be legal in its own game, then once arrived, and known to the target game (`incompatible`). The trainer of the target save becomes its handler.
