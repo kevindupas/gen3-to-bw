@@ -15,49 +15,55 @@ export function HomeScreen({
 }) {
   const t = useT().home
   return (
-    <div className="flex h-full min-h-0 flex-col justify-center overflow-y-auto p-4 @5xl:p-6">
-      <h1 className="mb-4 text-center text-[22px] font-bold @5xl:mb-6 @5xl:text-[26px]">{t.title}</h1>
-      <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-3 @5xl:gap-6">
-        <Choice
-          title={t.gen3Title}
-          games={t.gen3Games}
-          text={t.gen3Text}
-          steps={t.gen3Steps}
-          start={t.start}
-          onStart={onGen3}
-          from={['S', 'R', 'E']}
-          to={<GameCart game="W" />}
-        />
-        <Choice
-          title={t.vcTitle}
-          games={t.vcGames}
-          text={t.vcText}
-          steps={t.vcSteps}
-          start={t.start}
-          onStart={onVc}
-          from={['RD', 'C', 'GD']}
-          to={
-            <g transform="scale(0.82)">
-              <Console3ds />
-            </g>
-          }
-          home
-        />
-        <Choice
-          title={t.advTitle}
-          games={t.advGames}
-          text={t.advText}
-          steps={t.advSteps}
-          start={t.start}
-          onStart={onAdv}
-          from={['GS', 'C', 'YW']}
-          to={
-            <g transform="scale(0.82)">
-              <Console3ds />
-            </g>
-          }
-          badge={t.advBadge}
-        />
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto p-4 @5xl:p-6">
+      {/* my-auto, not justify-center: when it doesn't fit, the top stays reachable by scrolling. */}
+      <div className="my-auto">
+        <h1 className="mb-4 text-center text-[22px] font-bold @5xl:mb-6 @5xl:text-[26px]">{t.title}</h1>
+        <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-3 @5xl:gap-6">
+          <Choice
+            title={t.gen3Title}
+            games={t.gen3Games}
+            text={t.gen3Text}
+            steps={t.gen3Steps}
+            start={t.start}
+            onStart={onGen3}
+            from={['S', 'R', 'E']}
+            to={<GameCart game="W" />}
+            home
+            after={t.gen3After}
+            afterLabel={t.afterLabel}
+          />
+          <Choice
+            title={t.vcTitle}
+            games={t.vcGames}
+            text={t.vcText}
+            steps={t.vcSteps}
+            start={t.start}
+            onStart={onVc}
+            from={['RD', 'C', 'GD']}
+            to={
+              <g transform="scale(0.82)">
+                <Console3ds />
+              </g>
+            }
+            home
+          />
+          <Choice
+            title={t.advTitle}
+            games={t.advGames}
+            text={t.advText}
+            steps={t.advSteps}
+            start={t.start}
+            onStart={onAdv}
+            from={['GS', 'C', 'YW']}
+            to={
+              <g transform="scale(0.82)">
+                <Console3ds />
+              </g>
+            }
+            badge={t.advBadge}
+          />
+        </div>
       </div>
     </div>
   )
@@ -74,6 +80,8 @@ function Choice({
   to,
   home = false,
   badge,
+  after,
+  afterLabel,
 }: {
   title: string
   games: string
@@ -89,6 +97,9 @@ function Choice({
   home?: boolean
   /** Small label next to the title. */
   badge?: string
+  /** What comes after PokeHop, on the official route. */
+  after?: string
+  afterLabel?: string
 }) {
   return (
     <button
@@ -176,6 +187,12 @@ function Choice({
             </li>
           ))}
         </ol>
+        {after && (
+          <p className="flex items-start gap-2.5 rounded-lg bg-ink-850 px-3 py-2 text-[13px] text-ink-200">
+            <span className="shrink-0 font-semibold text-accent">{afterLabel}</span>
+            <span>{after}</span>
+          </p>
+        )}
         <div className="mt-auto pt-3">
           <span className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-5 text-[14px] transition bg-accent text-ink-950 hover:brightness-110 font-semibold">
             {start} <Icon name="arrow-right" size={16} strokeWidth={2.4} />

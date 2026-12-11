@@ -115,6 +115,8 @@ const de: Dict = {
       'Wähle die Pokémon',
       'PokeHop schreibt den Schwarz/Weiß-Spielstand',
     ],
+    gen3After: 'Poké Transporter → Pokémon Bank → Pokémon HOME',
+    afterLabel: 'Danach',
     vcTitle: 'Pokémon der 1./2. Gen. → HOME',
     vcGames: 'Rot, Blau, Gelb, Gold, Silber, Kristall',
     vcText:
