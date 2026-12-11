@@ -117,6 +117,43 @@ public class HopTests : IDisposable
             Assert.Equal("Kevin", pk.HandlingTrainerName);
     }
 
+    [Theory]
+    [InlineData(4, 5)]
+    [InlineData(4, 6)]
+    [InlineData(4, 7)]
+    [InlineData(5, 6)]
+    [InlineData(5, 7)]
+    [InlineData(5, 5)]
+    [InlineData(4, 4)]
+    [InlineData(7, 7)]
+    public void Later_generations_follow_the_table(int from, int to)
+    {
+        SaveFile Make(int gen, string ot, ushort tid)
+        {
+            SaveFile sav = gen switch
+            {
+                4 => Platinum(),
+                5 => Fixtures.NewBlack(),
+                6 => X(),
+                _ => UltraSun(),
+            };
+            sav.OT = ot;
+            sav.TID16 = tid;
+            return sav;
+        }
+        var src = Make(from, "Sacha", 2468);
+        var (species, version) = from switch
+        {
+            4 => (Species.Bidoof, GameVersion.Pt),
+            5 => (Species.Patrat, GameVersion.B),
+            _ => (Species.Pikipek, GameVersion.US),
+        };
+        src.SetBoxSlotAtIndex(Legal(src, species, version), 0, 0);
+        var plan = Hop.Plan(Write(src, $"From{from}.sav"), Write(Make(to, "Kevin", 1357), $"To{to}.sav"));
+        var result = WriteAndCheck(plan, Path_("out.sav"), 1);
+        Assert.Equal(to, SaveLoader.LoadAny(result.OutputPath).Sav.GetBoxSlotAtIndex(0, 0).Format);
+    }
+
     [Fact]
     public void The_held_item_stays_behind_from_poke_transfer_on()
     {
