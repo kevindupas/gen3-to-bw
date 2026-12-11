@@ -13,7 +13,7 @@ the same trip.
 1. TOC
 {:toc}
 
-## 1. Saves
+## Saves
 
 Open **Gen 3 → Black/White** from the home screen or the bar on the left.
 
@@ -34,7 +34,7 @@ Your saves are never changed. A dated copy of each one is made every time it is 
 
 Click **See the Pokémon**.
 
-## 2. Pick the Pokémon
+## Pick the Pokémon
 
 Every Pokémon of every save is shown by box. A tick means it can go. The filters at the top show
 **All**, **Transferable** or **Fixable** ones, and the search field finds a species, a nickname or a
@@ -68,7 +68,7 @@ change: the fix only applies to the copy that goes to Black/White.
 
 Click **Black/White preview**.
 
-## 3. Black/White preview
+## Black/White preview
 
 The preview shows where each Pokémon lands. PokeHop only fills **completely empty boxes**, from
 box 2 on. The Pokémon you already have in Black/White never move and are never overwritten.
@@ -82,7 +82,7 @@ box 2 on. The Pokémon you already have in Black/White never move and are never 
 
 Click **Transfer**.
 
-## 4. Transfer
+## Transfer
 
 PokeHop runs the full simulation: conversion, legality check, room in the boxes. Nothing is written
 yet.
@@ -101,7 +101,7 @@ change. The new save is read back and checked Pokémon by Pokémon.
 
 ![Done: the new save is written and checked](assets/shots/gen3-done.png)
 
-## 5. Back in the game
+## Back in the game
 
 1. Copy the new save into the cartridge's Checkpoint folder (or **Send to the 3DS** with the
    [Wireless 3DS](wireless-3ds.md) plugin).
