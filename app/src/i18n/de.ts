@@ -89,7 +89,7 @@ const de: Dict = {
     vcSteps: ['Dein Spielstand', 'Prüfung', 'An den 3DS senden'],
     transfer: 'Gen 3 → Schwarz/Weiß',
     plugins: 'Plugins',
-    vc: 'Gen 1/2 → HOME',
+    vc: 'Gen 1/2 → Virtual Console',
     adv: 'Erweiterter Transfer',
     advSteps: ['Deine Spielstände', 'Prüfung', 'Schreiben'],
     report: 'Bericht',
@@ -123,7 +123,7 @@ const de: Dict = {
     officialText: "The same steps as Nintendo's own tools",
     shortcutTitle: 'Shortcut',
     shortcutText: 'More direct, and the Pokémon stay legal',
-    vcTitle: 'Pokémon der 1./2. Gen. → HOME',
+    vcTitle: 'Gen 1/2 Pokémon → Virtual Console',
     vcGames: 'Rot, Blau, Gelb, Gold, Silber, Kristall',
     vcText:
       'Bereitet deinen Spielstand für Poké Transporter vor, in der Virtual Console des 3DS. Danach schickt die Pokémon Bank sie nach HOME.',

@@ -88,7 +88,7 @@ const ja: Dict = {
     vcSteps: ['セーブ', 'チェック', '3DSに送る'],
     transfer: '第3世代 → BW',
     plugins: 'プラグイン',
-    vc: '第1・2世代 → HOME',
+    vc: 'Gen 1/2 → Virtual Console',
     adv: '上級者向け転送',
     advSteps: ['セーブ', 'チェック', '書き込み'],
     report: 'レポート',
@@ -122,7 +122,7 @@ const ja: Dict = {
     officialText: "The same steps as Nintendo's own tools",
     shortcutTitle: 'Shortcut',
     shortcutText: 'More direct, and the Pokémon stay legal',
-    vcTitle: '第1・2世代のポケモン → HOME',
+    vcTitle: 'Gen 1/2 Pokémon → Virtual Console',
     vcGames: '赤、緑、青、ピカチュウ、金、銀、クリスタル',
     vcText:
       '3DSのバーチャルコンソールで、ポケムーバー用にセーブを準備します。そのあと、ポケモンバンクからHOMEに送ります。',

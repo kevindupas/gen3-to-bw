@@ -105,7 +105,7 @@ const en = {
     vcSteps: ['Your save', 'Check', 'Send to the 3DS'],
     transfer: 'Gen 3 → Black/White',
     plugins: 'Plugins',
-    vc: 'Gen 1/2 → HOME',
+    vc: 'Gen 1/2 → Virtual Console',
     adv: 'Advanced transfer',
     advSteps: ['Your saves', 'Check', 'Write'],
     report: 'Report',
@@ -139,7 +139,7 @@ const en = {
     officialText: "The same steps as Nintendo's own tools",
     shortcutTitle: 'Shortcut',
     shortcutText: 'More direct, and the Pokémon stay legal',
-    vcTitle: 'Gen 1/2 Pokémon → HOME',
+    vcTitle: 'Gen 1/2 Pokémon → Virtual Console',
     vcGames: 'Red, Blue, Yellow, Gold, Silver, Crystal',
     vcText:
       'Gets your save ready for Poké Transporter, on the 3DS Virtual Console. Then Pokémon Bank sends them to HOME.',

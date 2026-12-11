@@ -94,7 +94,7 @@ const fr: Dict = {
     vcSteps: ['Ta save', 'Vérification', 'Envoi sur la 3DS'],
     transfer: '3G → Noir/Blanc',
     plugins: 'Plugins',
-    vc: '1G/2G → HOME',
+    vc: '1G/2G → Console virtuelle',
     adv: 'Transfert avancé',
     advSteps: ['Tes saves', 'Vérification', 'Écriture'],
     report: 'Rapport',
@@ -128,7 +128,7 @@ const fr: Dict = {
     officialText: 'Les mêmes étapes que les outils de Nintendo',
     shortcutTitle: 'Raccourci',
     shortcutText: 'Plus direct, et les Pokémon restent légaux',
-    vcTitle: 'Pokémon 1G/2G → HOME',
+    vcTitle: 'Pokémon 1G/2G → Console virtuelle',
     vcGames: 'Rouge, Bleu, Jaune, Or, Argent, Cristal',
     vcText:
       'Prépare ta save pour Poké Transporter, dans la Console virtuelle de la 3DS. Ensuite, Pokémon Bank les envoie dans HOME.',

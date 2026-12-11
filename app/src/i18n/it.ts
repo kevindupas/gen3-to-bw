@@ -105,7 +105,7 @@ const it: Dict = {
     vcSteps: ['Il tuo salvataggio', 'Verifica', 'Invio al 3DS'],
     transfer: '3ª gen. → Nero/Bianco',
     plugins: 'Plugin',
-    vc: '1ª/2ª gen. → HOME',
+    vc: 'Gen 1/2 → Virtual Console',
     adv: 'Trasferimento avanzato',
     advSteps: ['I tuoi salvataggi', 'Verifica', 'Scrittura'],
     report: 'Rapporto',
@@ -139,7 +139,7 @@ const it: Dict = {
     officialText: "The same steps as Nintendo's own tools",
     shortcutTitle: 'Shortcut',
     shortcutText: 'More direct, and the Pokémon stay legal',
-    vcTitle: 'Pokémon di 1ª/2ª gen. → HOME',
+    vcTitle: 'Gen 1/2 Pokémon → Virtual Console',
     vcGames: 'Rosso, Blu, Giallo, Oro, Argento, Cristallo',
     vcText:
       'Prepara il tuo salvataggio per Poké Transporter, nella Virtual Console del 3DS. Poi la Banca Pokémon li invia a HOME.',
