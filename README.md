@@ -6,6 +6,8 @@ Bulk transfer of Pokémon from **Gen 3 saves (Ruby, Sapphire, Emerald, FireRed, 
 
 It replaces Pal Park (6 Pokémon a day, DS Lite required) and Poké Transfer (two consoles): everything moves in one go, and the Pokémon stay legitimate.
 
+**Documentation, with screenshots of every step: https://kevindupas.github.io/pokehop/**
+
 There is a **desktop app** and a **command line tool**. Both are available in English, French, Spanish, German, Italian and Japanese.
 
 ## How it works

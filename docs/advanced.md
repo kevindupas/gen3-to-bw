@@ -1,0 +1,80 @@
+---
+title: Advanced transfer
+nav_order: 5
+---
+
+# Advanced transfer
+{: .no_toc }
+
+A shortcut: straight from one save to another, from Gen 1 up to Gen 7. PokeHop doesn't skip any
+rule on the way: each Pokémon goes through every official conversion in turn (Pal Park, Poké
+Transfer, Poké Transporter, Pokémon Bank), and is refused if any of them would refuse it. Your two
+saves are never changed: PokeHop writes a new one.
+
+1. TOC
+{:toc}
+
+## Which routes
+
+| From | To |
+|---|---|
+| Gen 1 and 2: Red to Crystal | Sun, Moon, Ultra Sun, Ultra Moon |
+| Gen 3: Ruby to LeafGreen | Gen 4, 5, 6 and 7 |
+| Gen 4: Diamond to SoulSilver | Gen 5, 6 and 7 |
+| Gen 5: Black to White 2 | Gen 6 and 7 |
+| Gen 6: X to Alpha Sapphire | Gen 7 |
+| Any generation | Another game of the same generation (a trade) |
+
+The page shows the same table under the two saves:
+
+![The advanced transfer page, before picking the saves](assets/shots/adv-setup.png)
+
+## Pick the two saves
+
+**Choose the starting save**, then **Choose the arrival save**. PokeHop checks every Pokémon of the
+starting save and gives each one the free slot it would go to.
+
+![Emerald to X: 34 go, 1 refused](assets/shots/adv-board.png)
+
+Click a Pokémon to see its details. A refused one says why, and what to do in the game:
+
+![The details of a Pokémon](assets/shots/adv-detail.png)
+
+![A Wingull that knows Fly, refused by Pal Park](assets/shots/adv-refused.png)
+
+## Write
+
+**Write to …** writes a new save next to your saves, reads it back and checks it.
+
+![The Pokémon arrive in X](assets/shots/adv-arrived.png)
+
+![Done](assets/shots/adv-done.png)
+
+Then put the new save in the game with Checkpoint (**Restore**), or send it with the
+[Wireless 3DS](wireless-3ds.md) plugin when the arrival game is Sun, Moon, Ultra Sun or Ultra Moon.
+
+## From a Game Boy game
+
+From Red, Blue, Yellow, Gold, Silver or Crystal, the Pokémon arrive in Sun, Moon, Ultra Sun or Ultra
+Moon as Poké Transporter would make them: its nature, its Hidden Ability, its perfect IVs. Every box
+and the party can go, not only box 1.
+
+![Crystal to Ultra Sun](assets/shots/adv-gb-board.png)
+
+![Sent to the 3DS](assets/shots/adv-gb-sent.png)
+
+## Held items
+
+The official tools don't carry items the whole way:
+
+- Pal Park keeps the item (Gen 3 → Gen 4).
+- Poké Transfer, Poké Transporter and Pokémon Bank don't carry items: the item stays behind.
+
+PokeHop follows the same rules: the details of each Pokémon say whether its item arrives with it or
+stays in the starting save.
+
+## The journal
+
+The starting save doesn't change, so the same Pokémon could be sent again and again. The **transfer
+journal** remembers every Pokémon written in a checked save and refuses to send it twice. You can
+see it, and clear it, in **Settings**.

@@ -1,3 +1,9 @@
+---
+title: JSON output
+parent: Command line
+nav_order: 1
+---
+
 # CLI JSON output (`--json`)
 
 Stable contract between the .NET CLI and the Tauri app. **Schema version: `2`** (`schemaVersion` field).
