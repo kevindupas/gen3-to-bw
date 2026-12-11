@@ -56,6 +56,16 @@ const BLACK: Shell = {
   artLight: '#f2f4f8',
 }
 const WHITE: Shell = { ...BLACK, label: '#f2f4f8', art: '#c5ccd9', artLight: '#14161b' }
+/** 3DS cards: light grey plastic, label in the colour of the game. */
+const SUN: Shell = {
+  body: '#cfd4de',
+  light: '#eef1f6',
+  dark: '#8a91a0',
+  label: '#f08a24',
+  art: '#fff3e0',
+  artLight: '#9a3412',
+}
+const MOON: Shell = { ...SUN, label: '#5b4fd6', art: '#ece9ff', artLight: '#1e1a5c' }
 
 // Game Boy cartridges: grey shell for Gen 1, coloured shells for Gen 2 (Game Boy Color).
 const GB_GREY = { body: '#a7a9b3', light: '#c9cbd3', dark: '#6c6f7a' }
@@ -113,13 +123,17 @@ const SHELLS: Record<string, Shell> = {
   B2: BLACK,
   W: WHITE,
   W2: WHITE,
+  SN: SUN,
+  US: SUN,
+  MN: MOON,
+  UM: MOON,
 }
 
-/** Cartridge of a game (GBA or DS), centred on the origin of an SVG. */
+/** Cartridge of a game (GBA, DS or 3DS), centred on the origin of an SVG. */
 export function GameCart({ game }: { game: string }) {
   if (GB_SHELLS[game]) return <GbCart c={GB_SHELLS[game]} />
   const c = SHELLS[game] ?? EMERALD
-  return c === BLACK || c === WHITE ? <DsCard c={c} /> : <GbaCart c={c} />
+  return [BLACK, WHITE, SUN, MOON].includes(c) ? <DsCard c={c} /> : <GbaCart c={c} />
 }
 
 /** Poké Ball in the colours of a game, centred on the origin of an SVG. */

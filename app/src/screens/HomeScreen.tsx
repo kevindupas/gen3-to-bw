@@ -61,10 +61,16 @@ export function HomeScreen({
               onStart={onAdv}
               from={['GS', 'C', 'YW']}
               gb
+              toHalf={54}
               to={
-                <g transform="scale(0.82)">
-                  <Console3ds />
-                </g>
+                <>
+                  <g transform="translate(-16 2) rotate(-8)">
+                    <GameCart game="SN" />
+                  </g>
+                  <g transform="translate(16 2) rotate(8)">
+                    <GameCart game="MN" />
+                  </g>
+                </>
               }
               after={t.advAfter}
               afterLabel={t.afterLabel}
@@ -112,8 +118,6 @@ function Group({
 const FAN_X = 90
 const TO_X = 350
 const GAP = 16
-/** The arrival (DS card or 3DS) is about 74 wide: the tip stops GAP before its left edge. */
-const ARROW_TIP = TO_X - 37 - GAP
 
 function Choice({
   title,
@@ -126,6 +130,7 @@ function Choice({
   to,
   badge,
   gb = false,
+  toHalf = 37,
   after,
   afterLabel,
 }: {
@@ -141,6 +146,8 @@ function Choice({
   to: ReactNode
   /** The fan holds Game Boy carts, narrower than the GBA ones. */
   gb?: boolean
+  /** Half the width of the arrival drawing, once on the page: the arrow stops GAP before it. */
+  toHalf?: number
   /** Small label next to the title. */
   badge?: string
   /** What comes after PokeHop, on the official route. */
@@ -150,6 +157,7 @@ function Choice({
   // Right edge of the fan: Game Boy carts are narrower than GBA ones.
   const fanRight = FAN_X + (gb ? 69 : 88)
   const arrowStart = fanRight + GAP
+  const arrowTip = TO_X - toHalf - GAP
   return (
     <button
       type="button"
@@ -174,14 +182,14 @@ function Choice({
           </g>
           {/* Dotted arrow, centred in the gap between the fan and the arrival. */}
           <path
-            d={`M${arrowStart} 78H${ARROW_TIP - 10}`}
+            d={`M${arrowStart} 78H${arrowTip - 10}`}
             stroke="var(--color-accent)"
             strokeWidth="4"
             strokeDasharray="2 10"
             strokeLinecap="round"
           />
           <path
-            d={`M${ARROW_TIP - 9} 70l9 8-9 8`}
+            d={`M${arrowTip - 9} 70l9 8-9 8`}
             fill="none"
             stroke="var(--color-accent)"
             strokeWidth="4"
