@@ -135,6 +135,10 @@ const it: Dict = {
     vcAfter: 'Poké Transporter → Pokémon Bank → HOME',
     advAfter: 'Put the save back on your 3DS → Pokémon Bank → HOME',
     afterLabel: 'Dopo',
+    officialTitle: 'Official route',
+    officialText: "The same steps as Nintendo's own tools",
+    shortcutTitle: 'Shortcut',
+    shortcutText: 'More direct, and the Pokémon stay legal',
     vcTitle: 'Pokémon di 1ª/2ª gen. → HOME',
     vcGames: 'Rosso, Blu, Giallo, Oro, Argento, Cristallo',
     vcText:

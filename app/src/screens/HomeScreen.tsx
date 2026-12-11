@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import { Console3ds, GameCart } from '../components/Cartridges'
-import { Icon } from '../components/Icon'
+import { Icon, type IconName } from '../components/Icon'
 import { useT } from '../i18n'
 
-/** Home: the two things PokeHop does, each explained in one sentence and three steps. */
+/** Home: the official route (two cards) and the shortcut, each card explained in one sentence and three steps. */
 export function HomeScreen({
   onGen3,
   onVc,
@@ -19,58 +19,93 @@ export function HomeScreen({
       {/* my-auto, not justify-center: when it doesn't fit, the top stays reachable by scrolling. */}
       <div className="my-auto">
         <h1 className="mb-4 text-center text-[22px] font-bold @5xl:mb-6 @5xl:text-[26px]">{t.title}</h1>
-        <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-3 @5xl:gap-6">
-          <Choice
-            title={t.gen3Title}
-            games={t.gen3Games}
-            text={t.gen3Text}
-            steps={t.gen3Steps}
-            start={t.start}
-            onStart={onGen3}
-            from={['S', 'R', 'E']}
-            to={<GameCart game="W" />}
-            home
-            after={t.gen3After}
-            afterLabel={t.afterLabel}
-          />
-          <Choice
-            title={t.vcTitle}
-            games={t.vcGames}
-            text={t.vcText}
-            steps={t.vcSteps}
-            start={t.start}
-            onStart={onVc}
-            from={['RD', 'C', 'GD']}
-            to={
-              <g transform="scale(0.82)">
-                <Console3ds />
-              </g>
-            }
-            home
-            after={t.vcAfter}
-            afterLabel={t.afterLabel}
-          />
-          <Choice
-            title={t.advTitle}
-            games={t.advGames}
-            text={t.advText}
-            steps={t.advSteps}
-            start={t.start}
-            onStart={onAdv}
-            from={['GS', 'C', 'YW']}
-            to={
-              <g transform="scale(0.82)">
-                <Console3ds />
-              </g>
-            }
-            home
-            after={t.advAfter}
-            afterLabel={t.afterLabel}
-            badge={t.advBadge}
-          />
+        <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-3 @5xl:gap-5">
+          <Group icon="shield" title={t.officialTitle} text={t.officialText} wide>
+            <Choice
+              title={t.gen3Title}
+              games={t.gen3Games}
+              text={t.gen3Text}
+              steps={t.gen3Steps}
+              start={t.start}
+              onStart={onGen3}
+              from={['S', 'R', 'E']}
+              to={<GameCart game="W" />}
+              home
+              after={t.gen3After}
+              afterLabel={t.afterLabel}
+            />
+            <Choice
+              title={t.vcTitle}
+              games={t.vcGames}
+              text={t.vcText}
+              steps={t.vcSteps}
+              start={t.start}
+              onStart={onVc}
+              from={['RD', 'C', 'GD']}
+              to={
+                <g transform="scale(0.82)">
+                  <Console3ds />
+                </g>
+              }
+              home
+              after={t.vcAfter}
+              afterLabel={t.afterLabel}
+            />
+          </Group>
+          <Group icon="sparkle" title={t.shortcutTitle} text={t.shortcutText}>
+            <Choice
+              title={t.advTitle}
+              games={t.advGames}
+              text={t.advText}
+              steps={t.advSteps}
+              start={t.start}
+              onStart={onAdv}
+              from={['GS', 'C', 'YW']}
+              to={
+                <g transform="scale(0.82)">
+                  <Console3ds />
+                </g>
+              }
+              home
+              after={t.advAfter}
+              afterLabel={t.afterLabel}
+              badge={t.advBadge}
+            />
+          </Group>
         </div>
       </div>
     </div>
+  )
+}
+
+/** A labelled box around one or more cards. */
+function Group({
+  icon,
+  title,
+  text,
+  wide = false,
+  children,
+}: {
+  icon: IconName
+  title: string
+  text: string
+  /** Takes two columns, with its cards side by side. */
+  wide?: boolean
+  children: ReactNode
+}) {
+  return (
+    <section
+      className={`flex flex-col gap-3 rounded-[22px] border border-ink-700/70 bg-ink-900/40 p-3 @5xl:p-4 ${wide ? '@3xl:col-span-2' : ''}`}
+    >
+      <header className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 px-1">
+        <h2 className="flex items-center gap-2 text-[14px] font-semibold text-ink-100">
+          <Icon name={icon} size={16} className="text-accent" />
+          {title}
+        </h2>
+        <p className="text-[13px] text-ink-300">{text}</p>
+      </header>
+      <div className={`grid flex-1 grid-cols-1 gap-4 ${wide ? '@3xl:grid-cols-2' : ''}`}>{children}</div>
+    </section>
   )
 }
 
@@ -171,14 +206,14 @@ function Choice({
       </div>
       <div className="flex flex-1 flex-col gap-3 p-5 @5xl:p-6">
         <div>
-          <h2 className="flex items-center gap-2 text-[19px] font-bold">
+          <h3 className="flex items-center gap-2 text-[19px] font-bold">
             {title}
             {badge && (
               <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-accent">
                 {badge}
               </span>
             )}
-          </h2>
+          </h3>
           <p className="text-[13px] text-ink-300">{games}</p>
         </div>
         <p className="text-[14px] leading-relaxed text-ink-200">{text}</p>

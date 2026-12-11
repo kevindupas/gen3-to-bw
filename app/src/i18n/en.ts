@@ -135,6 +135,10 @@ const en = {
     vcAfter: 'Poké Transporter → Pokémon Bank → HOME',
     advAfter: 'Put the save back on your 3DS → Pokémon Bank → HOME',
     afterLabel: 'Then',
+    officialTitle: 'Official route',
+    officialText: "The same steps as Nintendo's own tools",
+    shortcutTitle: 'Shortcut',
+    shortcutText: 'More direct, and the Pokémon stay legal',
     vcTitle: 'Gen 1/2 Pokémon → HOME',
     vcGames: 'Red, Blue, Yellow, Gold, Silver, Crystal',
     vcText:
