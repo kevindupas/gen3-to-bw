@@ -5,8 +5,7 @@ import { SpritesContext } from './lib/settings'
 import { playSound, setSoundsEnabled, soundsEnabled, unlockSound } from './lib/sound'
 import { Icon, type IconName } from './components/Icon'
 import { JournalSettings } from './components/JournalSettings'
-import { type Page } from './components/Rail'
-import { TopBar } from './components/TopBar'
+import { Rail, type Page } from './components/Rail'
 import { TransferShow } from './components/TransferShow'
 import { Alert, Button, Modal, Spinner, Toast, Toggle } from './components/ui'
 import { AdvancedScreen } from './screens/AdvancedScreen'
@@ -122,15 +121,17 @@ export default function App() {
   return (
     <SpritesContext.Provider value={sprites}>
       <div className="app-bg" aria-hidden="true" />
-      <div className="flex h-full flex-col">
-        <TopBar
+      <div className="flex h-full gap-3 p-3">
+        <Rail
           page={page}
           onPage={setPage}
           onHelp={() => setHelp(true)}
           onSettings={() => setSettings(true)}
         />
 
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col px-3 pb-3">
+        <div className="relative flex min-w-0 flex-1 flex-col">
+          {/* Same height as the space for the window buttons above the rail: everything lines up. */}
+          <div data-tauri-drag-region className="h-8 shrink-0" />
           {/* Transfer steps */}
           {/* Home: no title bar, the cards get the height. */}
           <header
