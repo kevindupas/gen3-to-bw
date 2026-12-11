@@ -132,6 +132,8 @@ const en = {
       'PokeHop writes the Black/White save',
     ],
     gen3After: 'Poké Transporter → Pokémon Bank → Pokémon HOME',
+    vcAfter: 'Poké Transporter → Pokémon Bank → Pokémon HOME',
+    advAfter: 'Put the save back on your 3DS → Pokémon Bank → Pokémon HOME',
     afterLabel: 'Then',
     vcTitle: 'Gen 1/2 Pokémon → HOME',
     vcGames: 'Red, Blue, Yellow, Gold, Silver, Crystal',

@@ -129,6 +129,8 @@ const es: Dict = {
       'PokeHop escribe la partida de Negro/Blanco',
     ],
     gen3After: 'Poké Transporter → Banco de Pokémon → Pokémon HOME',
+    vcAfter: 'Poké Transporter → Pokémon Bank → Pokémon HOME',
+    advAfter: 'Put the save back on your 3DS → Pokémon Bank → Pokémon HOME',
     afterLabel: 'Después',
     vcTitle: 'Pokémon de 1.ª/2.ª gen. → HOME',
     vcGames: 'Rojo, Azul, Amarillo, Oro, Plata, Cristal',

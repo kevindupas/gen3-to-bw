@@ -132,6 +132,8 @@ const it: Dict = {
       'PokeHop scrive il salvataggio di Nero/Bianco',
     ],
     gen3After: 'Poké Transporter → Banca Pokémon → Pokémon HOME',
+    vcAfter: 'Poké Transporter → Pokémon Bank → Pokémon HOME',
+    advAfter: 'Put the save back on your 3DS → Pokémon Bank → Pokémon HOME',
     afterLabel: 'Dopo',
     vcTitle: 'Pokémon di 1ª/2ª gen. → HOME',
     vcGames: 'Rosso, Blu, Giallo, Oro, Argento, Cristallo',

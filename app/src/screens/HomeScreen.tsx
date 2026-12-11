@@ -47,6 +47,8 @@ export function HomeScreen({
               </g>
             }
             home
+            after={t.vcAfter}
+            afterLabel={t.afterLabel}
           />
           <Choice
             title={t.advTitle}
@@ -61,6 +63,9 @@ export function HomeScreen({
                 <Console3ds />
               </g>
             }
+            home
+            after={t.advAfter}
+            afterLabel={t.afterLabel}
             badge={t.advBadge}
           />
         </div>

@@ -115,6 +115,8 @@ const ja: Dict = {
       'PokeHopがブラック・ホワイトのセーブを書き込む',
     ],
     gen3After: 'ポケムーバー → ポケモンバンク → Pokémon HOME',
+    vcAfter: 'Poké Transporter → Pokémon Bank → Pokémon HOME',
+    advAfter: 'Put the save back on your 3DS → Pokémon Bank → Pokémon HOME',
     afterLabel: 'このあと',
     vcTitle: '第1・2世代のポケモン → HOME',
     vcGames: '赤、緑、青、ピカチュウ、金、銀、クリスタル',
