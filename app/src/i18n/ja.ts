@@ -3,11 +3,15 @@ import { numbers } from './lang'
 
 const n = numbers('ja')
 const which = (p: ErrorParams) =>
-  p.save === 'gen3'
-    ? '第3世代のセーブデータ'
-    : p.save === 'gb'
-      ? '第1・第2世代のセーブデータ'
-      : 'ブラック・ホワイトのセーブデータ'
+  p.save === 'source'
+    ? 'Source save'
+    : p.save === 'target'
+      ? 'Target save'
+      : p.save === 'gen3'
+        ? '第3世代のセーブデータ'
+        : p.save === 'gb'
+          ? '第1・第2世代のセーブデータ'
+          : 'ブラック・ホワイトのセーブデータ'
 
 const ja: Dict = {
   common: {
@@ -55,6 +59,17 @@ const ja: Dict = {
     MN: { name: 'ムーン' },
     US: { name: 'ウルトラサン' },
     UM: { name: 'ウルトラムーン' },
+    D: { name: 'Diamond' },
+    P: { name: 'Pearl' },
+    DP: { name: 'Diamond/Pearl' },
+    Pt: { name: 'Platinum' },
+    HG: { name: 'HeartGold' },
+    SS: { name: 'SoulSilver' },
+    HGSS: { name: 'HeartGold/SoulSilver' },
+    X: { name: 'X' },
+    Y: { name: 'Y' },
+    OR: { name: 'Omega Ruby' },
+    AS: { name: 'Alpha Sapphire' },
   },
 
   busy: {
@@ -621,8 +636,8 @@ const ja: Dict = {
     hint: '公式ルートどおりに、セーブから別のセーブへ直接。2つのセーブは変更されません。PokeHopが新しいセーブを作ります。',
     fromTitle: '送る側',
     toTitle: '受け取る側',
-    fromGames: '現在対応：赤・緑・青・ピカチュウ・金・銀・クリスタル',
-    toGames: 'サン・ムーン・ウルトラサン・ウルトラムーン',
+    fromGames: 'Red to Ultra Moon (Gen 1 to 7)',
+    toGames: 'Ruby to Ultra Moon (Gen 3 to 7)',
     pickFrom: '送る側のセーブを選ぶ',
     pickTo: '受け取る側のセーブを選ぶ',
     change: '変更',
@@ -633,10 +648,10 @@ const ja: Dict = {
     reachTitle: '公式ルートでできること',
     reach: [
       { from: '第1・2世代', to: 'サン・ムーン・ウルトラサン・ウルトラムーン', ready: true },
-      { from: '第3世代', to: '第4〜7世代', ready: false },
-      { from: '第4世代', to: '第5〜7世代', ready: false },
-      { from: '第5世代', to: '第6・7世代', ready: false },
-      { from: '第6世代', to: '第7世代', ready: false },
+      { from: '第3世代', to: '第4〜7世代', ready: true },
+      { from: '第4世代', to: '第5〜7世代', ready: true },
+      { from: '第5世代', to: '第6・7世代', ready: true },
+      { from: '第6世代', to: '第7世代', ready: true },
     ],
     sameGen: '同じ世代どうしなら交換もできます（ルビー → エメラルド、X → オメガルビーなど）。',
     soon: '近日対応',
@@ -659,11 +674,22 @@ const ja: Dict = {
     done: (path: string) => `新しいセーブを書き出しました：<c>${path}</c>`,
     doneToast: (n: number, game: string) => `${game}に${n}匹のポケモンを書き込みました`,
     nextTitle: 'このあと',
-    next: [
-      'この新しいセーブをCheckpointで3DSに戻します（Restore）。',
-      'ゲームを始めると、ポケモンはボックスにいます。',
-      'そのあとはいつもどおりポケモンバンク → HOME。',
+    next: (kind: string) => [
+      kind === 'gen6' || kind === 'gen7'
+        ? 'Put this new save back on your 3DS with Checkpoint (Restore).'
+        : 'Put this new save back on your cartridge.',
+      'Start the game: the Pokémon are in your boxes.',
+      kind === 'gen3'
+        ? 'Then Pal Park, Poké Transfer, Poké Transporter → Pokémon Bank → HOME.'
+        : kind === 'gen4'
+          ? 'Then Poké Transfer, Poké Transporter → Pokémon Bank → HOME.'
+          : kind === 'gen5'
+            ? 'Then Poké Transporter → Pokémon Bank → HOME.'
+            : 'Then Pokémon Bank → HOME, as usual.',
     ],
+    itemStays: (item: string) =>
+      `Its item (${item}) stays in the source save: Poké Transfer, Poké Transporter and Pokémon Bank don’t carry items.`,
+    itemKept: (item: string) => `Arrives with its item: ${item}.`,
     safe: '2つのセーブは変更されません。記録があるので同じポケモンを2回送ることはありません。',
   },
   plugins: {

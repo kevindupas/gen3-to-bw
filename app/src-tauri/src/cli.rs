@@ -120,7 +120,8 @@ fn check_save_path(p: &str, save: &str) -> Result<PathBuf, AppError> {
     let what = match save {
         "gen3" => "Gen 3 save",
         "gb" => "Gen 1/2 save",
-        "gen7" => "Sun/Moon save",
+        "source" => "Source save",
+        "target" => "Target save",
         _ => "Black/White save",
     };
     let err = |kind: &str, key: ErrorKey, message: String| {
@@ -300,8 +301,8 @@ pub fn sm_args(
     output: Option<&Path>,
 ) -> Result<Vec<String>, AppError> {
     let lang = check_lang(lang)?;
-    let save = check_save_path(save, "gb")?;
-    let target = check_save_path(target, "gen7")?;
+    let save = check_save_path(save, "source")?;
+    let target = check_save_path(target, "target")?;
     if canonical(&save) == canonical(&target) {
         return Err(AppError::keyed(
             "usage",
@@ -968,13 +969,13 @@ mod tests {
             sm_args("Moon.sav", &target, &dirs(), "fr", None)
                 .unwrap_err()
                 .params["save"],
-            "gb"
+            "source"
         );
         assert_eq!(
             sm_args(&save, "Moon.sav", &dirs(), "fr", None)
                 .unwrap_err()
                 .params["save"],
-            "gen7"
+            "target"
         );
     }
 }

@@ -6,7 +6,7 @@ import type { ConsoleOrigin } from '../bindings/ConsoleOrigin'
 import type { ConsoleUpload } from '../bindings/ConsoleUpload'
 import type { SmReportDocument } from '../bindings/SmReportDocument'
 import type { VcMon } from '../bindings/VcMon'
-import { Console3ds, GbCartridges } from '../components/Cartridges'
+import { GameCart } from '../components/Cartridges'
 import { ConsoleModal, Gen7SendModal } from '../components/ConsoleModal'
 import { GameEmblem } from '../components/GameEmblem'
 import { Icon } from '../components/Icon'
@@ -29,9 +29,9 @@ const fate = (m: VcMon): Fate => (m.status !== 'ok' ? 'refused' : m.target ? 'go
 const fileName = (p: string) => p.split(/[\\/]/).pop() ?? p
 
 /**
- * Advanced transfer: from one save straight into another, along the official route, without Poké
- * Transporter. For now Gen 1/2 → Sun/Moon/Ultra Sun/Ultra Moon. The two saves are never changed: the
- * result is a new arrival save, read back before it is shown.
+ * Advanced transfer: from one save straight into another, along the official route (Gen 1/2 → Gen 7, Gen 3 →
+ * Gen 4 to 7, and so on, or a trade within one generation). The two saves are never changed: the result is a new
+ * arrival save, read back before it is shown.
  */
 export function AdvancedScreen({
   adv,
@@ -117,7 +117,7 @@ export function AdvancedScreen({
             adv.setFrom(null)
           }}
           onWrite={() => void write()}
-          onSend={plugin3ds && written ? () => setSendOpen(true) : null}
+          onSend={plugin3ds && written && doc.target.kind === 'gen7' ? () => setSendOpen(true) : null}
           sent={sent && written && sent.path === written.outputPath ? sent.up : null}
           onReveal={(p) => void api.reveal(p).catch((e: unknown) => notify(errorMessage(e, getT()), false))}
         />
@@ -153,7 +153,7 @@ export function AdvancedScreen({
           games={[show.doc.save.game]}
           bwGame=""
           bwName=""
-          target={<Console3ds />}
+          target={<GameCart game={show.doc.target.game} />}
           texts={{
             running: t.adv.showRunning,
             writing: t.adv.showWriting,
@@ -236,7 +236,7 @@ function Setup({ adv, onFrom3ds }: { adv: AdvState; onFrom3ds: (() => void) | nu
           drop={t.adv.dropFrom}
           pickLabel={adv.from ? t.adv.change : t.adv.pickFrom}
           onPick={() => void pick('from')}
-          art={<GbCartridges active={hover === 'from'} />}
+          art={<Fan games={['C', 'E', 'Pt']} active={hover === 'from'} />}
           disabled={adv.busy != null}
         />
         <div className="flex items-center text-accent">
@@ -258,11 +258,7 @@ function Setup({ adv, onFrom3ds }: { adv: AdvState; onFrom3ds: (() => void) | nu
               </Button>
             )
           }
-          art={
-            <svg viewBox="-80 -60 160 120" className="h-[110px] w-auto overflow-visible" aria-hidden="true">
-              <Console3ds />
-            </svg>
-          }
+          art={<Fan games={['B', 'X', 'SN']} active={hover === 'to'} />}
           disabled={adv.busy != null}
         />
       </div>
@@ -293,6 +289,29 @@ function Setup({ adv, onFrom3ds }: { adv: AdvState; onFrom3ds: (() => void) | nu
         <p className="mt-3 text-[13px] text-ink-300">{t.adv.sameGen}</p>
       </section>
     </div>
+  )
+}
+
+/** A few cartridges fanned out, as on the home page; they open while a file is dragged over. */
+function Fan({ games, active }: { games: string[]; active: boolean }) {
+  return (
+    <svg viewBox="-150 -70 300 140" className="h-[110px] w-auto overflow-visible" aria-hidden="true">
+      {games.map((game, i) => {
+        const side = i - (games.length - 1) / 2
+        const spread = active ? 1.4 : 1
+        return (
+          <g
+            key={game}
+            className="transition-transform duration-300 ease-out motion-reduce:transition-none"
+            style={{
+              transform: `translate(${side * 62 * spread}px, ${Math.abs(side) * 8}px) rotate(${side * 9 * spread}deg) scale(0.75)`,
+            }}
+          >
+            <GameCart game={game} />
+          </g>
+        )
+      })}
+    </svg>
   )
 }
 
@@ -533,7 +552,7 @@ function Board({
                   {t.adv.nextTitle}
                 </h3>
                 <ol className="space-y-2.5 text-[13px] leading-relaxed text-ink-200">
-                  {t.adv.next.map((r, i) => (
+                  {t.adv.next(doc.target.kind).map((r, i) => (
                     <li key={r} className="flex gap-2.5">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-800 text-[11px] font-semibold text-ink-300">
                         {i + 1}
@@ -793,6 +812,13 @@ function DetailPanel({
           </div>
         )}
 
+        {mon.item && (
+          <div className="rounded-lg border border-ink-700 bg-ink-850 p-3 text-[13px] leading-relaxed">
+            {mon.item.kept
+              ? t.adv.itemKept(mon.item.to ?? mon.item.from ?? '')
+              : t.adv.itemStays(mon.item.from ?? '')}
+          </div>
+        )}
         {tr && (
           <div className="rounded-lg border border-accent/30 bg-accent/5 p-3">
             <h4 className="mb-2 text-[12px] font-semibold tracking-wider text-accent">{t.adv.after}</h4>

@@ -4,11 +4,15 @@ import { numbers } from './lang'
 const n = numbers('it')
 const pl = (x: number, one: string, many: string) => (x === 1 ? one : many)
 const which = (p: ErrorParams) =>
-  p.save === 'gen3'
-    ? 'Salvataggio Gen 3'
-    : p.save === 'gb'
-      ? 'Salvataggio Gen 1/2'
-      : 'Salvataggio di Nero/Bianco'
+  p.save === 'source'
+    ? 'Source save'
+    : p.save === 'target'
+      ? 'Target save'
+      : p.save === 'gen3'
+        ? 'Salvataggio Gen 3'
+        : p.save === 'gb'
+          ? 'Salvataggio Gen 1/2'
+          : 'Salvataggio di Nero/Bianco'
 
 const it: Dict = {
   common: {
@@ -56,6 +60,17 @@ const it: Dict = {
     MN: { name: 'Luna' },
     US: { name: 'Ultrasole' },
     UM: { name: 'Ultraluna' },
+    D: { name: 'Diamond' },
+    P: { name: 'Pearl' },
+    DP: { name: 'Diamond/Pearl' },
+    Pt: { name: 'Platinum' },
+    HG: { name: 'HeartGold' },
+    SS: { name: 'SoulSilver' },
+    HGSS: { name: 'HeartGold/SoulSilver' },
+    X: { name: 'X' },
+    Y: { name: 'Y' },
+    OR: { name: 'Omega Ruby' },
+    AS: { name: 'Alpha Sapphire' },
   },
 
   busy: {
@@ -648,8 +663,8 @@ const it: Dict = {
     hint: 'Direttamente da un salvataggio a un altro, lungo il percorso ufficiale. I tuoi due salvataggi non vengono mai modificati: PokeHop ne crea uno nuovo.',
     fromTitle: 'Partenza',
     toTitle: 'Arrivo',
-    fromGames: 'Per ora: Rosso, Blu, Giallo, Oro, Argento, Cristallo',
-    toGames: 'Sole, Luna, Ultrasole, Ultraluna',
+    fromGames: 'Red to Ultra Moon (Gen 1 to 7)',
+    toGames: 'Ruby to Ultra Moon (Gen 3 to 7)',
     pickFrom: 'Scegli il salvataggio di partenza',
     pickTo: 'Scegli il salvataggio di arrivo',
     change: 'Cambia',
@@ -660,10 +675,10 @@ const it: Dict = {
     reachTitle: 'Cosa permette il percorso ufficiale',
     reach: [
       { from: '1ª/2ª gen.', to: 'Sole, Luna, Ultrasole, Ultraluna', ready: true },
-      { from: '3ª gen.', to: '4ª, 5ª, 6ª e 7ª gen.', ready: false },
-      { from: '4ª gen.', to: '5ª, 6ª e 7ª gen.', ready: false },
-      { from: '5ª gen.', to: '6ª e 7ª gen.', ready: false },
-      { from: '6ª gen.', to: '7ª gen.', ready: false },
+      { from: '3ª gen.', to: '4ª, 5ª, 6ª e 7ª gen.', ready: true },
+      { from: '4ª gen.', to: '5ª, 6ª e 7ª gen.', ready: true },
+      { from: '5ª gen.', to: '6ª e 7ª gen.', ready: true },
+      { from: '6ª gen.', to: '7ª gen.', ready: true },
     ],
     sameGen: 'Nella stessa generazione funzionano anche gli scambi (Rubino → Smeraldo, X → Rubino Omega…).',
     soon: 'In arrivo',
@@ -686,11 +701,22 @@ const it: Dict = {
     done: (path: string) => `Nuovo salvataggio scritto: <c>${path}</c>`,
     doneToast: (n: number, game: string) => `${n} Pokémon scritti in ${game}`,
     nextTitle: 'DOPO',
-    next: [
-      'Rimetti questo nuovo salvataggio sul 3DS con Checkpoint (Restore).',
-      'Avvia il gioco: i Pokémon sono nei tuoi Box.',
-      'Poi Pokémon Bank → HOME, come sempre.',
+    next: (kind: string) => [
+      kind === 'gen6' || kind === 'gen7'
+        ? 'Put this new save back on your 3DS with Checkpoint (Restore).'
+        : 'Put this new save back on your cartridge.',
+      'Start the game: the Pokémon are in your boxes.',
+      kind === 'gen3'
+        ? 'Then Pal Park, Poké Transfer, Poké Transporter → Pokémon Bank → HOME.'
+        : kind === 'gen4'
+          ? 'Then Poké Transfer, Poké Transporter → Pokémon Bank → HOME.'
+          : kind === 'gen5'
+            ? 'Then Poké Transporter → Pokémon Bank → HOME.'
+            : 'Then Pokémon Bank → HOME, as usual.',
     ],
+    itemStays: (item: string) =>
+      `Its item (${item}) stays in the source save: Poké Transfer, Poké Transporter and Pokémon Bank don’t carry items.`,
+    itemKept: (item: string) => `Arrives with its item: ${item}.`,
     safe: 'I tuoi due salvataggi non vengono mai modificati. Il registro impedisce di inviare due volte lo stesso Pokémon.',
   },
   plugins: {

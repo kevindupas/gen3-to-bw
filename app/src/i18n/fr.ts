@@ -5,7 +5,15 @@ const n = numbers('fr')
 const pl = (x: number, one: string, many: string) => (x > 1 ? many : one)
 const s = (x: number) => pl(x, '', 's')
 const which = (p: ErrorParams) =>
-  p.save === 'gen3' ? 'Save 3G' : p.save === 'gb' ? 'Save 1G/2G' : 'Save Noir/Blanc'
+  p.save === 'gen3'
+    ? 'Save 3G'
+    : p.save === 'gb'
+      ? 'Save 1G/2G'
+      : p.save === 'source'
+        ? 'Save de départ'
+        : p.save === 'target'
+          ? "Save d'arrivée"
+          : 'Save Noir/Blanc'
 
 const fr: Dict = {
   common: {
@@ -53,6 +61,17 @@ const fr: Dict = {
     MN: { name: 'Lune' },
     US: { name: 'Ultra-Soleil' },
     UM: { name: 'Ultra-Lune' },
+    D: { name: 'Diamant' },
+    P: { name: 'Perle' },
+    DP: { name: 'Diamant/Perle' },
+    Pt: { name: 'Platine' },
+    HG: { name: 'Or HeartGold' },
+    SS: { name: 'Argent SoulSilver' },
+    HGSS: { name: 'Or HeartGold/Argent SoulSilver' },
+    X: { name: 'X' },
+    Y: { name: 'Y' },
+    OR: { name: 'Rubis Oméga' },
+    AS: { name: 'Saphir Alpha' },
   },
 
   busy: {
@@ -625,8 +644,8 @@ const fr: Dict = {
     hint: "Directement d'une save à une autre, par la voie officielle. Tes deux saves ne sont jamais modifiées : PokeHop en crée une nouvelle.",
     fromTitle: 'Départ',
     toTitle: 'Arrivée',
-    fromGames: "Pour l'instant : Rouge, Bleu, Jaune, Or, Argent, Cristal",
-    toGames: 'Soleil, Lune, Ultra-Soleil, Ultra-Lune',
+    fromGames: 'De Rouge à Ultra-Lune (1G à 7G)',
+    toGames: 'De Rubis à Ultra-Lune (3G à 7G)',
     pickFrom: 'Choisir la save de départ',
     pickTo: "Choisir la save d'arrivée",
     change: 'Changer',
@@ -637,10 +656,10 @@ const fr: Dict = {
     reachTitle: 'Ce que permet la voie officielle',
     reach: [
       { from: '1G/2G', to: 'Soleil, Lune, Ultra-Soleil, Ultra-Lune', ready: true },
-      { from: '3G', to: '4G, 5G, 6G et 7G', ready: false },
-      { from: '4G', to: '5G, 6G et 7G', ready: false },
-      { from: '5G', to: '6G et 7G', ready: false },
-      { from: '6G', to: '7G', ready: false },
+      { from: '3G', to: '4G, 5G, 6G et 7G', ready: true },
+      { from: '4G', to: '5G, 6G et 7G', ready: true },
+      { from: '5G', to: '6G et 7G', ready: true },
+      { from: '6G', to: '7G', ready: true },
     ],
     sameGen: 'Dans une même génération, les échanges marchent aussi (Rubis → Émeraude, X → Rubis Oméga…).',
     soon: 'Bientôt',
@@ -663,11 +682,22 @@ const fr: Dict = {
     done: (path: string) => `Nouvelle save écrite : <c>${path}</c>`,
     doneToast: (n: number, game: string) => `${n} Pokémon écrits dans ${game}`,
     nextTitle: 'ENSUITE',
-    next: [
-      'Remets cette nouvelle save sur ta 3DS avec Checkpoint (Restaurer).',
+    next: (kind: string) => [
+      kind === 'gen6' || kind === 'gen7'
+        ? 'Remets cette nouvelle save sur ta 3DS avec Checkpoint (Restaurer).'
+        : 'Remets cette nouvelle save sur ta cartouche.',
       'Lance le jeu : les Pokémon sont dans tes boîtes.',
-      "Puis Pokémon Bank → HOME, comme d'habitude.",
+      kind === 'gen3'
+        ? 'Puis Parc des Amis, Poké Transfert, Poké Transporter → Pokémon Bank → HOME.'
+        : kind === 'gen4'
+          ? 'Puis Poké Transfert, Poké Transporter → Pokémon Bank → HOME.'
+          : kind === 'gen5'
+            ? 'Puis Poké Transporter → Pokémon Bank → HOME.'
+            : "Puis Pokémon Bank → HOME, comme d'habitude.",
     ],
+    itemStays: (item: string) =>
+      `Son objet (${item}) reste dans la save de départ : le Poké Transfert, Poké Transporter et la Banque ne transfèrent pas les objets.`,
+    itemKept: (item: string) => `Arrive avec son objet : ${item}.`,
     safe: "Tes deux saves ne sont jamais modifiées. Le journal empêche d'envoyer deux fois le même Pokémon.",
   },
   plugins: {

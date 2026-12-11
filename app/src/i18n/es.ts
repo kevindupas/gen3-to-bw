@@ -5,7 +5,15 @@ const n = numbers('es')
 const pl = (x: number, one: string, many: string) => (x === 1 ? one : many)
 const s = (x: number) => pl(x, '', 's')
 const which = (p: ErrorParams) =>
-  p.save === 'gen3' ? 'Partida de Gen 3' : p.save === 'gb' ? 'Partida de Gen 1/2' : 'Partida de Negro/Blanco'
+  p.save === 'source'
+    ? 'Source save'
+    : p.save === 'target'
+      ? 'Target save'
+      : p.save === 'gen3'
+        ? 'Partida de Gen 3'
+        : p.save === 'gb'
+          ? 'Partida de Gen 1/2'
+          : 'Partida de Negro/Blanco'
 
 const es: Dict = {
   common: {
@@ -53,6 +61,17 @@ const es: Dict = {
     MN: { name: 'Luna' },
     US: { name: 'Ultrasol' },
     UM: { name: 'Ultraluna' },
+    D: { name: 'Diamond' },
+    P: { name: 'Pearl' },
+    DP: { name: 'Diamond/Pearl' },
+    Pt: { name: 'Platinum' },
+    HG: { name: 'HeartGold' },
+    SS: { name: 'SoulSilver' },
+    HGSS: { name: 'HeartGold/SoulSilver' },
+    X: { name: 'X' },
+    Y: { name: 'Y' },
+    OR: { name: 'Omega Ruby' },
+    AS: { name: 'Alpha Sapphire' },
   },
 
   busy: {
@@ -644,8 +663,8 @@ const es: Dict = {
     hint: 'Directamente de una partida a otra, por la ruta oficial. Tus dos partidas nunca se modifican: PokeHop crea una nueva.',
     fromTitle: 'Origen',
     toTitle: 'Destino',
-    fromGames: 'Por ahora: Rojo, Azul, Amarillo, Oro, Plata, Cristal',
-    toGames: 'Sol, Luna, Ultrasol, Ultraluna',
+    fromGames: 'Red to Ultra Moon (Gen 1 to 7)',
+    toGames: 'Ruby to Ultra Moon (Gen 3 to 7)',
     pickFrom: 'Elegir la partida de origen',
     pickTo: 'Elegir la partida de destino',
     change: 'Cambiar',
@@ -656,10 +675,10 @@ const es: Dict = {
     reachTitle: 'Lo que permite la ruta oficial',
     reach: [
       { from: '1.ª/2.ª gen.', to: 'Sol, Luna, Ultrasol, Ultraluna', ready: true },
-      { from: '3.ª gen.', to: '4.ª, 5.ª, 6.ª y 7.ª gen.', ready: false },
-      { from: '4.ª gen.', to: '5.ª, 6.ª y 7.ª gen.', ready: false },
-      { from: '5.ª gen.', to: '6.ª y 7.ª gen.', ready: false },
-      { from: '6.ª gen.', to: '7.ª gen.', ready: false },
+      { from: '3.ª gen.', to: '4.ª, 5.ª, 6.ª y 7.ª gen.', ready: true },
+      { from: '4.ª gen.', to: '5.ª, 6.ª y 7.ª gen.', ready: true },
+      { from: '5.ª gen.', to: '6.ª y 7.ª gen.', ready: true },
+      { from: '6.ª gen.', to: '7.ª gen.', ready: true },
     ],
     sameGen:
       'Dentro de una misma generación, los intercambios también funcionan (Rubí → Esmeralda, X → Rubí Omega…).',
@@ -683,11 +702,22 @@ const es: Dict = {
     done: (path: string) => `Partida nueva escrita: <c>${path}</c>`,
     doneToast: (n: number, game: string) => `${n} Pokémon escritos en ${game}`,
     nextTitle: 'DESPUÉS',
-    next: [
-      'Pon esta partida nueva en tu 3DS con Checkpoint (Restore).',
-      'Inicia el juego: los Pokémon están en tus cajas.',
-      'Luego Pokémon Bank → HOME, como siempre.',
+    next: (kind: string) => [
+      kind === 'gen6' || kind === 'gen7'
+        ? 'Put this new save back on your 3DS with Checkpoint (Restore).'
+        : 'Put this new save back on your cartridge.',
+      'Start the game: the Pokémon are in your boxes.',
+      kind === 'gen3'
+        ? 'Then Pal Park, Poké Transfer, Poké Transporter → Pokémon Bank → HOME.'
+        : kind === 'gen4'
+          ? 'Then Poké Transfer, Poké Transporter → Pokémon Bank → HOME.'
+          : kind === 'gen5'
+            ? 'Then Poké Transporter → Pokémon Bank → HOME.'
+            : 'Then Pokémon Bank → HOME, as usual.',
     ],
+    itemStays: (item: string) =>
+      `Its item (${item}) stays in the source save: Poké Transfer, Poké Transporter and Pokémon Bank don’t carry items.`,
+    itemKept: (item: string) => `Arrives with its item: ${item}.`,
     safe: 'Tus dos partidas nunca se modifican. El registro impide enviar dos veces el mismo Pokémon.',
   },
   plugins: {

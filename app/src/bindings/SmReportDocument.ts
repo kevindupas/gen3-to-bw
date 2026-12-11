@@ -5,12 +5,12 @@ import type { SmSummary } from "./SmSummary";
 import type { VcMon } from "./VcMon";
 
 /**
- * Output of the `sm` mode: a Gen 1/2 save checked against a Sun/Moon/Ultra save (`sm`), or written
- * into a copy of it (`sm-apply`). Neither input file is ever changed.
+ * Output of the `sm` mode (advanced transfer): a save checked against a later one along the official route (`sm`),
+ * or written into a copy of it (`sm-apply`). Neither input file is ever changed.
  */
 export type SmReportDocument = { schemaVersion: number, 
 /**
- * `sm` (simulation) or `sm-apply` (a new Gen 7 save was written).
+ * `sm` (simulation) or `sm-apply` (a new target save was written).
  */
 mode: string, generatedAt: string, 
 /**

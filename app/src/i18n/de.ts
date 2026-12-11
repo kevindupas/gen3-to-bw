@@ -4,7 +4,15 @@ import { numbers } from './lang'
 const n = numbers('de')
 const pl = (x: number, one: string, many: string) => (x === 1 ? one : many)
 const which = (p: ErrorParams) =>
-  p.save === 'gen3' ? 'Gen-3-Spielstand' : p.save === 'gb' ? 'Gen-1/2-Spielstand' : 'Schwarz/Weiß-Spielstand'
+  p.save === 'source'
+    ? 'Source save'
+    : p.save === 'target'
+      ? 'Target save'
+      : p.save === 'gen3'
+        ? 'Gen-3-Spielstand'
+        : p.save === 'gb'
+          ? 'Gen-1/2-Spielstand'
+          : 'Schwarz/Weiß-Spielstand'
 
 const de: Dict = {
   common: {
@@ -52,6 +60,17 @@ const de: Dict = {
     MN: { name: 'Mond' },
     US: { name: 'Ultrasonne' },
     UM: { name: 'Ultramond' },
+    D: { name: 'Diamond' },
+    P: { name: 'Pearl' },
+    DP: { name: 'Diamond/Pearl' },
+    Pt: { name: 'Platinum' },
+    HG: { name: 'HeartGold' },
+    SS: { name: 'SoulSilver' },
+    HGSS: { name: 'HeartGold/SoulSilver' },
+    X: { name: 'X' },
+    Y: { name: 'Y' },
+    OR: { name: 'Omega Ruby' },
+    AS: { name: 'Alpha Sapphire' },
   },
 
   busy: {
@@ -629,8 +648,8 @@ const de: Dict = {
     hint: 'Direkt von einem Spielstand in einen anderen, auf dem offiziellen Weg. Deine beiden Spielstände werden nie verändert: PokeHop erstellt einen neuen.',
     fromTitle: 'Start',
     toTitle: 'Ziel',
-    fromGames: 'Vorerst: Rot, Blau, Gelb, Gold, Silber, Kristall',
-    toGames: 'Sonne, Mond, Ultrasonne, Ultramond',
+    fromGames: 'Red to Ultra Moon (Gen 1 to 7)',
+    toGames: 'Ruby to Ultra Moon (Gen 3 to 7)',
     pickFrom: 'Start-Spielstand wählen',
     pickTo: 'Ziel-Spielstand wählen',
     change: 'Ändern',
@@ -641,10 +660,10 @@ const de: Dict = {
     reachTitle: 'Was der offizielle Weg erlaubt',
     reach: [
       { from: 'Gen 1/2', to: 'Sonne, Mond, Ultrasonne, Ultramond', ready: true },
-      { from: 'Gen 3', to: 'Gen 4, 5, 6 und 7', ready: false },
-      { from: 'Gen 4', to: 'Gen 5, 6 und 7', ready: false },
-      { from: 'Gen 5', to: 'Gen 6 und 7', ready: false },
-      { from: 'Gen 6', to: 'Gen 7', ready: false },
+      { from: 'Gen 3', to: 'Gen 4, 5, 6 und 7', ready: true },
+      { from: 'Gen 4', to: 'Gen 5, 6 und 7', ready: true },
+      { from: 'Gen 5', to: 'Gen 6 und 7', ready: true },
+      { from: 'Gen 6', to: 'Gen 7', ready: true },
     ],
     sameGen: 'Innerhalb einer Generation klappen auch Tausche (Rubin → Smaragd, X → Omega Rubin …).',
     soon: 'Demnächst',
@@ -667,11 +686,22 @@ const de: Dict = {
     done: (path: string) => `Neuer Spielstand geschrieben: <c>${path}</c>`,
     doneToast: (n: number, game: string) => `${n} Pokémon in ${game} geschrieben`,
     nextTitle: 'DANACH',
-    next: [
-      'Spiel diesen neuen Spielstand mit Checkpoint auf deinen 3DS (Restore).',
-      'Starte das Spiel: Die Pokémon sind in deinen Boxen.',
-      'Dann Pokémon Bank → HOME, wie gewohnt.',
+    next: (kind: string) => [
+      kind === 'gen6' || kind === 'gen7'
+        ? 'Put this new save back on your 3DS with Checkpoint (Restore).'
+        : 'Put this new save back on your cartridge.',
+      'Start the game: the Pokémon are in your boxes.',
+      kind === 'gen3'
+        ? 'Then Pal Park, Poké Transfer, Poké Transporter → Pokémon Bank → HOME.'
+        : kind === 'gen4'
+          ? 'Then Poké Transfer, Poké Transporter → Pokémon Bank → HOME.'
+          : kind === 'gen5'
+            ? 'Then Poké Transporter → Pokémon Bank → HOME.'
+            : 'Then Pokémon Bank → HOME, as usual.',
     ],
+    itemStays: (item: string) =>
+      `Its item (${item}) stays in the source save: Poké Transfer, Poké Transporter and Pokémon Bank don’t carry items.`,
+    itemKept: (item: string) => `Arrives with its item: ${item}.`,
     safe: 'Deine beiden Spielstände werden nie verändert. Das Protokoll verhindert, dass dasselbe Pokémon zweimal gesendet wird.',
   },
   plugins: {

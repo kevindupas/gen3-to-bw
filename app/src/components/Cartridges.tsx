@@ -66,6 +66,25 @@ const SUN: Shell = {
   artLight: '#9a3412',
 }
 const MOON: Shell = { ...SUN, label: '#5b4fd6', art: '#ece9ff', artLight: '#1e1a5c' }
+/** DS cards (Gen 4): grey plastic, label in the colour of the game. */
+const ds = (label: string, art: string, artLight: string): Shell => ({
+  body: '#6b7385',
+  light: '#8f98ab',
+  dark: '#3a4152',
+  label,
+  art,
+  artLight,
+})
+const DIAMOND = ds('#3f78d1', '#eaf2ff', '#0d2a5c')
+const PEARL = ds('#d98cb0', '#fff0f6', '#5c1634')
+const PLATINUM = ds('#8b929e', '#f2f4f8', '#1d2129')
+const HEARTGOLD = ds('#e3a92b', '#fff6dc', '#5a3a00')
+const SOULSILVER = ds('#b9c1cf', '#ffffff', '#2a3140')
+/** 3DS cards (Gen 6), like Sun and Moon. */
+const X: Shell = { ...SUN, label: '#2f6fd8', art: '#e8f0ff', artLight: '#0a1d4a' }
+const Y: Shell = { ...SUN, label: '#d83a4a', art: '#ffe8ea', artLight: '#4a0a12' }
+const OMEGA_RUBY: Shell = { ...SUN, label: '#c9302a', art: '#ffe9e6', artLight: '#480b07' }
+const ALPHA_SAPPHIRE: Shell = { ...SUN, label: '#2c6bd0', art: '#e6efff', artLight: '#0a1f48' }
 
 // Game Boy cartridges: grey shell for Gen 1, coloured shells for Gen 2 (Game Boy Color).
 const GB_GREY = { body: '#a7a9b3', light: '#c9cbd3', dark: '#6c6f7a' }
@@ -123,17 +142,44 @@ const SHELLS: Record<string, Shell> = {
   B2: BLACK,
   W: WHITE,
   W2: WHITE,
+  D: DIAMOND,
+  P: PEARL,
+  DP: DIAMOND,
+  Pt: PLATINUM,
+  HG: HEARTGOLD,
+  SS: SOULSILVER,
+  HGSS: HEARTGOLD,
+  X,
+  Y,
+  OR: OMEGA_RUBY,
+  AS: ALPHA_SAPPHIRE,
   SN: SUN,
   US: SUN,
   MN: MOON,
   UM: MOON,
 }
 
+const DS_CARDS = new Set<Shell>([
+  BLACK,
+  WHITE,
+  DIAMOND,
+  PEARL,
+  PLATINUM,
+  HEARTGOLD,
+  SOULSILVER,
+  X,
+  Y,
+  OMEGA_RUBY,
+  ALPHA_SAPPHIRE,
+  SUN,
+  MOON,
+])
+
 /** Cartridge of a game (GBA, DS or 3DS), centred on the origin of an SVG. */
 export function GameCart({ game }: { game: string }) {
   if (GB_SHELLS[game]) return <GbCart c={GB_SHELLS[game]} />
   const c = SHELLS[game] ?? EMERALD
-  return [BLACK, WHITE, SUN, MOON].includes(c) ? <DsCard c={c} /> : <GbaCart c={c} />
+  return DS_CARDS.has(c) ? <DsCard c={c} /> : <GbaCart c={c} />
 }
 
 /** Poké Ball in the colours of a game, centred on the origin of an SVG. */

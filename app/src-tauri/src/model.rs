@@ -96,19 +96,22 @@ pub struct VcMon {
     pub in_box1: bool,
     /// What Poké Transporter makes of it (null for an Egg).
     pub transported: Option<VcTransported>,
-    /// `sm` mode: slot of the Sun/Moon save it goes to (null if it stays).
+    /// `sm` mode: slot of the target save it goes to (null if it stays).
     #[serde(default)]
     pub target: Option<TargetSlot>,
+    /// `sm` mode from Gen 3 on: its held item, and whether it arrives with it.
+    #[serde(default)]
+    pub item: Option<ItemChange>,
 }
 
-/// Output of the `sm` mode: a Gen 1/2 save checked against a Sun/Moon/Ultra save (`sm`), or written
-/// into a copy of it (`sm-apply`). Neither input file is ever changed.
+/// Output of the `sm` mode (advanced transfer): a save checked against a later one along the official route (`sm`),
+/// or written into a copy of it (`sm-apply`). Neither input file is ever changed.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct SmReportDocument {
     pub schema_version: u32,
-    /// `sm` (simulation) or `sm-apply` (a new Gen 7 save was written).
+    /// `sm` (simulation) or `sm-apply` (a new target save was written).
     pub mode: String,
     pub generated_at: String,
     /// The Gen 1/2 save (`kind` gen1 or gen2).

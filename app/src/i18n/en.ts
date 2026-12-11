@@ -11,7 +11,15 @@ const pl = (x: number, one: string, many: string) => (x === 1 ? one : many)
 /** Values sent with an error by the Rust side. */
 export type ErrorParams = Record<string, string>
 const which = (p: ErrorParams) =>
-  p.save === 'gen3' ? 'Gen 3 save' : p.save === 'gb' ? 'Gen 1/2 save' : 'Black/White save'
+  p.save === 'gen3'
+    ? 'Gen 3 save'
+    : p.save === 'gb'
+      ? 'Gen 1/2 save'
+      : p.save === 'source'
+        ? 'Source save'
+        : p.save === 'target'
+          ? 'Target save'
+          : 'Black/White save'
 
 const en = {
   common: {
@@ -60,6 +68,17 @@ const en = {
     MN: { name: 'Moon' },
     US: { name: 'Ultra Sun' },
     UM: { name: 'Ultra Moon' },
+    D: { name: 'Diamond' },
+    P: { name: 'Pearl' },
+    DP: { name: 'Diamond/Pearl' },
+    Pt: { name: 'Platinum' },
+    HG: { name: 'HeartGold' },
+    SS: { name: 'SoulSilver' },
+    HGSS: { name: 'HeartGold/SoulSilver' },
+    X: { name: 'X' },
+    Y: { name: 'Y' },
+    OR: { name: 'Omega Ruby' },
+    AS: { name: 'Alpha Sapphire' },
   },
 
   busy: {
@@ -634,8 +653,8 @@ const en = {
     hint: 'Straight from one save to another, along the official route. Your two saves are never changed: PokeHop makes a new one.',
     fromTitle: 'From',
     toTitle: 'To',
-    fromGames: 'For now: Red, Blue, Yellow, Gold, Silver, Crystal',
-    toGames: 'Sun, Moon, Ultra Sun, Ultra Moon',
+    fromGames: 'Red to Ultra Moon (Gen 1 to 7)',
+    toGames: 'Ruby to Ultra Moon (Gen 3 to 7)',
     pickFrom: 'Choose the starting save',
     pickTo: 'Choose the arrival save',
     change: 'Change',
@@ -646,10 +665,10 @@ const en = {
     reachTitle: 'What the official route allows',
     reach: [
       { from: 'Gen 1/2', to: 'Sun, Moon, Ultra Sun, Ultra Moon', ready: true },
-      { from: 'Gen 3', to: 'Gen 4, 5, 6 and 7', ready: false },
-      { from: 'Gen 4', to: 'Gen 5, 6 and 7', ready: false },
-      { from: 'Gen 5', to: 'Gen 6 and 7', ready: false },
-      { from: 'Gen 6', to: 'Gen 7', ready: false },
+      { from: 'Gen 3', to: 'Gen 4, 5, 6 and 7', ready: true },
+      { from: 'Gen 4', to: 'Gen 5, 6 and 7', ready: true },
+      { from: 'Gen 5', to: 'Gen 6 and 7', ready: true },
+      { from: 'Gen 6', to: 'Gen 7', ready: true },
     ],
     sameGen: 'Within the same generation, trades work too (Ruby → Emerald, X → Omega Ruby…).',
     soon: 'Coming soon',
@@ -672,11 +691,22 @@ const en = {
     done: (path: string) => `New save written: <c>${path}</c>`,
     doneToast: (n: number, game: string) => `${n} Pokémon written to ${game}`,
     nextTitle: 'NEXT',
-    next: [
-      'Put this new save on your 3DS with Checkpoint (Restore).',
+    next: (kind: string) => [
+      kind === 'gen6' || kind === 'gen7'
+        ? 'Put this new save back on your 3DS with Checkpoint (Restore).'
+        : 'Put this new save back on your cartridge.',
       'Start the game: the Pokémon are in your boxes.',
-      'Then Pokémon Bank → HOME, as usual.',
+      kind === 'gen3'
+        ? 'Then Pal Park, Poké Transfer, Poké Transporter → Pokémon Bank → HOME.'
+        : kind === 'gen4'
+          ? 'Then Poké Transfer, Poké Transporter → Pokémon Bank → HOME.'
+          : kind === 'gen5'
+            ? 'Then Poké Transporter → Pokémon Bank → HOME.'
+            : 'Then Pokémon Bank → HOME, as usual.',
     ],
+    itemStays: (item: string) =>
+      `Its item (${item}) stays in the source save: Poké Transfer, Poké Transporter and Pokémon Bank don’t carry items.`,
+    itemKept: (item: string) => `Arrives with its item: ${item}.`,
     safe: 'Your two saves are never changed. The journal stops the same Pokémon from being sent twice.',
   },
   plugins: {
