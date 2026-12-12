@@ -32,20 +32,20 @@ Since your starting save doesn't change, the same Pokémon could be sent twice. 
 send it again. **Settings** shows how many Pokémon it holds, and can clear it (the old journal is
 kept next to it).
 
-![Settings, with the transfer journal](assets/shots/settings.png)
+![Settings, with the transfer journal](assets/shots/settings.webp)
 
 ## The report
 
 The **Report** page shows what happened in the last run: the saves, the trainers, the Pokémon sent
 and refused, with every reason. **Download the report** saves it as a Markdown file.
 
-![The report of the last transfer](assets/shots/report.png)
+![The report of the last transfer](assets/shots/report.webp)
 
 ## The Internet
 
 The only thing PokeHop downloads is Pokémon sprites, from PokeAPI's GitHub repository, kept in a
 cache afterwards. Turn **Show sprites** off in Settings and the app never goes online. Your saves
-never leave your Mac, except to your own 3DS with the [Wireless 3DS](wireless-3ds.md) plugin.
+never leave your computer, except to your own 3DS with the [Wireless 3DS](wireless-3ds.md) plugin.
 
 ## Good habits
 

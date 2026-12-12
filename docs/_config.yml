@@ -1,7 +1,7 @@
 title: PokeHop
 description: >-
   Move your Pokémon from Game Boy, Game Boy Advance and DS saves to newer games, on the official
-  route, and keep them legitimate. A Mac app and a command line tool.
+  route, and keep them legitimate. An app for macOS, Windows and Linux, and a command line tool.
 
 url: https://kevindupas.github.io
 baseurl: /pokehop

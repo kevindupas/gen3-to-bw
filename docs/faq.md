@@ -51,9 +51,12 @@ emulator works too if it is the plain 512 KB file.
 Without it, the Poké Transfer Lab isn't open in Black/White, so the official route isn't possible
 yet. Unlock it in the game first.
 
-## Does it work on Windows or Intel Macs?
+## Does it work on Windows, Linux or Intel Macs?
 
-Not yet: PokeHop is built for Macs with Apple Silicon.
+Windows and Linux: yes, there is an installer for each in every
+[release](https://github.com/kevindupas/pokehop/releases/latest). These versions are new, so tell us
+on GitHub if something doesn't work. Intel Macs: not yet, but PokeHop can be built for them from the
+source code (see [Development](development.md)).
 
 ## Which languages?
 

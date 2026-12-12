@@ -10,13 +10,13 @@ the official tools would have given you. Every Pokémon goes through the same co
 Poké Transfer or Poké Transporter, then through PKHeX's legality check. Your original saves are
 never changed: PokeHop always writes a new file.
 
-![The PokeHop home screen](assets/shots/home.png)
+![The PokeHop home screen](assets/shots/home.webp)
 
 ## What it replaces
 
 Moving a Gen 3 team to Black and White the official way takes a DS with a Game Boy Advance slot,
 Pal Park (six Pokémon a day, per cartridge), then Poké Transfer between two DS systems. PokeHop does
-the whole trip on your Mac, for hundreds of Pokémon at once. From there, they continue on the real
+the whole trip on your computer, for hundreds of Pokémon at once. From there, they continue on the real
 route: Poké Transporter → Pokémon Bank → Pokémon HOME.
 
 ## Three ways in
