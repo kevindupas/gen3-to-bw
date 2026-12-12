@@ -20,11 +20,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/kevindupas/pokehop/releases/latest"><b>⬇️ Download</b></a>
+  <a href="https://github.com/kevindupas/pokehop/releases/latest"><img src="docs/assets/icons/download.svg" width="18" height="18" align="top"> <b>Download</b></a>
   &nbsp;·&nbsp;
-  <a href="https://kevindupas.github.io/pokehop/"><b>📖 Documentation</b></a>
+  <a href="https://kevindupas.github.io/pokehop/"><img src="docs/assets/icons/book.svg" width="18" height="18" align="top"> <b>Documentation</b></a>
   &nbsp;·&nbsp;
-  <a href="https://kevindupas.github.io/pokehop/faq.html"><b>❓ FAQ</b></a>
+  <a href="https://kevindupas.github.io/pokehop/faq.html"><b>FAQ</b></a>
 </p>
 
 <p align="center">
@@ -39,23 +39,23 @@ on your computer, for hundreds of Pokémon at once, and gives you **exactly what
 would have given you**. From there, your Pokémon continue on the real route: Poké Transporter →
 Pokémon Bank → Pokémon HOME.
 
-|   |   |
-|---|---|
-| 🛡️ **Legitimate only** | The same conversions as Pal Park, Poké Transfer and Poké Transporter, then PKHeX's `LegalityAnalysis`. No "force" mode. |
-| 💾 **Your saves are safe** | Input saves are never changed. A dated backup comes first, and the new save is a separate file, checked by reading it back. |
-| 📦 **In bulk** | Several saves in one trip, boxes filled 30 at a time, and nothing already in your save is ever overwritten. |
-| 🔧 **Fixes, if you want** | A Pokémon that knows an HM or holds Mail can be fixed the way the game allows: Move Deleter, Move Reminder, Mail taken back. |
-| 📡 **Wireless 3DS** | Fetch the save from Checkpoint and send the new one back over Wi-Fi, with ftpd. |
-| 📖 **Built-in documentation** | Every step explained with screenshots, right inside the app. Works offline. |
-| 🌍 **6 languages** | English, French, Spanish, German, Italian and Japanese. The language never changes the Pokémon written. |
+|   |   |   |
+|---|---|---|
+| <img src="docs/assets/icons/shield.svg" width="18" height="18" align="top"> | **Legitimate only** | The same conversions as Pal Park, Poké Transfer and Poké Transporter, then PKHeX's `LegalityAnalysis`. No "force" mode. |
+| <img src="docs/assets/icons/folder.svg" width="18" height="18" align="top"> | **Your saves are safe** | Input saves are never changed. A dated backup comes first, and the new save is a separate file, checked by reading it back. |
+| <img src="docs/assets/icons/box.svg" width="18" height="18" align="top"> | **In bulk** | Several saves in one trip, boxes filled 30 at a time, and nothing already in your save is ever overwritten. |
+| <img src="docs/assets/icons/wrench.svg" width="18" height="18" align="top"> | **Fixes, if you want** | A Pokémon that knows an HM or holds Mail can be fixed the way the game allows: Move Deleter, Move Reminder, Mail taken back. |
+| <img src="docs/assets/icons/cloud.svg" width="18" height="18" align="top"> | **Wireless 3DS** | Fetch the save from Checkpoint and send the new one back over Wi-Fi, with ftpd. |
+| <img src="docs/assets/icons/book.svg" width="18" height="18" align="top"> | **Built-in documentation** | Every step explained with screenshots, right inside the app. Works offline. |
+| <img src="docs/assets/icons/globe.svg" width="18" height="18" align="top"> | **6 languages** | English, French, Spanish, German, Italian and Japanese. The language never changes the Pokémon written. |
 
 ## Where can my Pokémon go?
 
 | Route | From | To |
 |---|---|---|
-| **Gen 3 → Black/White** | Ruby, Sapphire, Emerald, FireRed, LeafGreen | Black, White, Black 2, White 2 |
-| **Gen 1/2 → Virtual Console** | Red, Blue, Yellow, Gold, Silver, Crystal | The 3DS Virtual Console game, for Poké Transporter |
-| **Advanced transfer** | Any save from Gen 1 to Gen 6 | Any later game, up to Ultra Sun and Ultra Moon |
+| <img src="docs/assets/icons/swap.svg" width="18" height="18" align="top"> **Gen 3 → Black/White** | Ruby, Sapphire, Emerald, FireRed, LeafGreen | Black, White, Black 2, White 2 |
+| <img src="docs/assets/icons/gameboy.svg" width="18" height="18" align="top"> **Gen 1/2 → Virtual Console** | Red, Blue, Yellow, Gold, Silver, Crystal | The 3DS Virtual Console game, for Poké Transporter |
+| <img src="docs/assets/icons/globe.svg" width="18" height="18" align="top"> **Advanced transfer** | Any save from Gen 1 to Gen 6 | Any later game, up to Ultra Sun and Ultra Moon |
 
 The first two follow Nintendo's steps exactly. The advanced transfer is a shortcut that skips the
 consoles in between, but each Pokémon still goes through every official conversion on the way.
@@ -88,9 +88,9 @@ Get the installer for your system from the
 
 | System | File | First launch |
 |---|---|---|
-| 🍎 **macOS** (Apple Silicon) | `.dmg` | Drag PokeHop to Applications. The app isn't signed by Apple yet: the first time, right-click it and choose **Open**. |
-| 🪟 **Windows** | `-setup.exe` | If SmartScreen stops it, click **More info**, then **Run anyway**. |
-| 🐧 **Linux** | `.AppImage` or `.deb` | `chmod +x` the AppImage and run it, or install the `.deb`. |
+| <img src="docs/assets/icons/apple.svg" width="18" height="18" align="top"> **macOS** (Apple Silicon) | `.dmg` | Drag PokeHop to Applications. The app isn't signed by Apple yet: the first time, right-click it and choose **Open**. |
+| <img src="docs/assets/icons/windows.svg" width="18" height="18" align="top"> **Windows** | `-setup.exe` | If SmartScreen stops it, click **More info**, then **Run anyway**. |
+| <img src="docs/assets/icons/linux.svg" width="18" height="18" align="top"> **Linux** | `.AppImage` or `.deb` | `chmod +x` the AppImage and run it, or install the `.deb`. |
 
 > [!NOTE]
 > The Windows and Linux versions are new. If something doesn't work, please
