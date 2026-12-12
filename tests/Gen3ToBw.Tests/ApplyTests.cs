@@ -136,4 +136,22 @@ public class ApplyTests : IDisposable
         Assert.Equal(Hashing.Sha256File(gen3), Hashing.Sha256File(Path.Combine(dir, Path.GetFileName(gen3))));
         Assert.Equal(Hashing.Sha256File(_ws.BwPath), Hashing.Sha256File(Path.Combine(dir, "bw.sav")));
     }
+
+    [Fact]
+    public void Backups_started_in_the_same_second_each_get_their_own_folder()
+    {
+        var (_, gen3) = Setup();
+        var now = new DateTime(2026, 12, 12, 10, 0, 0);
+        var dirs = Enumerable.Range(0, 8).AsParallel()
+            .Select(_ => Backup.CopyInputs(_ws.BackupsDir, [gen3, _ws.BwPath], now))
+            .ToList();
+
+        Assert.Equal(8, dirs.Distinct().Count());
+        foreach (var dir in dirs)
+        {
+            Assert.StartsWith("20261212-100000", Path.GetFileName(dir));
+            Assert.Equal(Hashing.Sha256File(gen3), Hashing.Sha256File(Path.Combine(dir, Path.GetFileName(gen3))));
+        }
+        Assert.Empty(Directory.GetDirectories(_ws.BackupsDir, ".*"));
+    }
 }

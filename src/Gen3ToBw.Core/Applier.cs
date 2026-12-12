@@ -172,24 +172,41 @@ public static class Hashing
 
 public static class Backup
 {
-    /// <summary>Copies all input saves to <c>backupRoot/&lt;timestamp&gt;/</c>. Returns the folder.</summary>
+    /// <summary>
+    /// Copies all input saves to <c>backupRoot/&lt;timestamp&gt;/</c>. Returns the folder.
+    /// The copies are made in a private folder first, then moved to their final name: two runs
+    /// started in the same second (the app runs several at once) each get their own folder.
+    /// </summary>
     public static string CopyInputs(string backupRoot, IEnumerable<string> inputs, DateTime? now = null)
     {
         var stamp = (now ?? DateTime.Now).ToString("yyyyMMdd-HHmmss");
-        var dir = Path.Combine(backupRoot, stamp);
-        int n = 1;
-        while (Directory.Exists(dir))
-            dir = Path.Combine(backupRoot, $"{stamp}-{n++}");
-        Directory.CreateDirectory(dir);
+        Directory.CreateDirectory(backupRoot);
+        var work = Path.Combine(backupRoot, $".{stamp}-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(work);
         foreach (var path in inputs.Distinct())
         {
-            var dest = Path.Combine(dir, Path.GetFileName(path));
+            var dest = Path.Combine(work, Path.GetFileName(path));
             if (File.Exists(dest))
-                dest = Path.Combine(dir, $"{Path.GetFileNameWithoutExtension(path)}-{Guid.NewGuid():N}{Path.GetExtension(path)}");
+                dest = Path.Combine(work, $"{Path.GetFileNameWithoutExtension(path)}-{Guid.NewGuid():N}{Path.GetExtension(path)}");
             File.Copy(path, dest);
             if (Hashing.Sha256File(path) != Hashing.Sha256File(dest))
                 throw new IOException(Texts.T("error.badBackup", path));
         }
-        return dir;
+
+        // Moving a folder fails if the name is taken: the first free name wins.
+        for (int n = 0; ; n++)
+        {
+            var dir = Path.Combine(backupRoot, n == 0 ? stamp : $"{stamp}-{n}");
+            if (Directory.Exists(dir)) continue;
+            try
+            {
+                Directory.Move(work, dir);
+                return dir;
+            }
+            catch (IOException) when (Directory.Exists(dir) && n < 1000)
+            {
+                // Taken by another run in the meantime: next name.
+            }
+        }
     }
 }
