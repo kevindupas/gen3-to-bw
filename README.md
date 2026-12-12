@@ -87,8 +87,8 @@ Get the installer for your system from the
 | System | File | First launch |
 |---|---|---|
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/icons/apple-white.svg"><img src="docs/assets/icons/apple-black.svg" width="18" height="18" align="top" alt=""></picture> **macOS** (Apple Silicon) | `.dmg` | Drag PokeHop to Applications. The app isn't signed by Apple yet: the first time, right-click it and choose **Open**. |
-| <img src="docs/assets/icons/windows.svg" width="18" height="18" align="top" alt=""> **Windows** | `-setup.exe` | If SmartScreen stops it, click **More info**, then **Run anyway**. |
-| <img src="docs/assets/icons/linux.svg" width="18" height="18" align="top" alt=""> **Linux** | `.AppImage` or `.deb` | `chmod +x` the AppImage and run it, or install the `.deb`. |
+| <img src="docs/assets/icons/windows-11.svg" width="18" height="18" align="top" alt=""> **Windows** | `-setup.exe` | If SmartScreen stops it, click **More info**, then **Run anyway**. |
+| <img src="docs/assets/icons/tux.svg" width="18" height="18" align="top" alt=""> **Linux** | `.AppImage` or `.deb` | `chmod +x` the AppImage and run it, or install the `.deb`. |
 
 > [!NOTE]
 > The Windows and Linux versions are new. If something doesn't work, please
