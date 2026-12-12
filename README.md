@@ -1,144 +1,145 @@
-# PokeHop
+<p align="center">
+  <img src="app/src-tauri/icons/app-icon.svg" alt="PokeHop" width="128" height="128">
+</p>
 
-**Move your Gen 3 Pokémon to Black & White in one hop.**
+<h1 align="center">PokeHop</h1>
 
-Bulk transfer of Pokémon from **Gen 3 saves (Ruby, Sapphire, Emerald, FireRed, LeafGreen)** to a **Black/White save (1 or 2)**, from a Mac, using PKHeX.Core. From there, your Pokémon follow the official route: Poké Transporter → Pokémon Bank → HOME.
+<p align="center">
+  <b>Move your Pokémon from old saves to newer games, in one hop.</b><br>
+  Every Pokémon goes through the official conversions, then through PKHeX's legality check.
+</p>
 
-It replaces Pal Park (6 Pokémon a day, DS Lite required) and Poké Transfer (two consoles): everything moves in one go, and the Pokémon stay legitimate.
+<p align="center">
+  <a href="https://github.com/kevindupas/pokehop/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/kevindupas/pokehop?include_prereleases&style=flat-square&color=4fc3f7&label=release"></a>
+  <a href="https://github.com/kevindupas/pokehop/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/kevindupas/pokehop/total?style=flat-square&color=66bb6a"></a>
+  <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20·%20Windows%20·%20Linux-1b2233?style=flat-square">
+  <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512bd4?style=flat-square&logo=dotnet&logoColor=white">
+  <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24c8db?style=flat-square&logo=tauri&logoColor=white">
+  <img alt="PKHeX.Core" src="https://img.shields.io/badge/PKHeX.Core-26.12-e53935?style=flat-square">
+  <img alt="6 languages" src="https://img.shields.io/badge/languages-EN%20FR%20ES%20DE%20IT%20JA-ffb300?style=flat-square">
+</p>
 
-**Documentation, with screenshots of every step: https://kevindupas.github.io/pokehop/**
+<p align="center">
+  <a href="https://github.com/kevindupas/pokehop/releases/latest"><b>⬇️ Download</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://kevindupas.github.io/pokehop/"><b>📖 Documentation</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://kevindupas.github.io/pokehop/faq.html"><b>❓ FAQ</b></a>
+</p>
 
-There is a **desktop app** and a **command line tool**. Both are available in English, French, Spanish, German, Italian and Japanese.
+<p align="center">
+  <img src="docs/assets/shots/home.webp" alt="The PokeHop home screen" width="900">
+</p>
 
-## How it works
-1. **Gen 3 saves**: get the `.sav` files of your Ruby, Sapphire, Emerald, FireRed or LeafGreen games.
-2. **Black/White save**: on a 3DS with Luma3DS, insert the cartridge and make a *Backup* with Checkpoint, then bring the save to the Mac (SD card reader, or wirelessly with ftpd).
-3. **Simulation**: check what will be transferred, and why some Pokémon are refused. No save is written.
-4. **Test**: transfer 1 to 3 Pokémon, restore the save, check in game.
-5. **Full transfer**: write the new save, put it in the cartridge's Checkpoint folder and *Restore* it.
-6. **Later, if you want**: Poké Transporter → Bank → HOME → Scarlet/Violet.
+## Why PokeHop?
 
-Your Gen 3 saves are never modified: the Pokémon stay there, and copies go to Black/White.
+Moving a Gen 3 team to Black and White the official way takes a DS with a Game Boy Advance slot,
+Pal Park (six Pokémon a day), then Poké Transfer between two DS systems. PokeHop does the whole trip
+on your computer, for hundreds of Pokémon at once, and gives you **exactly what the official tools
+would have given you**. From there, your Pokémon continue on the real route: Poké Transporter →
+Pokémon Bank → Pokémon HOME.
 
-## Desktop app
+|   |   |
+|---|---|
+| 🛡️ **Legitimate only** | The same conversions as Pal Park, Poké Transfer and Poké Transporter, then PKHeX's `LegalityAnalysis`. No "force" mode. |
+| 💾 **Your saves are safe** | Input saves are never changed. A dated backup comes first, and the new save is a separate file, checked by reading it back. |
+| 📦 **In bulk** | Several saves in one trip, boxes filled 30 at a time, and nothing already in your save is ever overwritten. |
+| 🔧 **Fixes, if you want** | A Pokémon that knows an HM or holds Mail can be fixed the way the game allows: Move Deleter, Move Reminder, Mail taken back. |
+| 📡 **Wireless 3DS** | Fetch the save from Checkpoint and send the new one back over Wi-Fi, with ftpd. |
+| 📖 **Built-in documentation** | Every step explained with screenshots, right inside the app. Works offline. |
+| 🌍 **6 languages** | English, French, Spanish, German, Italian and Japanese. The language never changes the Pokémon written. |
 
-Requires an Apple Silicon Mac, the **.NET 10** SDK (see below), Node.js and Rust.
+## Where can my Pokémon go?
+
+| Route | From | To |
+|---|---|---|
+| **Gen 3 → Black/White** | Ruby, Sapphire, Emerald, FireRed, LeafGreen | Black, White, Black 2, White 2 |
+| **Gen 1/2 → Virtual Console** | Red, Blue, Yellow, Gold, Silver, Crystal | The 3DS Virtual Console game, for Poké Transporter |
+| **Advanced transfer** | Any save from Gen 1 to Gen 6 | Any later game, up to Ultra Sun and Ultra Moon |
+
+The first two follow Nintendo's steps exactly. The advanced transfer is a shortcut that skips the
+consoles in between, but each Pokémon still goes through every official conversion on the way.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td><img src="docs/assets/shots/gen3-pokemon.webp" alt="Picking the Gen 3 Pokémon"></td>
+    <td><img src="docs/assets/shots/gen3-bw.webp" alt="Black/White preview"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Pick the Pokémon, box by box</sub></td>
+    <td align="center"><sub>See where they land in Black/White</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/shots/adv-board.webp" alt="Advanced transfer"></td>
+    <td><img src="docs/assets/shots/docs.webp" alt="Built-in documentation"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Advanced transfer, up to Ultra Sun and Ultra Moon</sub></td>
+    <td align="center"><sub>The documentation, inside the app</sub></td>
+  </tr>
+</table>
+
+## Download
+
+Get the installer for your system from the
+**[latest release](https://github.com/kevindupas/pokehop/releases/latest)**.
+
+| System | File | First launch |
+|---|---|---|
+| 🍎 **macOS** (Apple Silicon) | `.dmg` | Drag PokeHop to Applications. The app isn't signed by Apple yet: the first time, right-click it and choose **Open**. |
+| 🪟 **Windows** | `-setup.exe` | If SmartScreen stops it, click **More info**, then **Run anyway**. |
+| 🐧 **Linux** | `.AppImage` or `.deb` | `chmod +x` the AppImage and run it, or install the `.deb`. |
+
+> [!NOTE]
+> The Windows and Linux versions are new. If something doesn't work, please
+> [open an issue](https://github.com/kevindupas/pokehop/issues).
+
+Then follow **[Before you start](https://kevindupas.github.io/pokehop/getting-started.html)**:
+what you need, and how to get your saves out of your games.
+
+## Command line
+
+Everything the app does is also available as a command line tool, `pokehop`:
 
 ```bash
-scripts/build-sidecar.sh   # builds the command line tool used by the app
+pokehop list                         # what's in your Gen 3 saves
+pokehop plan                         # full simulation, nothing written
+pokehop apply                        # writes a new Black/White save
+pokehop vc --save Crystal.sav        # Gen 1/2: what Poké Transporter will send
+```
+
+See the [command line guide](https://kevindupas.github.io/pokehop/cli.html) for every option.
+
+## Build from source
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), Node.js and Rust.
+
+```bash
+git clone https://github.com/kevindupas/pokehop.git
+cd pokehop
+dotnet test                    # .NET tests
+scripts/build-sidecar.sh       # the command line tool the app runs
 cd app
 npm install
-npm run tauri dev          # run in development
-npm run tauri build        # build the .app
+npm run tauri dev              # the app, in development
+npm run tauri build            # the installer for your system
 ```
 
-The app starts in your system language. You can change it in the settings.
+More in [Development](https://kevindupas.github.io/pokehop/development.html): project layout,
+screenshots, releases.
 
-The optional **wireless 3DS** plugin (Plugins page) fetches the save from Checkpoint and sends the new one back over Wi-Fi, with ftpd running on the 3DS. It always creates a new backup folder and never overwrites anything.
+## Credits
 
-## Command line tool
-
-### Installation
-
-```bash
-# .NET 10 SDK without admin rights, in ~/.dotnet
-curl -sSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 10.0
-echo 'export DOTNET_ROOT="$HOME/.dotnet"' >> ~/.zshrc
-echo 'export PATH="$HOME/.dotnet:$PATH"' >> ~/.zshrc
-
-# Build and test
-dotnet build
-dotnet test
-
-# Standalone binary (no .NET needed to run it)
-dotnet publish src/Gen3ToBw.Cli -c Release -r osx-arm64 --self-contained -p:PublishSingleFile=true -o dist/osx-arm64
-```
-
-The binary is `dist/osx-arm64/pokehop`. During development: `dotnet run --project src/Gen3ToBw.Cli -- <arguments>`.
-
-### Usage
-
-Expected layout, in the folder you run the tool from:
-
-```
-saves/gen3/FireRed.sav        one or more Gen 3 saves (128 KB)
-saves/gen3/Emerald.sav
-saves/bw.sav                  Black/White save extracted with Checkpoint
-```
-
-**Name your Gen 3 saves after the game** ("FireRed", "LeafGreen", "Ruby", "Sapphire", "Emerald"). FireRed/LeafGreen and Ruby/Sapphire share the same format, and the file name helps tell them apart. Otherwise, use `--game`.
-
-| Command | Effect |
-|---|---|
-| `pokehop list` | Inventory of the Gen 3 saves (eggs, HMs and Mail already flagged) |
-| `pokehop plan` | Full simulation: conversion, legality, duplicates, placement. **No save written.** (default mode) |
-| `pokehop apply` | Same as `plan`, then writes `out/bw_modified.sav` after confirmation |
-| `pokehop vc --save <file>` | Gen 1/2 save (Red, Blue, Yellow, Gold, Silver, Crystal): checks which Pokémon Poké Transporter will send from the 3DS Virtual Console, and what they become. **Read only.** |
-
-Options:
-
-| Option | Purpose |
-|---|---|
-| `--lang <en\|fr\|es\|de\|it\|ja>` | Output language (default: `en`) |
-| `--gen3 <file>` | Gen 3 save to process (repeatable, replaces `--gen3-dir`) |
-| `--from <file>` | Process a single Gen 3 save |
-| `--only <ids>` | Process a selection: `save:box:slot` or `save:party:n`, separated by commas (`save` = file name without `.sav`) |
-| `--selection <file.json>` | Same, from a JSON file (`["Emerald:1:1", …]`) |
-| `--start-box <N>` | First box to fill (default 2: box 1 stays free for Poké Transporter) |
-| `--free-box1` | Start in box 1; if it is occupied, its contents move unchanged to the last empty box |
-| `--keep-box-names` | Do not rename any box (otherwise "Send 1", "Send 2"…) |
-| `--journal <file>` | Transfer journal: Pokémon already transferred are skipped, and those written by `apply` are added to it |
-| `--game <file>=FR\|LG\|R\|S` | Set the game of an ambiguous save |
-| `--gen3-dir`, `--bw`, `--out`, `--output`, `--backups` | Change the default paths |
-| `--json` | JSON only on stdout, errors included (used by the app, see [docs/json-schema.md](docs/json-schema.md)) |
-| `--yes` | No confirmation for `apply` (required with `--json`) |
-
-Exit codes: `0` OK, `1` error, `2` bad arguments, `3` blocked (not enough room, or verification failed).
-
-On every run:
-- the input saves are copied to `backups/<timestamp>/` **before** anything else;
-- the report is written to `out/report.md` (readable) and `out/report.json`.
-
-### First test with a single Pokémon
-
-1. Run `pokehop list` and pick a Pokémon with no HM and no Mail, for example `Emerald:1:1`.
-2. Run `pokehop plan --only Emerald:1:1` and read `out/report.md` (destination, item, warnings).
-3. Run `pokehop apply --only Emerald:1:1` and confirm.
-4. In Checkpoint, make a fresh *Backup* of the cartridge. Then copy `out/bw_modified.sav` to the cartridge's Checkpoint folder, named like the original save, and *Restore* it.
-5. In game, check that the Pokémon is in its box with its moves and item.
-6. If all is well, make a new *Backup* (your new `bw.sav`) and run the full transfer with `apply`.
-
-## What it does, and what it refuses
-
-- **Simulated official conversion** from PKHeX.Core: PK3 → PK4 (Pal Park) → PK5 (Poké Transfer). Settings are hard-coded to the strictest values: `AllowIncompatibleConversion = DisallowIncompatible`, `RejuvenateHOME = None`.
-- **Refused**, with the reason in the report:
-  - eggs, Bad Eggs and data with an invalid checksum;
-  - Pokémon that know an **HM** (Cut, Fly, Surf, Strength, Flash, Rock Smash, Waterfall, Dive), as in Pal Park. PKHeX would silently delete the move; this tool refuses before conversion and lists the HM to forget;
-  - Pokémon holding **Mail**;
-  - Pokémon found illegal by `LegalityAnalysis` after conversion (full messages included);
-  - Pokémon whose original data would change (species, PID, nature, IVs, EVs, trainer, language, nickname, shininess, ribbons).
-- **Fixes** (HMs, Mail), only if you ask for them (in the app, or with `fixes` in `--selection`). The tool does on a copy what the Gen 3 game allows: forget all HMs (Move Deleter), relearn a level-up move if the Pokémon only knew HMs (Move Reminder), and take the Mail back. The fixed Pokémon is then converted and checked like any other, and the report lists the fixes.
-- **Duplicates** (same PID and same original trainer) are transferred once, including when they are already in the Black/White save.
-- **Placement in batches of 30**: Pokémon fill boxes that are **completely empty and unlocked**, in save → box → slot order, starting from box 2. Occupied boxes are skipped and no existing Pokémon is overwritten. If there is not enough room, nothing is written.
-- **Poké Transporter plan**: Transporter only sends box 1, so the filled boxes are named "Send 1", "Send 2"… and the report lists the trips. For each one, move the "Send N" box to an empty box 1 in game, save, then start Poké Transporter.
-- **Journal** (`--journal`, always on in the app): Pokémon written to a verified save are recorded and not offered again, since the Gen 3 saves themselves do not change.
-- **Writing**: only the added Pokémon, the "Send N" box names and the **Pokédex** (seen and caught, as with the official route) change, plus box 1 if you chose to free it. The rest of the save is untouched, and this is verified by reloading the written file.
-- **National Pokédex**: if it is not unlocked in your Black/White save (so no access to the Poké Transfer Lab), `plan` warns you.
-
-## Tests on your own saves
-
-`dotnet test` also runs two tests on `./saves`, skipped if the files are missing: valid checksums when reading, a full round trip, and unchanged SHA-256 of the inputs. To check the number of Pokémon read, create `saves/expected-counts.txt`:
-
-```
-Emerald.sav=187
-FireRed.sav=94
-```
-
-## Precautions
-- Keep a copy of your original saves (the tool also makes one).
-- Test with 2 or 3 Pokémon before transferring everything.
-- Saves (`*.sav`) are never committed (see `.gitignore`).
+- [PKHeX.Core](https://github.com/kwsch/PKHeX) by Kaphotics and contributors: conversions and legality
+  checks.
+- [Checkpoint](https://github.com/BernardoGiordano/Checkpoint) and
+  [ftpd](https://github.com/mtheall/ftpd), on the 3DS side.
+- Built with [Tauri](https://tauri.app), [React](https://react.dev) and [.NET](https://dotnet.microsoft.com).
 
 ---
 
-Pokémon is a trademark of Nintendo, Creatures Inc. and GAME FREAK inc. This project is not affiliated with them.
+<p align="center">
+  <sub>Pokémon is a trademark of Nintendo, Creatures Inc. and GAME FREAK inc. PokeHop is not affiliated with them.</sub>
+</p>
