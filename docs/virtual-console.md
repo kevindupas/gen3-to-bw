@@ -18,11 +18,11 @@ Virtual Console game for you.
 
 Open **Gen 1/2 → Virtual Console**, then **Pick the save** (or drop it).
 
-![The Virtual Console page, empty](assets/shots/vc-empty.png)
+![The Virtual Console page, empty](assets/shots/vc-empty.webp)
 
 PokeHop reads the save without changing it and shows every Pokémon:
 
-![A Crystal save, checked](assets/shots/vc-checked.png)
+![A Crystal save, checked](assets/shots/vc-checked.webp)
 
 - **Box 1** is what Poké Transporter sends. Each Pokémon shows what it becomes after the trip:
   its nature, its ability (often its Hidden Ability) and its guaranteed perfect IVs.
@@ -40,9 +40,9 @@ and Green go together, and so do Gold and Silver).
 3. Put your save in it: copy it into that backup folder and **Restore**, or click **Send to the
    3DS** with the [Wireless 3DS](wireless-3ds.md) plugin.
 
-![Sending the save to the Virtual Console game](assets/shots/vc-send.png)
+![Sending the save to the Virtual Console game](assets/shots/vc-send.webp)
 
-![The save is in the 3DS](assets/shots/vc-sent.png)
+![The save is in the 3DS](assets/shots/vc-sent.webp)
 
 ## Then, on the 3DS
 

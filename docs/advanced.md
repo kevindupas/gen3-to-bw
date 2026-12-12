@@ -27,28 +27,28 @@ saves are never changed: PokeHop writes a new one.
 
 The page shows the same table under the two saves:
 
-![The advanced transfer page, before picking the saves](assets/shots/adv-setup.png)
+![The advanced transfer page, before picking the saves](assets/shots/adv-setup.webp)
 
 ## Pick the two saves
 
 **Choose the starting save**, then **Choose the arrival save**. PokeHop checks every Pokémon of the
 starting save and gives each one the free slot it would go to.
 
-![Emerald to X: 34 go, 1 refused](assets/shots/adv-board.png)
+![Emerald to X: 34 go, 1 refused](assets/shots/adv-board.webp)
 
 Click a Pokémon to see its details. A refused one says why, and what to do in the game:
 
-![The details of a Pokémon](assets/shots/adv-detail.png)
+![The details of a Pokémon](assets/shots/adv-detail.webp)
 
-![A Wingull that knows Fly, refused by Pal Park](assets/shots/adv-refused.png)
+![A Wingull that knows Fly, refused by Pal Park](assets/shots/adv-refused.webp)
 
 ## Write
 
 **Write to …** writes a new save next to your saves, reads it back and checks it.
 
-![The Pokémon arrive in X](assets/shots/adv-arrived.png)
+![The Pokémon arrive in X](assets/shots/adv-arrived.webp)
 
-![Done](assets/shots/adv-done.png)
+![Done](assets/shots/adv-done.webp)
 
 Then put the new save in the game with Checkpoint (**Restore**), or send it with the
 [Wireless 3DS](wireless-3ds.md) plugin when the arrival game is Sun, Moon, Ultra Sun or Ultra Moon.
@@ -59,9 +59,9 @@ From Red, Blue, Yellow, Gold, Silver or Crystal, the Pokémon arrive in Sun, Moo
 Moon as Poké Transporter would make them: its nature, its Hidden Ability, its perfect IVs. Every box
 and the party can go, not only box 1.
 
-![Crystal to Ultra Sun](assets/shots/adv-gb-board.png)
+![Crystal to Ultra Sun](assets/shots/adv-gb-board.webp)
 
-![Sent to the 3DS](assets/shots/adv-gb-sent.png)
+![Sent to the 3DS](assets/shots/adv-gb-sent.webp)
 
 ## Held items
 

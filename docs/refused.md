@@ -33,7 +33,7 @@ After each conversion, PKHeX checks that the Pokémon matches one obtained norma
 caught, its level, its moves, its IVs, its trainer… If anything doesn't, the Pokémon is refused and
 the details list PKHeX's messages.
 
-![A refused Pokémon, with the reason](assets/shots/adv-refused.png)
+![A refused Pokémon, with the reason](assets/shots/adv-refused.webp)
 
 PokeHop has no "force" option. A Pokémon edited with a cheat device or a save editor is often
 refused here: that is on purpose, since Pokémon HOME would not accept it either.

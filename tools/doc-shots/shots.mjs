@@ -3,10 +3,11 @@
 // The app runs in Chrome (Vite dev server) with the Tauri bridge replaced: every command runs the
 // real CLI sidecar on fake saves written by tools/DemoSaves. No real save is ever read or written.
 //
-// Needs: the sidecar (bash scripts/build-sidecar.sh), the .NET SDK, Google Chrome.
-// Usage: npm run shots [-- <flow> ...]   (flows: home, gen3, vc, adv, plugins, settings)
+// Needs: the sidecar (bash scripts/build-sidecar.sh), the .NET SDK, Google Chrome, cwebp (brew install webp).
+// Shots are taken at 2x, then saved as 1920×1200 WebP (quality 90): sharp text, a third of the PNG size.
+// Usage: npm run shots [-- <flow> ...]   (flows: docs, home, gen3, vc, adv, plugins, settings)
 
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -307,7 +308,10 @@ async function newPage(storage = {}) {
 
 async function shot(page, name, wait = 400) {
   await page.waitForTimeout(wait)
-  await page.screenshot({ path: path.join(OUT, `${name}.png`) })
+  const png = path.join(tmp, `${name}.png`)
+  await page.screenshot({ path: png })
+  execFileSync('cwebp', ['-quiet', '-resize', '1920', '1200', '-q', '90', '-m', '6', png, '-o', path.join(OUT, `${name}.webp`)])
+  fs.rmSync(png)
   console.log('  ✓', name)
 }
 
