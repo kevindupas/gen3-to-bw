@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/kevindupas/pokehop/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/kevindupas/pokehop?style=flat-square&color=4fc3f7&label=release&cacheSeconds=3600"></a>
-  <a href="https://github.com/kevindupas/pokehop/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/kevindupas/pokehop/total?style=flat-square&color=66bb6a"></a>
+  <a href="https://github.com/kevindupas/pokehop/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/kevindupas/pokehop/total?style=flat-square&color=66bb6a&cacheSeconds=3600"></a>
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20·%20Windows%20·%20Linux-1b2233?style=flat-square">
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512bd4?style=flat-square&logo=dotnet&logoColor=white">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24c8db?style=flat-square&logo=tauri&logoColor=white">
