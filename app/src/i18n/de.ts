@@ -547,6 +547,15 @@ const de: Dict = {
     next: 'Weiter',
   },
 
+  docs: {
+    search: 'Search the documentation',
+    noResults: 'Nothing found.',
+    onThisPage: 'On this page',
+    zoom: 'Click to enlarge',
+    closeZoom: 'Close the image',
+    callouts: { note: 'Note', tip: 'Tip', warning: 'Careful' },
+  },
+
   report: {
     intro: 'Bericht zum letzten Vorgang (Inhalt, Analyse, Simulation, Schreiben).',
     download: 'Bericht herunterladen',

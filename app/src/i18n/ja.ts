@@ -535,6 +535,15 @@ const ja: Dict = {
     next: '次へ',
   },
 
+  docs: {
+    search: 'Search the documentation',
+    noResults: 'Nothing found.',
+    onThisPage: 'On this page',
+    zoom: 'Click to enlarge',
+    closeZoom: 'Close the image',
+    callouts: { note: 'Note', tip: 'Tip', warning: 'Careful' },
+  },
+
   report: {
     intro: '最後に行った処理のレポートです（中身、分析、シミュレーション、書き込み）。',
     download: 'レポートをダウンロード',

@@ -2,18 +2,16 @@ import { useT } from '../i18n'
 import { Icon, type IconName } from './Icon'
 import { Logo } from './Logo'
 
-export type Page = 'home' | 'transfer' | 'vc' | 'adv' | 'plugins' | 'report'
+export type Page = 'home' | 'transfer' | 'vc' | 'adv' | 'plugins' | 'report' | 'docs'
 
 /** Icon rail (global actions), like the sidebar of a desktop app. */
 export function Rail({
   page,
   onPage,
-  onDocs,
   onSettings,
 }: {
   page: Page
   onPage: (p: Page) => void
-  onDocs: () => void
   onSettings: () => void
 }) {
   const t = useT().nav
@@ -43,7 +41,7 @@ export function Rail({
           onClick={() => onPage('plugins')}
         />
         <RailItem icon="file" label={t.report} active={page === 'report'} onClick={() => onPage('report')} />
-        <RailItem icon="book" label={t.docs} onClick={onDocs} />
+        <RailItem icon="book" label={t.docs} active={page === 'docs'} onClick={() => onPage('docs')} />
         <div className="flex-1" />
         <RailItem icon="gear" label={t.settings} onClick={onSettings} />
       </nav>

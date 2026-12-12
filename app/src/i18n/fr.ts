@@ -545,6 +545,15 @@ const fr: Dict = {
     next: 'Voir la suite',
   },
 
+  docs: {
+    search: 'Chercher dans la documentation',
+    noResults: 'Aucun résultat.',
+    onThisPage: 'Sur cette page',
+    zoom: 'Cliquer pour agrandir',
+    closeZoom: 'Fermer l’image',
+    callouts: { note: 'Note', tip: 'Astuce', warning: 'Attention' },
+  },
+
   report: {
     intro: 'Rapport du dernier traitement (inventaire, analyse, simulation, écriture).',
     download: 'Télécharger le rapport',

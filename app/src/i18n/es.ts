@@ -561,6 +561,15 @@ const es: Dict = {
     next: 'Ver qué sigue',
   },
 
+  docs: {
+    search: 'Search the documentation',
+    noResults: 'Nothing found.',
+    onThisPage: 'On this page',
+    zoom: 'Click to enlarge',
+    closeZoom: 'Close the image',
+    callouts: { note: 'Note', tip: 'Tip', warning: 'Careful' },
+  },
+
   report: {
     intro: 'Informe del último proceso (contenido, análisis, simulación, escritura).',
     download: 'Descargar el informe',

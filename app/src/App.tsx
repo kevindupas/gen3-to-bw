@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, errorMessage } from './api'
+import { errorMessage } from './api'
 import { LANG_NAMES, LANGS, setLang, useLang, useT, type Lang } from './i18n'
 import { SpritesContext } from './lib/settings'
 import { playSound, setSoundsEnabled, soundsEnabled, unlockSound } from './lib/sound'
@@ -10,6 +10,7 @@ import { TransferShow } from './components/TransferShow'
 import { Alert, Button, Modal, Spinner, Toast, Toggle } from './components/ui'
 import { AdvancedScreen } from './screens/AdvancedScreen'
 import { BwScreen } from './screens/BwScreen'
+import { DocsScreen } from './screens/DocsScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { PokemonScreen } from './screens/PokemonScreen'
 import { PluginsScreen } from './screens/PluginsScreen'
@@ -121,12 +122,7 @@ export default function App() {
     <SpritesContext.Provider value={sprites}>
       <div className="app-bg" aria-hidden="true" />
       <div className="flex h-full gap-3 p-3">
-        <Rail
-          page={page}
-          onPage={setPage}
-          onDocs={() => void api.openDocs().catch((e: unknown) => app.notify(errorMessage(e, t), false))}
-          onSettings={() => setSettings(true)}
-        />
+        <Rail page={page} onPage={setPage} onSettings={() => setSettings(true)} />
 
         <div className="relative flex min-w-0 flex-1 flex-col">
           {/* Same height as the space for the window buttons above the rail: everything lines up. */}
@@ -149,7 +145,7 @@ export default function App() {
               />
             ) : page === 'home' ? null : page !== 'transfer' ? (
               <div className="flex min-h-[46px] items-center text-[15px] font-semibold text-ink-100">
-                {page === 'plugins' ? t.nav.plugins : t.nav.report}
+                {page === 'plugins' ? t.nav.plugins : page === 'docs' ? t.nav.docs : t.nav.report}
               </div>
             ) : (
               <nav className="flex items-center gap-0.5 rounded-2xl border border-ink-700 bg-ink-900/85 p-1">
@@ -218,6 +214,7 @@ export default function App() {
             {page === 'adv' && <AdvancedScreen adv={adv} notify={app.notify} plugin3ds={app.plugin3ds} />}
             {page === 'vc' && <VcScreen vc={vc} notify={app.notify} plugin3ds={app.plugin3ds} />}
             {page === 'plugins' && <PluginsScreen app={app} />}
+            {page === 'docs' && <DocsScreen />}
             {page === 'report' && <ReportScreen notify={app.notify} dataLang={app.dataLang} />}
             {page === 'transfer' && screen === 'saves' && (
               <SavesScreen app={app} onNext={() => setScreen('pokemon')} />

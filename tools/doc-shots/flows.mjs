@@ -11,6 +11,16 @@ async function go(page, name) {
 const STORAGE = { 'gen3-to-bw.3ds-address': '192.168.1.12:5000' }
 
 export default {
+  async docs({ newPage, shot }) {
+    const page = await newPage(STORAGE)
+    await go(page, 'Documentation')
+    await main(page).getByRole('button', { name: 'Gen 3 → Black/White', exact: true }).click()
+    await shot(page, 'docs', 800)
+    await main(page).getByRole('searchbox').fill('national dex')
+    await shot(page, 'docs-search', 500)
+    await page.close()
+  },
+
   async home({ newPage, shot }) {
     const page = await newPage(STORAGE)
     await shot(page, 'home')

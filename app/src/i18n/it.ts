@@ -561,6 +561,15 @@ const it: Dict = {
     next: 'Vedi il seguito',
   },
 
+  docs: {
+    search: 'Search the documentation',
+    noResults: 'Nothing found.',
+    onThisPage: 'On this page',
+    zoom: 'Click to enlarge',
+    closeZoom: 'Close the image',
+    callouts: { note: 'Note', tip: 'Tip', warning: 'Careful' },
+  },
+
   report: {
     intro: 'Rapporto dell’ultima operazione (contenuto, analisi, simulazione, scrittura).',
     download: 'Scarica il rapporto',

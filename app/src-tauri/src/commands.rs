@@ -294,17 +294,6 @@ pub fn open_report(app: AppHandle) -> Result<(), AppError> {
         .map_err(|e| AppError::new("io", e.to_string()))
 }
 
-/// The documentation website. A fixed address: the front end can't open any other URL.
-const DOCS_URL: &str = "https://kevindupas.github.io/pokehop/";
-
-/// Opens the documentation in the default browser.
-#[tauri::command]
-pub fn open_docs(app: AppHandle) -> Result<(), AppError> {
-    app.opener()
-        .open_url(DOCS_URL, None::<&str>)
-        .map_err(|e| AppError::new("io", e.to_string()))
-}
-
 /// Contents of report.md (last run), to show it in the app.
 #[tauri::command]
 pub fn read_report(app: AppHandle) -> Result<String, AppError> {
