@@ -4,6 +4,14 @@ namespace Gen3ToBw.Core;
 
 public sealed record SmSummary(int Total, int Ok, int Refused, int FreeSlots, int Missing);
 
+/// <summary>Stable document of the <c>info</c> mode (stdout with --json): one save, read without changing anything.</summary>
+public sealed record SaveInfoDocument
+{
+    public int SchemaVersion { get; init; } = ReportDocument.CurrentSchemaVersion;
+    public string Mode { get; init; } = "info";
+    public required SaveSummary Save { get; init; }
+}
+
 /// <summary>Stable document of the <c>sm</c> mode (stdout with --json).</summary>
 public sealed record SmReportDocument
 {

@@ -48,6 +48,8 @@ public static class Program
             return RunVc(o);
         if (o.Mode == "sm")
             return RunSm(o);
+        if (o.Mode == "info")
+            return RunInfo(o);
 
         var gen3 = o.ResolveGen3Paths();
         bool needsBw = o.Mode != "list" || o.BwExplicit;
@@ -124,6 +126,25 @@ public static class Program
     }
 
     /// <summary>Read-only check of a Gen 1/2 save for Poké Transporter: nothing is written, except the backup.</summary>
+    /// <summary>
+    /// Reads one save of any game the advanced transfer knows (Gen 1 to 7) and shows its card: game, Trainer,
+    /// badges, Pokédex, Pokémon. Read-only: nothing is written, not even a backup.
+    /// </summary>
+    private static int RunInfo(CliOptions o)
+    {
+        var path = o.SavePath!;
+        if (!File.Exists(path))
+            throw new SaveLoadException(Texts.T("error.fileNotFound", path));
+        var s = SaveLoader.LoadAny(path).Summary;
+        if (o.Json)
+        {
+            Console.WriteLine(Report.ToJson(new SaveInfoDocument { Save = s }));
+            return ExitOk;
+        }
+        Console.WriteLine("• " + Texts.Pair(s.Id, Texts.Join([s.GameName, $"{s.TrainerName} ({s.Tid:00000})", s.Language, s.PlayTime, Texts.T("count.pokemon", s.PokemonCount)])));
+        return ExitOk;
+    }
+
     private static int RunVc(CliOptions o)
     {
         var path = o.SavePath!;
@@ -377,6 +398,7 @@ public sealed class CliOptions
             ("apply", Texts.T("help.apply")),
             ("vc", Texts.T("help.vc")),
             ("sm", Texts.T("help.sm")),
+            ("info", Texts.T("help.info")),
         ];
         (string Syntax, string Description)[] options =
         [
@@ -456,7 +478,7 @@ public sealed class CliOptions
 
             switch (a)
             {
-                case "list" or "plan" or "apply" or "vc" or "sm": SetMode(a); break;
+                case "list" or "plan" or "apply" or "vc" or "sm" or "info": SetMode(a); break;
                 case "--dry-run": SetMode("plan"); break;
                 case "--apply": SetMode("apply"); break;
                 case "-h" or "--help": o.Help = true; break;
@@ -494,9 +516,11 @@ public sealed class CliOptions
         }
         if (o.Mode == "vc" && o.SavePath is null && !o.Help)
             throw new UsageException(Texts.T("usage.vcNeedsSave"));
+        if (o.Mode == "info" && o.SavePath is null && !o.Help)
+            throw new UsageException(Texts.T("usage.infoNeedsSave"));
         if (o.Mode == "sm" && (o.SavePath is null || o.TargetPath is null) && !o.Help)
             throw new UsageException(Texts.T("usage.smNeedsSaves"));
-        if (o.Mode is not ("vc" or "sm") && o.SavePath is not null)
+        if (o.Mode is not ("vc" or "sm" or "info") && o.SavePath is not null)
             throw new UsageException(Texts.T("usage.saveOnlyVc"));
         if (o.Mode != "sm" && o.TargetPath is not null)
             throw new UsageException(Texts.T("usage.targetOnlySm"));
