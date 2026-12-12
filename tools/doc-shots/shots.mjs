@@ -275,8 +275,9 @@ for (let i = 0; ; i++) {
 const browser = await chromium.launch({ channel: 'chrome' })
 fs.mkdirSync(OUT, { recursive: true })
 
-async function newPage(storage = {}) {
-  const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 2, locale: 'en-US' })
+/** `viewport`: same 16:10 shape as VIEWPORT, so the WebP is still 1920×1200. */
+async function newPage(storage = {}, viewport = VIEWPORT) {
+  const page = await browser.newPage({ viewport, deviceScaleFactor: 2, locale: 'en-US' })
   page.on('pageerror', (e) => console.log('  page error:', e.message))
   await page.exposeFunction('__pokehop', async (cmd, a) => {
     try {

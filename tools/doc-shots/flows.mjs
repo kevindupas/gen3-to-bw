@@ -22,7 +22,8 @@ export default {
   },
 
   async home({ newPage, shot }) {
-    const page = await newPage(STORAGE)
+    // The app's default window size: the three cards fit whole, buttons included.
+    const page = await newPage(STORAGE, { width: 1440, height: 900 })
     await shot(page, 'home')
     await page.locator('nav button').nth(3).hover()
     await shot(page, 'rail', 300)
