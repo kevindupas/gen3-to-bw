@@ -10,8 +10,8 @@ use tauri_plugin_shell::ShellExt;
 use crate::cli::{self, Workdirs};
 use crate::console;
 use crate::model::{
-    AppError, ClassifiedSave, ErrorKey, JournalInfo, ReportDocument, SavesInput, SmReportDocument,
-    TransferInput, VcReportDocument,
+    AppError, ClassifiedSave, ErrorKey, JournalInfo, ReportDocument, SaveInfoDocument, SavesInput,
+    SmReportDocument, TransferInput, VcReportDocument,
 };
 
 /// Working folder: `~/Documents/PokeHop/`, or `~/Documents/gen3-to-bw/` (the app's former name) if it
@@ -138,6 +138,17 @@ pub async fn check_vc(
     let dirs = workdirs(&app)?;
     let (code, stdout, stderr) = run_cli(&app, cli::vc_args(&save, &dirs, &lang)?).await?;
     cli::parse_vc_output(code, &stdout, &stderr)
+}
+
+/// Card of one save (game, Trainer, badges, Pokédex…), any game from Gen 1 to 7. Read only.
+#[tauri::command]
+pub async fn save_info(
+    app: AppHandle,
+    save: String,
+    lang: String,
+) -> Result<SaveInfoDocument, AppError> {
+    let (code, stdout, stderr) = run_cli(&app, cli::info_args(&save, &lang)?).await?;
+    cli::parse_info_output(code, &stdout, &stderr)
 }
 
 /// Advanced transfer: a Gen 1/2 save checked against a Sun/Moon/Ultra save. Nothing is written but

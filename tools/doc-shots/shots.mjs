@@ -198,6 +198,8 @@ async function command(cmd, a) {
     }
     case 'default_output_path':
       return `${SHOWN_WORK}/out/${path.basename(a.bw, path.extname(a.bw))}_modified.sav`
+    case 'save_info':
+      return cli(['info', '--save', toReal(a.save), '--lang', a.lang, '--json'])
     case 'check_vc':
       return cli(['vc', '--save', toReal(a.save), '--backups', dirs.backups, '--lang', a.lang, '--json'])
     case 'plan_sm':

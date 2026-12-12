@@ -62,8 +62,9 @@ export function HomeScreen({
               start={t.start}
               onStart={onAdv}
               icon="globe"
-              from={['GS', 'C', 'YW']}
-              gb
+              from={['RD', 'E', 'Pt']}
+              spread={50}
+              fanEdge={82.5}
               toHalf={54}
               to={
                 <>
@@ -134,6 +135,8 @@ function Choice({
   to,
   badge,
   gb = false,
+  spread = 34,
+  fanEdge,
   toHalf = 37,
   after,
   afterLabel,
@@ -152,6 +155,10 @@ function Choice({
   to: ReactNode
   /** The fan holds Game Boy carts, narrower than the GBA ones. */
   gb?: boolean
+  /** Distance between two cartridges of the fan (wider when they are of different kinds). */
+  spread?: number
+  /** Right edge of the fan, from its centre, when it isn't the usual one (GBA or Game Boy carts, usual spread). */
+  fanEdge?: number
   /** Half the width of the arrival drawing, once on the page: the arrow stops GAP before it. */
   toHalf?: number
   /** Small label next to the title. */
@@ -161,7 +168,7 @@ function Choice({
   afterLabel?: string
 }) {
   // Right edge of the fan: Game Boy carts are narrower than GBA ones.
-  const fanRight = FAN_X + (gb ? 69 : 88)
+  const fanRight = FAN_X + (fanEdge ?? (gb ? 69 : 88))
   const arrowStart = fanRight + GAP
   const arrowTip = TO_X - toHalf - GAP
   return (
@@ -180,7 +187,10 @@ function Choice({
             {from.map((game, i) => {
               const side = i - (from.length - 1) / 2
               return (
-                <g key={game} transform={`translate(${side * 34} ${Math.abs(side) * 8}) rotate(${side * 9})`}>
+                <g
+                  key={game}
+                  transform={`translate(${side * spread} ${Math.abs(side) * 8}) rotate(${side * 9})`}
+                >
                   <GameCart game={game} />
                 </g>
               )

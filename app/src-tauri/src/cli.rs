@@ -5,8 +5,8 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use crate::model::{
-    AppError, ErrorDocument, ErrorKey, MonFix, ReportDocument, SCHEMA_VERSION, SavesInput,
-    SmReportDocument, VcReportDocument,
+    AppError, ErrorDocument, ErrorKey, MonFix, ReportDocument, SCHEMA_VERSION, SaveInfoDocument,
+    SavesInput, SmReportDocument, VcReportDocument,
 };
 
 pub const SIDECAR: &str = "pokehop-cli";
@@ -291,6 +291,20 @@ pub fn vc_args(save: &str, dirs: &Workdirs, lang: &str) -> Result<Vec<String>, A
     ])
 }
 
+/// `info` mode: the card of one save, any game from Gen 1 to 7. Read only: no backup, nothing written.
+pub fn info_args(save: &str, lang: &str) -> Result<Vec<String>, AppError> {
+    let lang = check_lang(lang)?;
+    let path = check_save_path(save, "source")?;
+    Ok(vec![
+        "info".to_string(),
+        "--save".to_string(),
+        path.to_string_lossy().into_owned(),
+        "--lang".to_string(),
+        lang.to_string(),
+        "--json".to_string(),
+    ])
+}
+
 /// `sm` mode: a Gen 1/2 save into a Sun/Moon/Ultra save. Without `output`: simulation (only the
 /// backup is written). With `output`: a new Gen 7 save, which must not exist yet.
 pub fn sm_args(
@@ -495,6 +509,17 @@ pub fn parse_vc_output(
     stderr: &str,
 ) -> Result<VcReportDocument, AppError> {
     parse_json(code, stdout, stderr, |d: &VcReportDocument| {
+        d.schema_version
+    })
+}
+
+/// Output of the `info` mode.
+pub fn parse_info_output(
+    code: Option<i32>,
+    stdout: &str,
+    stderr: &str,
+) -> Result<SaveInfoDocument, AppError> {
+    parse_json(code, stdout, stderr, |d: &SaveInfoDocument| {
         d.schema_version
     })
 }
@@ -922,6 +947,28 @@ mod tests {
             vc_args(&save, &dirs(), "xx").unwrap_err().key,
             Some(ErrorKey::UnknownLanguage)
         );
+    }
+
+    #[test]
+    fn info_args_read_only() {
+        let save = temp_save("Emerald.sav");
+        let args = info_args(&save, "fr").unwrap();
+        assert_eq!(
+            args,
+            ["info", "--save", save.as_str(), "--lang", "fr", "--json"]
+        );
+        assert_eq!(
+            info_args("Emerald.sav", "fr").unwrap_err().key,
+            Some(ErrorKey::SavePathNotAbsolute)
+        );
+    }
+
+    #[test]
+    fn parse_info_document() {
+        let json = r#"{"schemaVersion":2,"mode":"info","save":{"id":"X","path":"/s/X.sav","kind":"gen6","game":"X","gameName":"X","gameAmbiguous":false,"trainerName":"Hop","tid":51515,"sid":0,"language":"English","languageDetected":true,"playTime":"0h00","pokemonCount":0,"checksumsValid":true,"sha256":null,"boxCount":31,"boxSlotCount":30,"boxNames":[],"trainerGender":0,"money":0,"badges":0,"dexSeen":0,"dexCaught":0,"dexMax":721,"nationalDex":null,"warnings":[]}}"#;
+        let doc = parse_info_output(Some(0), json, "").unwrap();
+        assert_eq!(doc.save.game_name, "X");
+        assert_eq!(doc.save.kind, "gen6");
     }
 
     #[test]

@@ -10,6 +10,7 @@ import { Console3ds, GbCartridges } from '../components/Cartridges'
 import { ConsoleModal, VcSendModal } from '../components/ConsoleModal'
 import { GameEmblem } from '../components/GameEmblem'
 import { Icon } from '../components/Icon'
+import { SaveInfo } from '../components/SaveInfo'
 import { EggBadge, Sprite } from '../components/Sprite'
 import { TransferShow } from '../components/TransferShow'
 import { Alert, Button, Rich, Spinner } from '../components/ui'
@@ -70,7 +71,7 @@ export function VcScreen({
     const key = `${path}|${lang}`
     if (asked.current === key) return
     asked.current = key
-    void check(path)
+    void check(path, undefined, false)
   }, [path, doc, busy, docLang, lang, check])
 
   const pick = async () => {
@@ -109,8 +110,8 @@ export function VcScreen({
         </div>
       )}
 
-      {!doc ? (
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4 @5xl:p-6">
+      {!doc || vc.step === 'save' ? (
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 @5xl:p-6">
           <section
             className={`flex flex-1 flex-col rounded-2xl border-2 transition ${
               hover ? 'border-accent bg-accent/10' : 'border-ink-700 bg-ink-900'
@@ -133,26 +134,38 @@ export function VcScreen({
               </div>
             </header>
             <div className="flex flex-1 p-4 @5xl:p-5">
-              <div
-                className={`flex min-h-[260px] flex-1 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed py-5 text-center transition ${
-                  hover ? 'border-accent text-accent' : 'border-ink-600 text-ink-300'
-                }`}
-              >
-                {busy ? (
-                  <span className="flex items-center gap-2 text-[15px]">
-                    <Spinner /> {t.vc.checking}
-                  </span>
-                ) : (
-                  <>
-                    <GbCartridges active={hover} />
-                    <span className="mt-2 text-[16px] font-medium">{t.vc.drop}</span>
-                    <span className="text-[13px]">{t.saves.orButton}</span>
-                  </>
-                )}
-              </div>
+              {/* The save already checked: its card (another one can still be dropped or picked). */}
+              {doc && path && !busy && !hover ? (
+                <SaveInfo path={path} defaultOpen grow={false} />
+              ) : (
+                <div
+                  className={`flex min-h-[260px] flex-1 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed py-5 text-center transition ${
+                    hover ? 'border-accent text-accent' : 'border-ink-600 text-ink-300'
+                  }`}
+                >
+                  {busy ? (
+                    <span className="flex items-center gap-2 text-[15px]">
+                      <Spinner /> {t.vc.checking}
+                    </span>
+                  ) : (
+                    <>
+                      <GbCartridges active={hover} />
+                      <span className="mt-2 text-[16px] font-medium">{t.vc.drop}</span>
+                      <span className="text-[13px]">{t.saves.orButton}</span>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
             <p className="border-t border-ink-700 px-5 py-3 text-[13px] text-ink-300">{t.vc.readOnly}</p>
           </section>
+          {doc && !busy && (
+            <div className="flex justify-end">
+              <Button variant="primary" onClick={() => vc.setStep('check')}>
+                {t.saves.seePokemon} <Icon name="arrow-right" size={16} strokeWidth={2.4} />
+              </Button>
+            </div>
+          )}
         </div>
       ) : (
         <Board

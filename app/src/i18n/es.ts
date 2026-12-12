@@ -33,6 +33,7 @@ const es: Dict = {
     quote: (text) => `«${text}»`,
     comma: ', ',
     showInFinder: 'Ver en el Finder',
+    back: 'Back',
   },
 
   games: {
@@ -660,8 +661,6 @@ const es: Dict = {
     hint: 'Directamente de una partida a otra, por la ruta oficial. Tus dos partidas nunca se modifican: PokeHop crea una nueva.',
     fromTitle: 'Origen',
     toTitle: 'Destino',
-    fromGames: 'Red to Ultra Moon (Gen 1 to 7)',
-    toGames: 'Ruby to Ultra Moon (Gen 3 to 7)',
     pickFrom: 'Elegir la partida de origen',
     pickTo: 'Elegir la partida de destino',
     change: 'Cambiar',
@@ -670,17 +669,12 @@ const es: Dict = {
     dropFrom: 'Suelta aquí la partida de origen',
     dropTo: 'Suelta aquí la partida de destino',
     reachTitle: 'Lo que permite la ruta oficial',
-    reach: [
-      { from: '1.ª/2.ª gen.', to: 'Sol, Luna, Ultrasol, Ultraluna', ready: true },
-      { from: '3.ª gen.', to: '4.ª, 5.ª, 6.ª y 7.ª gen.', ready: true },
-      { from: '4.ª gen.', to: '5.ª, 6.ª y 7.ª gen.', ready: true },
-      { from: '5.ª gen.', to: '6.ª y 7.ª gen.', ready: true },
-      { from: '6.ª gen.', to: '7.ª gen.', ready: true },
-    ],
+    fromTo: 'From ↓  To →',
+    gen: (g: number) => `Gen ${g}`,
+    genGb: 'Gen 1/2',
+    legendRoute: 'Along the official route (Pal Park, Poké Transfer, Poké Transporter, Pokémon Bank)',
     sameGen:
       'Dentro de una misma generación, los intercambios también funcionan (Rubí → Esmeralda, X → Rubí Omega…).',
-    soon: 'Próximamente',
-    available: 'Disponible',
     goes: (n: number) => (n === 1 ? 'Se va 1' : `Se van ${n}`),
     refused: (n: number) => (n === 1 ? '1 rechazado' : `${n} rechazados`),
     statusGoes: 'Se va',

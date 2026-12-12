@@ -16,6 +16,9 @@ export type AdvState = {
   error: unknown
   /** `check`: simulation running; `write`: the new save is being written. */
   busy: 'check' | 'write' | null
+  /** Page shown: the two saves (`saves`), or the Pokémon once checked (`check`). */
+  step: 'saves' | 'check'
+  setStep: (step: 'saves' | 'check') => void
   setFrom: (path: string | null) => void
   setTo: (path: string | null) => void
   /** Simulation again (after a language change, or to refresh). */
@@ -31,8 +34,9 @@ export function useAdv(notify: (message: string, ok?: boolean) => void): AdvStat
   const [docLang, setDocLang] = useState<Lang | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState<'check' | 'write' | null>(null)
+  const [step, setStep] = useState<'saves' | 'check'>('saves')
 
-  const plan = useCallback(async (f: string | null, t: string | null) => {
+  const plan = useCallback(async (f: string | null, t: string | null, jump = true) => {
     setDoc(null)
     setError(null)
     if (!f || !t) return
@@ -41,6 +45,8 @@ export function useAdv(notify: (message: string, ok?: boolean) => void): AdvStat
     try {
       setDoc(await api.planSm(f, t, lang))
       setDocLang(lang)
+      // A new pair of saves goes straight to the Pokémon; a re-check (language) stays on the page shown.
+      if (jump) setStep('check')
     } catch (e) {
       setError(e)
     } finally {
@@ -64,7 +70,7 @@ export function useAdv(notify: (message: string, ok?: boolean) => void): AdvStat
     [plan, from],
   )
 
-  const recheck = useCallback(() => plan(from, to), [plan, from, to])
+  const recheck = useCallback(() => plan(from, to, false), [plan, from, to])
 
   const write = useCallback(async () => {
     if (!from || !to) return null
@@ -85,5 +91,5 @@ export function useAdv(notify: (message: string, ok?: boolean) => void): AdvStat
     }
   }, [from, to, notify])
 
-  return { from, to, doc, docLang, error, busy, setFrom, setTo, recheck, write }
+  return { from, to, doc, docLang, error, busy, step, setStep, setFrom, setTo, recheck, write }
 }

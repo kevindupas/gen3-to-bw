@@ -18,8 +18,14 @@ export type VcState = {
   setSent: (s: { path: string; up: ConsoleUpload } | null) => void
   error: unknown
   busy: boolean
-  /** `origin`: the save comes from the 3DS. Left out: the one of the current save is kept if it's the same file. */
-  check: (path: string, origin?: ConsoleOrigin | null) => Promise<void>
+  /** Page shown: the save (`save`), or the Pokémon once checked (`check`). */
+  step: 'save' | 'check'
+  setStep: (step: 'save' | 'check') => void
+  /**
+   * `origin`: the save comes from the 3DS. Left out: the one of the current save is kept if it's the same file.
+   * `jump`: show the Pokémon once checked (a re-check after a language change stays on the page shown).
+   */
+  check: (path: string, origin?: ConsoleOrigin | null, jump?: boolean) => Promise<void>
 }
 
 export function useVc(notify: (message: string, ok?: boolean) => void): VcState {
@@ -30,9 +36,10 @@ export function useVc(notify: (message: string, ok?: boolean) => void): VcState 
   const [sent, setSent] = useState<{ path: string; up: ConsoleUpload } | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
+  const [step, setStep] = useState<'save' | 'check'>('save')
 
   const check = useCallback(
-    async (p: string, from?: ConsoleOrigin | null) => {
+    async (p: string, from?: ConsoleOrigin | null, jump = true) => {
       const lang = getLang()
       if (from !== undefined) setOrigin(from)
       else setOrigin((o) => (p === path ? o : null))
@@ -43,6 +50,7 @@ export function useVc(notify: (message: string, ok?: boolean) => void): VcState 
         const d = await api.checkVc(p, lang)
         setDoc(d)
         setDocLang(lang)
+        if (jump) setStep('check')
         notify(getT().vc.checked(d.save.gameName, d.save.trainerName))
       } catch (e) {
         setDoc(null)
@@ -54,5 +62,5 @@ export function useVc(notify: (message: string, ok?: boolean) => void): VcState 
     [notify, path],
   )
 
-  return { path, doc, docLang, origin, sent, setSent, error, busy, check }
+  return { path, doc, docLang, origin, sent, setSent, error, busy, step, setStep, check }
 }

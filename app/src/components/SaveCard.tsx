@@ -330,7 +330,7 @@ function BwContent({ summary, boxes }: { summary: SaveSummary; boxes: BwBox[] | 
   )
 }
 
-function TrainerAvatar({ gender }: { gender: number }) {
+export function TrainerAvatar({ gender }: { gender: number }) {
   const t = useT()
   const girl = gender === 1
   return (
@@ -345,7 +345,7 @@ function TrainerAvatar({ gender }: { gender: number }) {
   )
 }
 
-function Tile({
+export function Tile({
   icon,
   label,
   value,
@@ -368,7 +368,7 @@ function Tile({
   )
 }
 
-function Chip({
+export function Chip({
   children,
   strong = false,
   icon,

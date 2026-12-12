@@ -9,6 +9,7 @@ import type { VcMon } from '../bindings/VcMon'
 import { GameCart } from '../components/Cartridges'
 import { ConsoleModal, Gen7SendModal } from '../components/ConsoleModal'
 import { GameEmblem } from '../components/GameEmblem'
+import { SaveInfo } from '../components/SaveInfo'
 import { Icon } from '../components/Icon'
 import { EggBadge, Sprite } from '../components/Sprite'
 import { TransferShow } from '../components/TransferShow'
@@ -103,19 +104,14 @@ export function AdvancedScreen({
         </div>
       )}
 
-      {!doc ? (
+      {!doc || adv.step === 'saves' ? (
         <Setup adv={adv} onFrom3ds={plugin3ds ? () => setFromConsole(true) : null} />
       ) : (
         <Board
           key={`${adv.from}|${adv.to}`}
           doc={doc}
           busy={busy}
-          onChange={() => {
-            adv.setTo(null)
-          }}
-          onChangeFrom={() => {
-            adv.setFrom(null)
-          }}
+          onBack={() => adv.setStep('saves')}
           onWrite={() => void write()}
           onSend={plugin3ds && written && doc.target.kind === 'gen7' ? () => setSendOpen(true) : null}
           sent={sent && written && sent.path === written.outputPath ? sent.up : null}
@@ -173,6 +169,9 @@ export function AdvancedScreen({
 function Setup({ adv, onFrom3ds }: { adv: AdvState; onFrom3ds: (() => void) | null }) {
   const t = useT()
   const [hover, setHover] = useState<'from' | 'to' | null>(null)
+  // Generation of each save given, to light up its row and column in the table of routes.
+  type Kind = { path: string; gen: number } | null
+  const [kinds, setKinds] = useState<{ from: Kind; to: Kind }>({ from: null, to: null })
   const fromRef = useRef<HTMLDivElement>(null)
   const toRef = useRef<HTMLDivElement>(null)
   const { setFrom, setTo } = adv
@@ -230,13 +229,20 @@ function Setup({ adv, onFrom3ds }: { adv: AdvState; onFrom3ds: (() => void) | nu
         <Zone
           ref={fromRef}
           title={t.adv.fromTitle}
-          games={t.adv.fromGames}
           path={adv.from}
           hover={hover === 'from'}
           drop={t.adv.dropFrom}
           pickLabel={adv.from ? t.adv.change : t.adv.pickFrom}
           onPick={() => void pick('from')}
-          art={<Fan games={['C', 'E', 'Pt']} active={hover === 'from'} />}
+          art={<Fan games={['RD', 'E', 'Pt']} active={hover === 'from'} />}
+          card={
+            adv.from ? (
+              <SaveInfo
+                path={adv.from}
+                onLoaded={(sv) => setKinds((k) => ({ ...k, from: { path: sv.path, gen: genOf(sv.kind) } }))}
+              />
+            ) : null
+          }
           disabled={adv.busy != null}
         />
         <div className="flex items-center text-accent">
@@ -245,7 +251,6 @@ function Setup({ adv, onFrom3ds }: { adv: AdvState; onFrom3ds: (() => void) | nu
         <Zone
           ref={toRef}
           title={t.adv.toTitle}
-          games={t.adv.toGames}
           path={adv.to}
           hover={hover === 'to'}
           drop={t.adv.dropTo}
@@ -259,6 +264,14 @@ function Setup({ adv, onFrom3ds }: { adv: AdvState; onFrom3ds: (() => void) | nu
             )
           }
           art={<Fan games={['B', 'X', 'SN']} active={hover === 'to'} />}
+          card={
+            adv.to ? (
+              <SaveInfo
+                path={adv.to}
+                onLoaded={(sv) => setKinds((k) => ({ ...k, to: { path: sv.path, gen: genOf(sv.kind) } }))}
+              />
+            ) : null
+          }
           disabled={adv.busy != null}
         />
       </div>
@@ -267,28 +280,148 @@ function Setup({ adv, onFrom3ds }: { adv: AdvState; onFrom3ds: (() => void) | nu
           <Spinner /> {t.adv.checking}
         </p>
       )}
+      {adv.doc && adv.busy == null && (
+        <div className="flex justify-end">
+          <Button variant="primary" onClick={() => adv.setStep('check')}>
+            {t.saves.seePokemon} <Icon name="arrow-right" size={16} strokeWidth={2.4} />
+          </Button>
+        </div>
+      )}
 
-      <section className="rounded-2xl border border-ink-700 bg-ink-900 p-5">
-        <h3 className="mb-3 text-[12px] font-semibold tracking-wider text-ink-300">{t.adv.reachTitle}</h3>
-        <ul className="divide-y divide-ink-800 text-[14px]">
-          {t.adv.reach.map((r) => (
-            <li key={r.from} className="flex min-h-[40px] items-center gap-3 py-1.5">
-              <span className="w-[110px] shrink-0 font-semibold">{r.from}</span>
-              <Icon name="arrow-right" size={16} className="shrink-0 text-ink-500" />
-              <span className="min-w-0 flex-1 text-ink-200">{r.to}</span>
-              <span
-                className={`shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
-                  r.ready ? 'bg-ok/15 text-ok' : 'bg-ink-800 text-ink-300'
-                }`}
-              >
-                {r.ready ? t.adv.available : t.adv.soon}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 text-[13px] text-ink-300">{t.adv.sameGen}</p>
-      </section>
+      <RouteTable
+        from={kinds.from && kinds.from.path === adv.from ? kinds.from.gen : null}
+        to={kinds.to && kinds.to.path === adv.to ? kinds.to.gen : null}
+      />
     </div>
+  )
+}
+
+/** Generation of a save from its `kind` (gen1 … gen7); Gen 1 and 2 share one row. */
+const genOf = (kind: string) => Math.max(2, Number(kind.replace('gen', '')) || 0)
+
+/** Rows (where the Pokémon leave) and columns (where they arrive) of the table, with a cartridge each. */
+const ROUTE_FROM = [
+  { gen: 2, game: 'RD' },
+  { gen: 3, game: 'E' },
+  { gen: 4, game: 'Pt' },
+  { gen: 5, game: 'B' },
+  { gen: 6, game: 'X' },
+  { gen: 7, game: 'SN' },
+]
+const ROUTE_TO = ROUTE_FROM.slice(1)
+
+/** Same rule as the CLI (Hop.CanReach): Gen 1/2 → Gen 7 only; from Gen 3 on, any later game or the same one. */
+const reach = (from: number, to: number): 'route' | 'trade' | null =>
+  from <= 2 ? (to === 7 ? 'route' : null) : to > from ? 'route' : to === from ? 'trade' : null
+
+/**
+ * What the official route allows, as a table: where the Pokémon leave (rows) and arrive (columns). The row and
+ * the column of the saves given light up.
+ */
+function RouteTable({ from, to }: { from: number | null; to: number | null }) {
+  const t = useT()
+  const label = (gen: number) => (gen <= 2 ? t.adv.genGb : t.adv.gen(gen))
+  const cart = (game: string) => (
+    <svg viewBox="-60 -45 120 90" className="h-[30px] w-auto shrink-0 overflow-visible" aria-hidden="true">
+      <g transform="scale(0.8)">
+        <GameCart game={game} />
+      </g>
+    </svg>
+  )
+  return (
+    <section className="rounded-2xl border border-ink-700 bg-ink-900 p-5">
+      <h3 className="mb-3 text-[12px] font-semibold tracking-wider text-ink-300">{t.adv.reachTitle}</h3>
+      <div className="overflow-x-auto">
+        <table className="w-full border-separate border-spacing-1 text-[14px]">
+          <thead>
+            <tr>
+              <th className="w-[160px] px-2 text-left text-[12px] font-medium text-ink-300">
+                {t.adv.fromTo}
+              </th>
+              {ROUTE_TO.map((c) => (
+                <th
+                  key={c.gen}
+                  scope="col"
+                  className={`rounded-lg px-2 py-1.5 font-semibold transition ${to === c.gen ? 'bg-accent/15 text-accent' : 'text-ink-200'}`}
+                >
+                  <span className="flex flex-col items-center gap-1">
+                    {cart(c.game)}
+                    {label(c.gen)}
+                  </span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {ROUTE_FROM.map((r) => {
+              const lit = from === r.gen
+              return (
+                <tr key={r.gen}>
+                  <th
+                    scope="row"
+                    className={`rounded-lg px-2 py-1 text-left font-semibold transition ${lit ? 'bg-accent/15 text-accent' : 'text-ink-200'}`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      {cart(r.game)}
+                      {label(r.gen)}
+                    </span>
+                  </th>
+                  {ROUTE_TO.map((c) => {
+                    const how = reach(r.gen, c.gen)
+                    const here = lit && to === c.gen
+                    return (
+                      <td
+                        key={c.gen}
+                        title={
+                          how === 'route' ? t.adv.legendRoute : how === 'trade' ? t.adv.sameGen : undefined
+                        }
+                        className={`h-11 rounded-lg text-center transition ${
+                          here
+                            ? how
+                              ? 'bg-ok/20 ring-2 ring-ok'
+                              : 'bg-bad/15 ring-2 ring-bad'
+                            : lit || to === c.gen
+                              ? 'bg-ink-800'
+                              : 'bg-ink-850'
+                        }`}
+                      >
+                        {how === 'route' ? (
+                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-ok/20 text-ok">
+                            <Icon name="check" size={14} strokeWidth={3} />
+                          </span>
+                        ) : how === 'trade' ? (
+                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-accent/15 text-accent">
+                            <Icon name="swap" size={14} strokeWidth={2.4} />
+                          </span>
+                        ) : here ? (
+                          <Icon name="x" size={16} strokeWidth={3} className="inline text-bad" />
+                        ) : (
+                          <span className="text-ink-600">·</span>
+                        )}
+                      </td>
+                    )
+                  })}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-ink-300">
+        <span className="flex items-center gap-2">
+          <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ok/20 text-ok">
+            <Icon name="check" size={12} strokeWidth={3} />
+          </span>
+          {t.adv.legendRoute}
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent">
+            <Icon name="swap" size={12} strokeWidth={2.4} />
+          </span>
+          {t.adv.sameGen}
+        </span>
+      </div>
+    </section>
   )
 }
 
@@ -318,7 +451,6 @@ function Fan({ games, active }: { games: string[]; active: boolean }) {
 function Zone({
   ref,
   title,
-  games,
   path,
   hover,
   drop,
@@ -327,10 +459,10 @@ function Zone({
   art,
   disabled,
   extra,
+  card,
 }: {
   ref: React.Ref<HTMLDivElement>
   title: string
-  games: string
   path: string | null
   hover: boolean
   drop: string
@@ -340,6 +472,8 @@ function Zone({
   disabled: boolean
   /** Another button next to the file picker. */
   extra?: React.ReactNode
+  /** Card of the save given, in place of the drop zone (which still takes a dropped file). */
+  card?: React.ReactNode
 }) {
   return (
     <section
@@ -348,12 +482,9 @@ function Zone({
         hover ? 'border-accent bg-accent/10' : 'border-ink-700 bg-ink-900'
       }`}
     >
-      <header className="flex items-center justify-between gap-3 border-b border-ink-700 px-5 py-3.5">
-        <div className="min-w-0">
-          <h3 className="text-[16px] font-semibold">{title}</h3>
-          <p className="text-[12px] text-ink-300">{games}</p>
-        </div>
-        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-700 px-5 py-3.5">
+        <h3 className="min-w-0 text-[16px] font-semibold">{title}</h3>
+        <div className="flex min-w-0 flex-wrap justify-end gap-2">
           {extra}
           <Button onClick={onPick} disabled={disabled} className="shrink-0">
             {pickLabel}
@@ -361,27 +492,31 @@ function Zone({
         </div>
       </header>
       <div className="flex flex-1 p-4">
-        <div
-          className={`flex min-h-[200px] flex-1 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-3 py-5 text-center transition ${
-            hover
-              ? 'border-accent text-accent'
-              : path
-                ? 'border-ok/50 text-ink-100'
-                : 'border-ink-600 text-ink-300'
-          }`}
-        >
-          {art}
-          {path ? (
-            <span className="mt-2 flex max-w-full items-center gap-2 text-[14px] font-medium">
-              <Icon name="check" size={16} strokeWidth={3} className="shrink-0 text-ok" />
-              <span className="truncate" title={path}>
-                {fileName(path)}
+        {card && !hover ? (
+          card
+        ) : (
+          <div
+            className={`flex min-h-[200px] flex-1 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-3 py-5 text-center transition ${
+              hover
+                ? 'border-accent text-accent'
+                : path
+                  ? 'border-ok/50 text-ink-100'
+                  : 'border-ink-600 text-ink-300'
+            }`}
+          >
+            {art}
+            {path ? (
+              <span className="mt-2 flex max-w-full items-center gap-2 text-[14px] font-medium">
+                <Icon name="check" size={16} strokeWidth={3} className="shrink-0 text-ok" />
+                <span className="truncate" title={path}>
+                  {fileName(path)}
+                </span>
               </span>
-            </span>
-          ) : (
-            <span className="mt-2 text-[14px] font-medium">{drop}</span>
-          )}
-        </div>
+            ) : (
+              <span className="mt-2 text-[14px] font-medium">{drop}</span>
+            )}
+          </div>
+        )}
       </div>
     </section>
   )
@@ -390,8 +525,7 @@ function Zone({
 function Board({
   doc,
   busy,
-  onChange,
-  onChangeFrom,
+  onBack,
   onWrite,
   onSend,
   sent,
@@ -399,8 +533,8 @@ function Board({
 }: {
   doc: SmReportDocument
   busy: AdvState['busy']
-  onChange: () => void
-  onChangeFrom: () => void
+  /** Back to the two saves (they stay chosen). */
+  onBack: () => void
   onWrite: () => void
   /** `null`: plugin off, or nothing written yet. */
   onSend: (() => void) | null
@@ -427,6 +561,9 @@ function Board({
   }))
   const shown = view === 'party' ? party : (boxes[view - 1]?.mons ?? [])
   const slots = view === 'party' ? 6 : s.boxSlotCount || 20
+  // Boxes of 30 (Gen 3 on) are 6 × 5, those of 20 (Gen 1/2) 5 × 4, the party one row of 6.
+  const cols = slots % 6 === 0 ? 6 : 5
+  const rows = Math.ceil(slots / cols)
   const title = view === 'party' ? t.common.party : (boxes[view - 1]?.name ?? t.common.box(view))
   const focus = doc.mons.find((m) => m.id === focusId) ?? null
   const step = (d: number) => {
@@ -445,14 +582,14 @@ function Board({
           game={s.game}
           name={s.gameName}
           detail={`${s.trainerName} · ${pad5(s.tid)}`}
-          onChange={onChangeFrom}
+          onChange={onBack}
         />
         <Icon name="arrow-right" size={20} strokeWidth={2.4} className="shrink-0 text-accent" />
         <SaveTag
           game={doc.target.game}
           name={doc.target.gameName}
           detail={`${doc.target.trainerName} · ${pad5(doc.target.tid)}`}
-          onChange={onChange}
+          onChange={onBack}
         />
         <span className="flex-1" />
         <Chip tone="ok" text={t.adv.goes(going)} />
@@ -503,8 +640,13 @@ function Board({
           </header>
           <div className="box-bg min-h-0 flex-1 p-2 [container-type:size] @6xl:p-3">
             <div
-              className="mx-auto grid grid-cols-5 gap-1.5"
-              style={{ width: 'min(100cqw, calc(100cqh * 1.2))' }}
+              data-box-grid
+              className="mx-auto grid gap-1.5"
+              style={{
+                gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+                // Square cells: the width follows the space in width AND height (gaps included).
+                width: `min(100cqw, calc((100cqh - ${(rows - 1) * 6}px) * ${cols / rows} + ${(cols - 1) * 6}px))`,
+              }}
             >
               {Array.from({ length: slots }, (_, i) => {
                 const m = shown.find((x) => x.source.slot === i + 1)
@@ -606,7 +748,7 @@ function SaveTag({
       title={t.adv.change}
       className="flex min-h-[40px] min-w-0 items-center gap-2.5 rounded-xl px-2 py-1 text-left transition hover:bg-ink-850"
     >
-      <GameEmblem game={game} size={34} />
+      <GameEmblem game={game} size={56} />
       <span className="min-w-0">
         <span className="block truncate font-semibold">{name}</span>
         <span className="block truncate text-[12px] text-ink-300">{detail}</span>

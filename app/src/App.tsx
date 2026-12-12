@@ -65,6 +65,16 @@ export default function App() {
     transfer: ready && app.selected.size > 0,
   }
 
+  // "Back": the step before, on the three transfer pages (the saves chosen stay chosen).
+  const back: (() => void) | null =
+    page === 'transfer' && current > 0
+      ? () => setScreen(STEPS[current - 1].id)
+      : page === 'vc' && vc.doc && vc.step === 'check'
+        ? () => vc.setStep('save')
+        : page === 'adv' && adv.doc && adv.step === 'check'
+          ? () => adv.setStep('saves')
+          : null
+
   // Development only: saves loaded at startup (VITE_DEMO_GEN3, VITE_DEMO_BW, VITE_DEMO_SCREEN).
   const demo = useRef(false)
   useEffect(() => {
@@ -131,17 +141,33 @@ export default function App() {
           {/* Home: no title bar, the cards get the height. */}
           <header
             data-tauri-drag-region
-            className={`flex shrink-0 items-start justify-center gap-3 ${page === 'home' ? 'h-0' : 'pb-3'}`}
+            className={`relative flex shrink-0 items-start justify-center gap-3 ${page === 'home' ? 'h-0' : 'pb-3'}`}
           >
+            {back && (
+              <Button variant="ghost" onClick={back} className="absolute top-1 left-0">
+                <Icon name="chevron-left" size={16} strokeWidth={2.4} /> {t.common.back}
+              </Button>
+            )}
             {page === 'vc' ? (
               <StepBar
                 steps={t.nav.vcSteps}
-                current={vc.sent && vc.sent.path === vc.path ? 3 : vc.doc ? 1 : 0}
+                current={vc.sent && vc.sent.path === vc.path ? 3 : vc.doc && vc.step === 'check' ? 1 : 0}
+                onStep={vc.doc ? (i) => i < 2 && vc.setStep(i === 0 ? 'save' : 'check') : undefined}
+                reachable={vc.doc ? 2 : 0}
               />
             ) : page === 'adv' ? (
               <StepBar
                 steps={t.nav.advSteps}
-                current={adv.doc?.mode === 'sm-apply' && adv.doc.apply?.verified ? 3 : adv.doc ? 1 : 0}
+                current={
+                  adv.doc?.mode === 'sm-apply' && adv.doc.apply?.verified
+                    ? 3
+                    : adv.doc && adv.step === 'check'
+                      ? 1
+                      : 0
+                }
+                // Once the saves are checked, the first two steps can be gone back and forth.
+                onStep={adv.doc ? (i) => i < 2 && adv.setStep(i === 0 ? 'saves' : 'check') : undefined}
+                reachable={adv.doc ? 2 : 0}
               />
             ) : page === 'home' ? null : page !== 'transfer' ? (
               <div className="flex min-h-[46px] items-center text-[15px] font-semibold text-ink-100">
@@ -318,7 +344,18 @@ export default function App() {
  * Steps of a page, shown like those of the Black/White transfer. `current`: index of the step in
  * progress; `steps.length` once they are all done.
  */
-function StepBar({ steps, current }: { steps: string[]; current: number }) {
+function StepBar({
+  steps,
+  current,
+  onStep,
+  reachable = 0,
+}: {
+  steps: string[]
+  current: number
+  /** If given, the first `reachable` steps can be clicked. */
+  onStep?: (i: number) => void
+  reachable?: number
+}) {
   return (
     <nav className="flex items-center gap-0.5 rounded-2xl border border-ink-700 bg-ink-900/85 p-1">
       {steps.map((label, i) => {
@@ -327,10 +364,15 @@ function StepBar({ steps, current }: { steps: string[]; current: number }) {
         return (
           <div key={label} className="flex items-center">
             {i > 0 && <Icon name="chevron-right" size={14} className="mx-0.5 text-ink-500" />}
-            <div
+            <button
+              type="button"
               aria-current={active ? 'step' : undefined}
-              className={`flex min-h-[38px] items-center gap-2 rounded-xl px-3.5 text-[14px] ${
-                active ? 'bg-ink-700 font-semibold text-ink-100' : 'text-ink-300'
+              disabled={!onStep || i >= reachable}
+              onClick={() => onStep?.(i)}
+              className={`flex min-h-[38px] items-center gap-2 rounded-xl px-3.5 text-[14px] transition disabled:cursor-default ${
+                active
+                  ? 'bg-ink-700 font-semibold text-ink-100'
+                  : 'text-ink-300 enabled:hover:bg-ink-850 enabled:hover:text-ink-100'
               }`}
             >
               <span
@@ -341,7 +383,7 @@ function StepBar({ steps, current }: { steps: string[]; current: number }) {
                 {done ? <Icon name="check" size={13} strokeWidth={3} /> : i + 1}
               </span>
               <span className={active ? '' : 'hidden min-[1000px]:inline'}>{label}</span>
-            </div>
+            </button>
           </div>
         )
       })}

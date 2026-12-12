@@ -175,9 +175,13 @@ const DS_CARDS = new Set<Shell>([
   MOON,
 ])
 
-/** Cartridge of a game (GBA, DS or 3DS), centred on the origin of an SVG. */
-export function GameCart({ game }: { game: string }) {
+/**
+ * Cartridge of a game (GBA, DS or 3DS), centred on the origin of an SVG. A game without its own drawing gets
+ * `fallback` if given, otherwise the Emerald cartridge.
+ */
+export function GameCart({ game, fallback }: { game: string; fallback?: ReactNode }) {
   if (GB_SHELLS[game]) return <GbCart c={GB_SHELLS[game]} />
+  if (!SHELLS[game] && fallback !== undefined) return fallback
   const c = SHELLS[game] ?? EMERALD
   return DS_CARDS.has(c) ? <DsCard c={c} /> : <GbaCart c={c} />
 }

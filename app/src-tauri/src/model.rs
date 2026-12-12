@@ -61,6 +61,17 @@ pub struct ReportDocument {
     pub transporter_plan: Option<TransporterPlan>,
 }
 
+/// Output of the `info` mode: the card of one save, Gen 1 to 7 (read only, nothing written).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SaveInfoDocument {
+    pub schema_version: u32,
+    /// Always `info`.
+    pub mode: String,
+    pub save: SaveSummary,
+}
+
 /// Output of the `vc` mode: a Gen 1/2 save checked for Poké Transporter (read only).
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]

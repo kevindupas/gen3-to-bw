@@ -1,11 +1,11 @@
 import { gameName, useT } from '../i18n'
 import { gameInfo } from '../lib/games'
-import { Sprite } from './Sprite'
+import { GameCart } from './Cartridges'
 
 /**
- * Emblem of a game: its mascot (Black/White sprite). Fallback (sprites off, offline, unknown game):
- * pixel art Poké Ball in the game's colours, split in two for a save that covers two versions.
- * Home-made SVG drawing.
+ * Emblem of a game: its cartridge (Game Boy, GBA, DS or 3DS card), in the game's colours. Fallback (a game
+ * without a cartridge drawing): pixel art Poké Ball in the game's colours, split in two for a save that covers
+ * two versions. Home-made SVG drawings.
  */
 const BALL = [
   '....KKKKKKKK....',
@@ -50,27 +50,25 @@ export function GameEmblem({
   className?: string
 }) {
   const name = gameName(useT(), game)
-  const g = gameInfo(game)
-  const ball = <Ball game={game} size={size} className={className} />
-  if (g.mascot <= 0) return ball
   return (
-    <div className={`relative shrink-0 ${className}`} style={{ width: size, height: size }} title={name}>
-      {/* Drawn 25% larger than its space (transparent margin of the sprites), without a transform:
-          a CSS scale blurs the pixel art as soon as the layout moves. */}
-      <div className="absolute -inset-[12.5%] flex items-center justify-center">
-        <Sprite
-          species={g.mascot}
-          name={name}
-          size={Math.round(size * 1.25)}
-          fallback={<Ball game={game} size={size} />}
-        />
-      </div>
-    </div>
+    <svg
+      viewBox="-60 -60 120 120"
+      width={size}
+      height={size}
+      className={`shrink-0 overflow-visible ${className}`}
+      role="img"
+      aria-label={name}
+    >
+      <title>{name}</title>
+      <g transform="scale(0.8)">
+        <GameCart game={game} fallback={<BallPixels game={game} />} />
+      </g>
+    </svg>
   )
 }
 
-function Ball({ game, size, className = '' }: { game: string; size: number; className?: string }) {
-  const name = gameName(useT(), game)
+/** The pixel art Poké Ball, drawn in the emblem's SVG (centred on the origin). */
+function BallPixels({ game }: { game: string }) {
   const g = gameInfo(game)
   const [left, right = left] = g.ball
   const rects: { x: number; y: number; c: string }[] = []
@@ -94,19 +92,10 @@ function Ball({ game, size, className = '' }: { game: string; size: number; clas
     }
   })
   return (
-    <svg
-      viewBox="0 -0.5 16 16"
-      width={size}
-      height={size}
-      shapeRendering="crispEdges"
-      className={`shrink-0 ${className}`}
-      role="img"
-      aria-label={name}
-    >
-      <title>{name}</title>
+    <g transform="translate(-48 -48) scale(6)" shapeRendering="crispEdges">
       {rects.map((r) => (
         <rect key={`${r.x}-${r.y}`} x={r.x} y={r.y} width={1.02} height={1.02} fill={r.c} />
       ))}
-    </svg>
+    </g>
   )
 }
