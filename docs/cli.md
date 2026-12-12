@@ -91,6 +91,13 @@ pokehop sm --save Emerald.sav --target X.sav --output X-new.sav --yes
 
 `vc` and `sm` also take `--backups`, `--journal` (for `sm`), `--lang` and `--json`.
 
+```bash
+pokehop info --save Emerald.sav          # the card of any save, Gen 1 to 7
+```
+
+`info` only reads the save: the game, the trainer, the Pokémon count, badges, Pokédex, money and
+play time. It takes `--lang` and `--json`.
+
 ## On every run
 
 - The input saves are copied to `backups/<date>/` before anything else.

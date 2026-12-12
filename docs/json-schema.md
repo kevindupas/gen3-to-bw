@@ -239,6 +239,10 @@ Output of `vc`: a Gen 1/2 save (Red, Green, Blue, Yellow, Gold, Silver, Crystal)
 
 The checks: Egg (`egg`), held item (`held_item`, Gen 2), `LegalityAnalysis` in the original game under the Virtual Console rules, then on the Pokémon as Poké Transporter converts it (`illegal`), and the conversion itself (`conversion_anomaly`).
 
+## `info` mode
+
+`pokehop info --save <file>`. The document is `{ schemaVersion, mode: "info", save }`, where `save` is a `SaveSummary` of any game from Gen 1 to Gen 7. The save is only read.
+
 ## `sm` mode (advanced transfer)
 
 `pokehop sm --save <source> --target <target> [--output <new file> --yes]`. The document has `save`, `target`, `mons` (`VcMon`, each with a `target` slot when it goes), `summary` (`{ total, ok, refused, freeSlots, missing }`), `apply` once written, `warnings` and `backupDir`. `mode` is `sm`, then `sm-apply`.

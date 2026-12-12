@@ -25,14 +25,27 @@ saves are never changed: PokeHop writes a new one.
 | Gen 6: X to Alpha Sapphire | Gen 7 |
 | Any generation | Another game of the same generation (a trade) |
 
-The page shows the same table under the two saves:
+The page shows the same table under the two saves, as a grid: where the Pokémon leave (rows) and
+where they arrive (columns). A tick is a route the official tools allow, the two arrows a trade
+within one generation.
 
 ![The advanced transfer page, before picking the saves](assets/shots/adv-setup.webp)
 
 ## Pick the two saves
 
-**Choose the starting save**, then **Choose the arrival save**. PokeHop checks every Pokémon of the
-starting save and gives each one the free slot it would go to.
+**Choose the starting save**, then **Choose the arrival save** (or drop the files on the two
+zones). Each save shows its card: the game, the trainer and how many Pokémon it holds; **Details**
+gives the rest (IDs, badges, Pokédex, money, play time).
+
+![The cards of the two saves](assets/shots/adv-saves.webp)
+
+Their row and column light up in the table, and the square where they meet turns green when the
+route exists:
+
+![Emerald (Gen 3) to X (Gen 6): the route exists](assets/shots/adv-route.webp)
+
+PokeHop then checks every Pokémon of the starting save and gives each one the free slot it would go
+to. **Back** (or **Your saves** at the top) returns to the two saves without losing them.
 
 ![Emerald to X: 34 go, 1 refused](assets/shots/adv-board.webp)
 
